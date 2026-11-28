@@ -1,7 +1,7 @@
 // Conditional validation in a small order form. Nothing to read: click the switches and watch the
 // errors and the Submit button react.
 //   VAT        when(isCompany, ...)             rules apply only for companies
-//   Email      check.enabled                    validated only while "Notify me" is on
+//   Email      check.validators.enabled                    validated only while "Notify me" is on
 //   Address    formUi.disabled                  a disabled input is not validated
 // All three are configured in one call with `form.check.fields({...})`.
 import { t, tag, UIElement } from '@std-ui/core';
@@ -23,11 +23,11 @@ form.check.fields({
 			pattern(/^[A-Z]{2}/, 'Must start with 2 capital letters, e.g. DE123456789'),
 		]),
 	],
-	// FEATURE 2 (below): node.check.enabled switches ALL of one node's own validators on/off.
+	// FEATURE 2 (below): node.check.validators.enabled switches ALL of one node's own validators on/off.
 	email: [required<string>('Email is required'), pattern(/@/, 'Not an email address')],
 	address: [required<string>('Address is required')],
 });
-form.email.check.enabled.set(false); // off until "Notify me" is ticked
+form.email.check.validators.enabled.set(false); // off until "Notify me" is ticked
 
 // FEATURE 3: formUi.disabled. A node disabled in its form UI (or under a disabled parent) is not
 // validated, like a native disabled input. No extra wiring: `check` follows the flag.
@@ -67,8 +67,8 @@ export class DemoBindConditionalSection extends UIElement {
 				</label>
 				${fieldError(form.vat)}`)}
 
-				${card('check.enabled', 'Email is checked only while this is on.', t`
-				${toggle('Notify me by email', form.email.check.enabled.get(), on => form.email.check.enabled.set(on))}
+				${card('check.validators.enabled', 'Email is checked only while this is on.', t`
+				${toggle('Notify me by email', form.email.check.validators.enabled.get(), on => form.email.check.validators.enabled.set(on))}
 				<label class="demo-bind-field">
 					Email
 					<input type="text" .value=${formBind(form.email)} />

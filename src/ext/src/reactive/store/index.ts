@@ -1,6 +1,6 @@
-export * from './check/index.js';
-export * from './changes/index.js';
-export * from './form-ui/index.js';
+export * from '../features/check/index.js';
+export * from '../features/changes/index.js';
+export * from '../features/form-ui/index.js';
 export {
 	store,
 	type DeepPartial,

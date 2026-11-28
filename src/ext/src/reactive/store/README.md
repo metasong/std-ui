@@ -164,15 +164,15 @@ return the plain value; errors live on the node, not on the value.
 | `node.check.errors.all.get()` | Tracked `{ flag, message, path }[]` for the node and all descendants, leaf first (each subtree in key/index order, then the node's own errors). `path` is relative to this node (`[]` = itself). |
 
 ```ts
-const required: Validator<string> = (v) => (v ? undefined : { flag: 'valueMissing', message: 'Required' });
+const required: Validator<string> = (v) => (v ? undefined : { flag: flags.valueMissing, message: 'Required' });
 
 const form = store({ user: { name: '' }, tags: ['a', ''] });
 form.user.name.check.validators.set([required]);
-form.check.validators.set([(v) => (v.tags.length ? undefined : { flag: 'valueMissing', message: 'No tags' })]);
+form.check.validators.set([(v) => (v.tags.length ? undefined : { flag: flags.valueMissing, message: 'No tags' })]);
 
 form.user.name.get();   // '' (plain value)
 form.user.check.valid.get();  // false (descendant `name` has an error)
-form.check.errors.all.get();   // [{ flag: 'valueMissing', message: 'Required', path: ['user', 'name'] }]
+form.check.errors.all.get();   // [{ flag: flags.valueMissing, message: 'Required', path: ['user', 'name'] }]
 ```
 
 A `Validator` takes only the node's value. To configure one (limits, message), write a factory that
@@ -180,12 +180,12 @@ closes over the config and returns the validator:
 
 ```ts
 const range = (min: number, max: number, message = `Must be between ${min} and ${max}`): Validator<number> =>
-	(value) => (value >= min && value <= max ? undefined : { flag: 'customError', message });
+	(value) => (value >= min && value <= max ? undefined : { flag: flags.customError, message });
 
 const form = store({ age: 1 });
 form.age.check.validators.set([range(2, 8, 'value must be between 2 and 8')]);
 
-form.age.check.errors.get(); // [{ flag: 'customError', message: 'value must be between 2 and 8' }]
+form.age.check.errors.get(); // [{ flag: flags.customError, message: 'value must be between 2 and 8' }]
 form.age.set(5);
 form.age.check.valid.own.get();  // true
 ```
@@ -197,14 +197,14 @@ Plain signals mixed into a tree have no validation and count as valid.
 
 Provided by `@std-ui/ext`: `store(...).with(changes)` adds `node.changes` (`dirty.get()`, `initial.get()`,
 `reset(next?)`) to every node, next to `node.check`. Not part of the data: `deep()` never contains it.
-Details: [`changes`](../../../../ext/src/reactive/store/changes/README.md).
+Details: [`changes`](../features/changes/README.md).
 
 ## Form UI: `touched`, `readonly`, `disabled`
 
 Provided by `@std-ui/ext`: `store(...).with(formUi)` adds `node.formUi` (`touched`, `readonly`,
 `disabled` flags plus `touch()` / `touchAll()`) to every node. The state only holds the flags;
 `formBind()` shows them on the bound element. Details:
-[`formUi`](../../../../ext/src/reactive/store/form-ui/README.md).
+[`formUi`](../features/form-ui/README.md).
 
 ## Notes / gotchas
 

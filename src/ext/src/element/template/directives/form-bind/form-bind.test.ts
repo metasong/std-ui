@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { render, t } from '@std-ui/core';
 import { store } from '../../../../reactive/store/index.js';
-import { asyncValidator, check, required } from '../../../../reactive/store/check/index.js';
-import { changes } from '../../../../reactive/store/changes/index.js';
-import { formUi } from '../../../../reactive/store/form-ui/index.js';
+import { asyncValidator, check, flags, required } from '../../../../reactive/features/check/index.js';
+import { changes } from '../../../../reactive/features/changes/index.js';
+import { formUi } from '../../../../reactive/features/form-ui/index.js';
 import { formBind } from './index.js';
 
 const tick = () => new Promise<void>((r) => queueMicrotask(() => queueMicrotask(r)));
@@ -131,7 +131,7 @@ describe('formBind()', () => {
 		container.append(message);
 		document.body.append(container);
 		input.setAttribute('aria-errormessage', 'name-error');
-		form.name.check.validators.set([(v) => (v === 'bad' ? { flag: 'customError' as const, message: 'nope' } : undefined)]);
+		form.name.check.validators.set([(v) => (v === 'bad' ? { flag: flags.customError, message: 'nope' } : undefined)]);
 		form.name.set('bad');
 		await tick();
 		expect(input.getAttribute('aria-invalid')).toBe('true');
@@ -145,7 +145,7 @@ describe('formBind()', () => {
 
 	it('mirrors check errors into setCustomValidity', async () => {
 		const { form, input } = setup();
-		form.name.check.validators.set([(v) => (v === 'bad' ? { flag: 'customError' as const, message: 'nope' } : undefined)]);
+		form.name.check.validators.set([(v) => (v === 'bad' ? { flag: flags.customError, message: 'nope' } : undefined)]);
 		form.name.set('bad');
 		await tick();
 		expect(input.validationMessage).toBe('nope');

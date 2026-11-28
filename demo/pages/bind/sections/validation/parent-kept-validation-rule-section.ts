@@ -5,7 +5,7 @@
 // `valid` includes them.
 import { t, tag, UIElement } from '@std-ui/core';
 import { store } from '@std-ui/ext';
-import { check, formBind, minLength, required } from '@std-ui/ext';
+import { check, flags, formBind, minLength, required } from '@std-ui/ext';
 
 const form = store({
 	tags: ['ab'] as string[],
@@ -20,7 +20,7 @@ form.labels.check.eachValidators.set([required<string>('Label is empty')]);
 // fields: different rules per key, all kept on `profile` instead of on each member.
 form.profile.check.fields({
 	name: [required<string>('Name is required'), minLength<string>(3)],
-	age: [v => (v >= 18 ? undefined : { flag: 'rangeUnderflow', message: 'Must be 18 or older' })],
+	age: [v => (v >= 18 ? undefined : { flag: flags.rangeUnderflow, message: 'Must be 18 or older' })],
 });
 let nextLang = 1;
 

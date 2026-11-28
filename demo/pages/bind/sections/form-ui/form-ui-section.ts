@@ -5,7 +5,7 @@
 //   - mark a whole subtree with `touchAll()`
 import { bind, css, t, tag, UIElement } from '@std-ui/core';
 import { store } from '@std-ui/ext';
-import { check, formBind, formUi } from '@std-ui/ext';
+import { check, flags, formBind, formUi } from '@std-ui/ext';
 
 const form = store({
 	account: { email: 'ada@example.com', name: 'Ada' },
@@ -13,10 +13,10 @@ const form = store({
 }).with(check).with(formUi);
 
 form.account.email.check.validators.set([
-	v => (String(v).includes('@') ? undefined : { flag: 'typeMismatch' as const, message: 'Not an email' }),
+	v => (String(v).includes('@') ? undefined : { flag: flags.typeMismatch, message: 'Not an email' }),
 ]);
 form.account.name.check.validators.set([
-	v => (v ? undefined : { flag: 'valueMissing' as const, message: 'Name is required' }),
+	v => (v ? undefined : { flag: flags.valueMissing, message: 'Name is required' }),
 ]);
 
 const yes = (value: boolean) => (value ? 'yes' : 'no');

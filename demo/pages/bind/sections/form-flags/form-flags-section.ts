@@ -3,11 +3,11 @@
 //   - dirty     `changes.dirty`    → [data-dirty]   / :state(dirty)
 //   - pending   `check.pending.own` → [data-pending] / :state(pending), aria-busy   (async validator)
 //   - invalid   `check.errors`       → aria-invalid, and the text of the element named by aria-errormessage
-//   - required  a `required()` validator (its `flag` is 'valueMissing') → aria-required
+//   - required  a `required()` validator (its `flag` is `flags.valueMissing`) → aria-required
 // The table reads the attributes straight off the inputs, so it shows what is really on the element.
 import { css, state, t, tag, UIElement } from '@std-ui/core';
 import { store } from '@std-ui/ext';
-import { asyncValidator, changes, check, email, formBind, formUi, minLength, required } from '@std-ui/ext';
+import { asyncValidator, changes, check, email, flags, formBind, formUi, minLength, required } from '@std-ui/ext';
 
 const form = store({ name: 'Ada', email: 'ada@example.com' }).with(check).with(changes).with(formUi);
 
@@ -20,7 +20,7 @@ form.email.check.validators.set([
 		async (value, { abortSignal }) => {
 			await new Promise((resolve) => setTimeout(resolve, 900));
 			if (abortSignal.aborted) return null;
-			return value === 'taken@example.com' ? { flag: 'customError' as const, message: 'Already registered' } : null;
+			return value === 'taken@example.com' ? { flag: flags.customError, message: 'Already registered' } : null;
 		},
 		{ debounce: 300 },
 	),

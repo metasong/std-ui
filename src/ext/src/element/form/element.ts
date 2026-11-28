@@ -1,6 +1,6 @@
 import { UIElement } from '@std-ui/core';
 import { setFlag } from './flags.js';
-import type { ValidationError } from '../../reactive/store/check/index.js';
+import type { ValidationError } from '../../reactive/features/check/index.js';
 
 /**
  * Form-associated variant of `UIElement` backed by `ElementInternals`.

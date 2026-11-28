@@ -4,14 +4,14 @@
 //     `aria-invalid`, and the text of the element named by `aria-errormessage` (if the author set one)
 //   - touched: focusout / invalid → `formUi.touched`; shown as `:state(touched)` / `[data-touched]`
 //   - dirty: `changes.dirty` → `:state(dirty)` / `[data-dirty]`
-//   - required: a validator with `flag: 'valueMissing'` (`required()`) on `check.validators` → `aria-required`
+//   - required: a validator with `flag: flags.valueMissing` (`required()`) on `check.validators` → `aria-required`
 //   - pending: `check.pending.own` (async validators) → `:state(pending)` / `[data-pending]` and `aria-busy`
 //   - effective readonly / disabled → the element (property, attribute and aria)
 
 import { bind, createBind, effect, type BindPlugin, type BindPluginContext } from '@std-ui/core';
 import { setFlag } from '../../../form/flags.js';
-import type { FormUi } from '../../../../reactive/store/form-ui/index.js';
-import type { ValidationError } from '../../../../reactive/store/check/index.js';
+import type { FormUi } from '../../../../reactive/features/form-ui/index.js';
+import { flags, type ValidationError } from '../../../../reactive/features/check/index.js';
 
 type ErrorReader = { get(): readonly ValidationError[] };
 type SettableErrors = Element & { setErrors(property: string, errors: readonly ValidationError[]): void };
@@ -47,7 +47,7 @@ function report(element: ValidityTarget, property: string, errors: readonly Vali
 const requiredOf = (source: unknown): (() => boolean) | undefined => {
 	const validators = (source as { check?: { validators?: { get(): readonly { flag?: unknown }[] } } } | null)?.check
 		?.validators;
-	return validators && (() => validators.get().some((v) => v.flag === 'valueMissing'));
+	return validators && (() => validators.get().some((v) => v.flag === flags.valueMissing));
 };
 const readerOf = (signal: { get(): boolean } | undefined): (() => boolean) | undefined =>
 	signal && (() => signal.get());

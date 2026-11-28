@@ -8,7 +8,7 @@ How `store()` in [`main.ts`](./main.ts) is implemented. For usage and API, see [
 | --- | --- |
 | [`main.ts`](./main.ts) | `state`, `DeepPartial`, `Store`: dispatch to array / object / leaf |
 | [`node.ts`](./node.ts) | `ItemNode` (child contract), `readValue` (plain-value read of any node), change tracking (`dirty` / `reset`) |
-| [`check/`](./check/) | Validation: lazy `node.check` and its aggregates (see [`check/design.md`](./check/design.md)) |
+| [`../features/check/`](../features/check/) | Validation (a feature, now beside `store/`): lazy `node.check` and its aggregates (see [`../features/check/design.md`](../features/check/design.md)) |
 | [`array/`](./array/) | `stateArray` (see [`array/design.md`](./array/design.md)) |
 | [`object/`](./object/) | `stateObject` (see [`object/design.md`](./object/design.md)) |
 | [`index.ts`](./index.ts) | Re-exports |

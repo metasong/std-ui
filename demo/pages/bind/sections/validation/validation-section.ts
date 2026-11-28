@@ -3,19 +3,19 @@
 // Three targets: native controls, a plain FormElement (merged state) and a FormGroup (routed to inner controls).
 import { t, tag, UIElement } from '@std-ui/core';
 import { store } from '@std-ui/ext';
-import { check, formBind, formUi } from '@std-ui/ext';
+import { check, flags, formBind, formUi } from '@std-ui/ext';
 import './range-control.js';
 import './merged-control.js';
 
-const required = (message: string) => (v: unknown) => (v ? undefined : { flag: 'valueMissing' as const, message });
+const required = (message: string) => (v: unknown) => (v ? undefined : { flag: flags.valueMissing, message });
 
 const form = formUi(check(store({ name: '', age: 5 })));
 form.name.check.validators.set([
 	required('Name is required'),
-	v => (String(v).length >= 3 ? undefined : { flag: 'tooShort', message: 'At least 3 characters' }),
+	v => (String(v).length >= 3 ? undefined : { flag: flags.tooShort, message: 'At least 3 characters' }),
 ]);
 form.age.check.validators.set([
-	v => (v >= 2 && v <= 8 ? undefined : { flag: 'rangeOverflow', message: 'Age must be between 2 and 8' }),
+	v => (v >= 2 && v <= 8 ? undefined : { flag: flags.rangeOverflow, message: 'Age must be between 2 and 8' }),
 ]);
 
 const range = formUi(check(store({ start: '', end: '' })));
@@ -39,10 +39,10 @@ export class DemoBindValidationSection extends UIElement {
 	#snapshot(selector: string): void {
 		const el = this.querySelector<Validatable>(selector);
 		if (!el) return;
-		const flags = Object.keys(ValidityState.prototype).filter(k => k !== 'valid' && (el.validity as never)[k]);
+		const validity = Object.keys(ValidityState.prototype).filter(k => k !== 'valid' && (el.validity as never)[k]);
 		this.status.set([
 			`checkValidity(): ${el.checkValidity()}`,
-			`flags: ${flags.join(', ') || '(none)'}`,
+			`flags: ${validity.join(', ') || '(none)'}`,
 			`validationMessage:`,
 			el.validationMessage || '(empty)',
 		].join('\n'));

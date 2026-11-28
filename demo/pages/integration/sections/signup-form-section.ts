@@ -6,7 +6,7 @@
 // The browser's own submit validation then blocks the submit while any control is invalid.
 import { bind, css, t, tag, UIElement } from '@std-ui/core';
 import { store } from '@std-ui/ext';
-import { check, formBind, formUi, required, email } from '@std-ui/ext';
+import { check, flags, formBind, formUi, required, email } from '@std-ui/ext';
 import '../../bind/sections/validation/merged-control.js';
 import '../../bind/sections/validation/range-control.js';
 
@@ -17,7 +17,7 @@ model.last.check.validators.set([required('Last name required')]);
 model.start.check.validators.set([required('Start required')]);
 model.end.check.validators.set([
 	required('End required'),
-	v => (!v || !model.start.get() || String(v) >= String(model.start.get()) ? undefined : { flag: 'rangeUnderflow' as const, message: 'End is before start' }),
+	v => (!v || !model.start.get() || String(v) >= String(model.start.get()) ? undefined : { flag: flags.rangeUnderflow, message: 'End is before start' }),
 ]);
 
 @tag('demo-integration-signup')

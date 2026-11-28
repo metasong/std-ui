@@ -2,8 +2,8 @@
 
 `formBind` is [`bind()`](../../../../../../core/src/element/template/directives/bind/README.md) with the same
 arguments and the same two-way value sync, plus an element-side layer for form controls. Plain `bind()` only
-syncs values; use `formBind()` wherever the state has [`check`](../../../../reactive/store/check/design.md) or
-[`formUi`](../../../reactive/store/form-ui/README.md).
+syncs values; use `formBind()` wherever the state has [`check`](../../../../reactive/features/check/design.md) or
+[`formUi`](../../../../reactive/features/form-ui/README.md).
 
 ```ts
 const form = store({ name: '', age: 5 }).with(check).with(formUi);
@@ -28,7 +28,7 @@ gets the value sync, and `bind({ get, set })` accessors get no form UI at all.
 | `formUi.touched.get()` | The `data-touched` attribute on every element, plus `:state(touched)` on custom elements with `ElementInternals`. Style errors only after that: `[data-touched]:invalid` (or `:state(touched):invalid`). |
 | `changes.dirty.get()` | The `data-dirty` attribute, plus `:state(dirty)` on custom elements with `ElementInternals`. |
 | `check.pending.own.get()` | The `data-pending` attribute, plus `:state(pending)` on custom elements with `ElementInternals`, and `aria-busy="true"` while an async validator has no result yet. |
-| `required()` validator | `aria-required="true"` while a validator with `flag: 'valueMissing'` (what `required()` returns) is on `check.validators`. The native `required` attribute is not set, so there is no second native error. |
+| `required()` validator | `aria-required="true"` while a validator with `flag: flags.valueMissing` (what `required()` returns) is on `check.validators`. The native `required` attribute is not set, so there is no second native error. |
 | `formUi.readonly.get()` | `readOnly` on `<input>` / `<textarea>`, otherwise the `readonly` attribute; plus `aria-readonly`. |
 | `formUi.disabled.get()` | `disabled` on native controls and buttons, otherwise the `disabled` attribute; plus `aria-disabled`. |
 

@@ -5,7 +5,7 @@
 //   - `state` + `UIElement`/`t` → the list itself and re-rendering
 import { bind, t, tag, UIElement } from '@std-ui/core';
 import { store } from '@std-ui/ext';
-import { check, formBind, formUi, virtualize } from '@std-ui/ext';
+import { check, flags, formBind, formUi, virtualize } from '@std-ui/ext';
 import { virtualizeListStyles } from '../../../shared/virtualize-list-styles.js';
 
 type Person = { id: number; name: string; age: number };
@@ -16,11 +16,11 @@ const seed = (): Person[] =>
 
 const draft = store({ name: '', age: 30 }).with(check).with(formUi);
 draft.name.check.validators.set([
-	v => (v ? undefined : { flag: 'valueMissing' as const, message: 'Name is required' }),
-	v => (String(v).length >= 3 ? undefined : { flag: 'tooShort' as const, message: 'At least 3 characters' }),
+	v => (v ? undefined : { flag: flags.valueMissing, message: 'Name is required' }),
+	v => (String(v).length >= 3 ? undefined : { flag: flags.tooShort, message: 'At least 3 characters' }),
 ]);
 draft.age.check.validators.set([
-	v => (v >= 18 && v <= 120 ? undefined : { flag: 'rangeOverflow' as const, message: 'Age must be 18–120' }),
+	v => (v >= 18 && v <= 120 ? undefined : { flag: flags.rangeOverflow, message: 'Age must be 18–120' }),
 ]);
 
 @tag('demo-integration-directory')
