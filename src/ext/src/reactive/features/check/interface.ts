@@ -1,5 +1,5 @@
 import type { Computed, ReadableSignal, State } from '@std-ui/core';
-import type { WithFeature } from '../tree-feature.js';
+import type { WithFeature } from '../feature.js';
 import type { PathError, ValidationError } from './validation.js';
 
 /** Returns the error(s) for `value`, or nothing when it is valid. Runs on plain (raw) values. */
@@ -52,3 +52,28 @@ export interface CheckMixin<T> {
  * too). Built on `S` itself (not rebuilt), so other features already on it are kept.
  */
 export type WithCheck<S extends ReadableSignal> = WithFeature<S, 'check'>;
+
+// Registers this feature in the shared `Features` registry (see ../feature.ts).
+declare module '../feature.js' {
+	interface Features<T> {
+		check: CheckMixin<T>;
+	}
+	interface ArrayExtras<U> {
+		/** On arrays: `check.eachValidators` run on every item (existing and added later), reported at the item's index. */
+		check: { readonly check: { readonly eachValidators: State<Validator<U>[]> } };
+	}
+	interface ObjectExtras<T> {
+		check: {
+			readonly check: {
+				/** On objects: run on every member (existing and added later), for record-like objects. */
+				readonly eachValidators: State<Validator<T[keyof T]>[]>;
+				/**
+				 * Additional validators per member key, in one call: `form.check.fields({ name: [required()] })`. Applies to
+				 * members added later too and replaces the previous `fields(...)`; each member's own `validators` are kept.
+				 * Each call replaces the previous one. Setting fields({}) clears it.
+				 */
+				fields(spec: { readonly [K in keyof T]?: readonly Validator<T[K]>[] }): void;
+			};
+		};
+	}
+}

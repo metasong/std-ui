@@ -1,5 +1,5 @@
-// Shared typing for tree features (`check`, `changes`, `formUi`, ...): each one adds a mixin to every
-// node of a store. A feature registers itself by augmenting `TreeFeatures` (the mixin for a node
+// Shared typing for features (`check`, `changes`, `formUi`, ...): each one adds a mixin to a signal
+// and, on a store, to every node of its tree. A feature registers itself by augmenting `Features` (the mixin for a node
 // holding `T`) and, if it has array-only / object-only members, `ArrayExtras` / `ObjectExtras`; then `WithFeature<S, 'name'>` types
 // the tree with it, keeping whatever other features are already on `S`.
 
@@ -8,7 +8,7 @@ import type { StateObject } from '../store/object/index.js';
 
 /** Mixin per feature for a node whose value is `T`. Augmented by each feature's module. */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-export interface TreeFeatures<T> {}
+export interface Features<T> {}
 /** Extra members per feature on array nodes whose items are `U`. Augmented by features that need them. */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export interface ArrayExtras<U> {}
@@ -19,10 +19,10 @@ export interface ObjectExtras<T> {}
 /** The item node type of an array tree `S`, read from `S` itself so features already on the items are kept. */
 export type ItemOf<S> = S extends { readonly [index: number]: infer I } ? NonNullable<I> : never;
 
-type Feature = keyof TreeFeatures<any>;
-type Mixin<K extends Feature, T> = TreeFeatures<T>[K];
-type Extra<K extends Feature, U> = K extends keyof ArrayExtras<U> ? ArrayExtras<U>[K] : unknown;
-type ObjExtra<K extends Feature, T> = K extends keyof ObjectExtras<T> ? ObjectExtras<T>[K] : unknown;
+type Feature = keyof Features<any>;
+type Mixin<K extends Feature, T> = Features<T>[K];
+type ArrayExtra<K extends Feature, U> = K extends keyof ArrayExtras<U> ? ArrayExtras<U>[K] : unknown;
+type ObjectExtra<K extends Feature, T> = K extends keyof ObjectExtras<T> ? ObjectExtras<T>[K] : unknown;
 
 /**
  * A store `S` with feature `K` on every node (members and items too). Built on `S` itself, not
@@ -35,13 +35,13 @@ export type WithFeature<S, K extends Feature> =
 				readonly [index: number]: WithFeature<ItemOf<S>, K> | undefined;
 			} & S &
 				Mixin<K, U[]> &
-				Extra<K, U>
+				ArrayExtra<K, U>
 		: S extends StateObject<infer T, infer M, any>
 			? { readonly _: { readonly [P in keyof M]: WithFeature<M[P], K> } } & {
 					readonly [P in keyof T]: WithFeature<S[P & keyof S], K>;
 				} & S &
 					Mixin<K, T> &
-					ObjExtra<K, T>
+					ObjectExtra<K, T>
 			: S extends { get(): infer T }
 				? S & Mixin<K, T>
 				: S;

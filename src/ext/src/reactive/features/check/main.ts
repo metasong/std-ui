@@ -6,33 +6,9 @@
 import { computed, state, type ReadableSignal, type State } from '@std-ui/core';
 import { childEntries, extendTree, isTreeNode, readValue, type ItemNode } from '../../store/node.js';
 import type { PathError, ValidationError } from './validation.js';
-import type { CheckTracking, CheckMixin, Validator, WithCheck } from './interface.js';
+import type { CheckTracking, Validator, WithCheck } from './interface.js';
 
 export type { PathError, ValidationError };
-
-declare module '../tree-feature.js' {
-	interface TreeFeatures<T> {
-		check: CheckMixin<T>;
-	}
-	interface ArrayExtras<U> {
-		/** On arrays: `check.eachValidators` run on every item (existing and added later), reported at the item's index. */
-		check: { readonly check: { readonly eachValidators: State<Validator<U>[]> } };
-	}
-	interface ObjectExtras<T> {
-		check: {
-			readonly check: {
-				/** On objects: run on every member (existing and added later), for record-like objects. */
-				readonly eachValidators: State<Validator<T[keyof T]>[]>;
-				/**
-				 * Additional validators per member key, in one call: `form.check.fields({ name: [required()] })`. Applies to
-				 * members added later too and replaces the previous `fields(...)`; each member's own `validators` are kept.
-				 * Each call replaces the previous one. Setting fields({}) clears it.
-				 */
-				fields(spec: { readonly [K in keyof T]?: readonly Validator<T[K]>[] }): void;
-			};
-		};
-	}
-}
 
 /**
  * Adds validation to a store: `check(store({ name: '' })).name.check.validators.set([...])`.

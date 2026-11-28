@@ -1,5 +1,5 @@
 import type { Computed, ReadableSignal, State } from '@std-ui/core';
-import type { WithFeature } from '../tree-feature.js';
+import type { WithFeature } from '../feature.js';
 
 /**
  * A flag with a resolved read and an own write: `flag()` is tracked and combines this node's own flag
@@ -36,3 +36,10 @@ export interface FormUiMixin {
 
 /** A store `S` after `formUi()`: the same tree, with `formUi` on every node. */
 export type WithFormUi<S extends ReadableSignal> = WithFeature<S, 'formUi'>;
+
+// Registers this feature in the shared `Features` registry (see ../feature.ts).
+declare module '../feature.js' {
+	interface Features<T> {
+		formUi: FormUiMixin;
+	}
+}

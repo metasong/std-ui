@@ -10,13 +10,7 @@
 
 import { computed, state, type ReadableSignal } from '@std-ui/core';
 import { childEntries, extendTree } from '../../store/node.js';
-import type { Flag, FormUi, FormUiMixin, WithFormUi } from './interface.js';
-
-declare module '../tree-feature.js' {
-	interface TreeFeatures<T> {
-		formUi: FormUiMixin;
-	}
-}
+import type { Flag, FormUi, WithFormUi } from './interface.js';
 
 // Parent links, for the cascade. A node adopted into several trees has several parents, and is
 // effectively readonly / disabled when any of them is. Filled when a node is extended (for its

@@ -8,13 +8,7 @@
 
 import { computed, peekSignal, state, type WritableSignal } from '@std-ui/core';
 import { childEntries, deepEqual, EQUALS, extendTree, readValue, type ItemNode } from '../../store/node.js';
-import type { ChangesMixin, ChangeTracking, WithChanges } from './interface.js';
-
-declare module '../tree-feature.js' {
-	interface TreeFeatures<T> {
-		changes: ChangesMixin<T>;
-	}
-}
+import type { ChangeTracking, WithChanges } from './interface.js';
 
 /**
  * Adds change tracking to a store: `changes(store({ name: '' })).name.changes.dirty()`, or

@@ -1,5 +1,5 @@
 import type { Computed, WritableSignal } from '@std-ui/core';
-import type { WithFeature } from '../tree-feature.js';
+import type { WithFeature } from '../feature.js';
 
 /** Change-tracking members (`dirty`, `initial`, `reset`), grouped under `node.changes`. */
 export interface ChangeTracking<T> {
@@ -26,3 +26,10 @@ export interface ChangesMixin<T> {
  * the `reset` method need the signal to be writable
  */
 export type WithChanges<S extends WritableSignal> = WithFeature<S, 'changes'>;
+
+// Registers this feature in the shared `Features` registry (see ../feature.ts).
+declare module '../feature.js' {
+	interface Features<T> {
+		changes: ChangesMixin<T>;
+	}
+}
