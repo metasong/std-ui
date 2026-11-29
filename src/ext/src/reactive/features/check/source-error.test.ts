@@ -57,8 +57,8 @@ describe('check: failed toStore source', () => {
 
 	it('keeps a parent store readable when a child source fails', () => {
 		const { source, emit, fail } = makeSource<number>();
-		const age: any = toStore(source, { initialValue: 0 });
-		const form: any = check(store({ name: 'a', age }));
+		const age = toStore(source, { initialValue: 0 });
+		const form = check(store({ name: 'a', age })); // also guards the types: a read-only node member must not break `store()`
 		expect(form.check.pending.get()).toBe(true);
 		emit(1);
 		expect(form.check.pending.get()).toBe(false);

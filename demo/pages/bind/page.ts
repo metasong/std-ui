@@ -9,6 +9,7 @@ import customEvent from './sections/custom-event-section.ts?raw';
 import swatch from './sections/swatch-control.ts?raw';
 import validation from './sections/validation/validation-section.ts?raw';
 import conditional from './sections/validation/conditional-section.ts?raw';
+import asyncSource from './sections/validation/async-source-section.ts?raw';
 import parentKept from './sections/validation/parent-kept-validation-rule-section.ts?raw';
 import merged from './sections/validation/merged-control.ts?raw';
 import range from './sections/validation/range-control.ts?raw';
@@ -24,6 +25,7 @@ const validationFiles = {
 	'range-control.ts (FormGroup)': range,
 };
 const conditionalFiles = { 'conditional-section.ts': conditional };
+const asyncSourceFiles = { 'async-source-section.ts': asyncSource };
 const parentKeptFiles = { 'parent-kept-validation-rule-section.ts': parentKept };
 const formUiFiles = { 'form-ui-section.ts': formUiDemo };
 const formFlagsFiles = { 'form-flags-section.ts': formFlagsDemo };
@@ -39,6 +41,7 @@ export class DemoBindPage extends UIElement {
 				<demo-bind-validation-section></demo-bind-validation-section>
 			</code-preview>
 			<code-preview .files=${conditionalFiles}><demo-bind-conditional-section></demo-bind-conditional-section></code-preview>
+			<code-preview .files=${asyncSourceFiles}><demo-bind-async-source-section></demo-bind-async-source-section></code-preview>
 			<code-preview .files=${parentKeptFiles}><demo-bind-parent-kept-validation-rule-section></demo-bind-parent-kept-validation-rule-section></code-preview>
 			<code-preview .files=${formUiFiles}><demo-bind-form-ui-section></demo-bind-form-ui-section></code-preview>
 			<code-preview .files=${formFlagsFiles}>

@@ -30,7 +30,11 @@ export const PAGES: readonly Page[] = [
 	{
 		path: '/bind', label: 'bind', element: 'demo-bind-page', load: () => import('../pages/bind/index.js'),
 		heading: 'bind()', lead: 'Two-way property binding with live model → view and event-driven view → model.',
-		sections: [['form', 'Native form'], ['custom', 'Custom property'], ['validation', 'Validation']],
+		sections: [
+			['form', 'Native form'], ['custom', 'Custom property'], ['custom-event', 'Custom event'], ['validation', 'Validation'],
+			['conditional', 'Conditional'], ['async-source', 'Async source'], ['parent-kept-validation-rule', 'Parent rules'],
+			['form-ui', 'Form UI'], ['form-flags', 'Form flags'],
+		],
 	},
 	{
 		path: '/virtualize', label: 'virtualize', element: 'demo-virtualize-page', load: () => import('../pages/virtualize/index.js'),

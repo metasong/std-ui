@@ -46,8 +46,11 @@ export type DeepPartial<T> = IsBranch<T> extends true // is none array obj(incl.
 ? { [K in keyof T]?: DeepPartial<T[K]> } // branch → optional nested keys
 	: T; // leaf → whole value
 
+/** A tree node viewed read-only: `toStore()` results are nodes without `set` / `update` and must still be recognised. */
+type ReadableNode = Pick<TreeNode, 'get' | 'peek' | 'deep'>;
+
 /** True when `T` is, or contains at any depth, an existing tree node. */
-type HasNode<T> = T extends TreeNode
+type HasNode<T> = T extends ReadableNode
 	? true
 	: T extends readonly (infer U)[]
 		? HasNode<U>
@@ -58,7 +61,7 @@ type HasNode<T> = T extends TreeNode
 			: false;
 
 /** `T` with every member that is already a tree node replaced by that node's plain value type. */
-type Unwrap<T> = T extends TreeNode
+type Unwrap<T> = T extends ReadableNode
 	? ReturnType<T['peek']>
 	: T extends readonly (infer U)[]
 		? Unwrap<U>[]
