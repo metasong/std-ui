@@ -1,5 +1,5 @@
 import type { Validator } from '../../interface.js';
-import { flags } from '../../flags.js';
+import { flags } from '../../../../validation/flags.js';
 import { flagged } from '../flagged.js';
 
 type Sized = string | readonly unknown[] | null | undefined;

@@ -28,7 +28,7 @@ class LiveTicker extends UIElement {
 | `PromiseLike<T>` | One shot: value after it resolves; rejection is surfaced as an error. |
 | `[Symbol.observable]()` / `'@@observable'()` | Unwrapped to a `Subscribable` (RxJS interop objects). |
 
-Returns `ToSignal<V>`: a **`computed`** (callable read + `.peek()`) with `.error` and `.dispose()`.
+Returns `ToSignal<V>`: a **`computed`** (callable read + `.peek()`) with `.check` (non-throwing status) and `.dispose()`.
 
 ### Options
 
@@ -47,14 +47,17 @@ Unsubscribes from observable sources, or **ignores** a pending promise result. T
 
 Errors are terminal: the subscription is released after `error` (and after `complete`). If the source calls `error`, **reading** the signal **throws** that value (same idea as Angular). The error is cached until a dependency changes, and the source never emits again, so every later read throws the same error. Handle with `try/catch` in imperative code, or guard in templates.
 
-To branch without `try/catch`, read **`.error`**: a `computed` that is the source's error, or `undefined`, and never throws. A source that errors with `undefined` is not detectable this way.
+To branch without `try/catch`, read `sig.check`, the same path a checked store node uses:
+
+- **`check.errors`**: `Computed<ValidationError[]>`, same signature as `check.errors`. `[]` while fine; after a failure one `customError` whose `message` is the error's message and whose `cause` is the original thrown value (any value, including `undefined`).
+- **`check.pending`** and **`check.valid`**: `Computed<boolean>`, true until the first value, error, completion or `dispose()` (`valid` is no errors and not pending). For `toSignalFrom` it is true again while a new source waits for its first value.
 
 ```ts
 const user = toSignal(fetch$);
-${user.error.get() ? t`failed` : t`${user.get()}`}
+${user.check.pending.get() ? t`loading` : user.check.errors.get().length ? t`failed` : t`${user.get()}`}
 ```
 
-`check()` uses `.error` (on `toSignal`/`toStore` results) so a failed source is reported as a validation error instead of throwing; see [`check` design](../features/check/design.md#failed-sources).
+A custom leaf signal can opt in by exposing `check.errors` and `check.pending` (each with `get()`); `valid` is optional. `.with(check)` upgrades that `check` in place (validators added, the source merged into `errors` / `pending` / `valid`), so `sig.check.errors` reads alike before and after. A reference taken before `.with(check)` stays source-only. A failed source is reported as a validation error instead of throwing, and a loading one counts as pending, so `valid` is false until it loads. See [`check` design](../features/check/design.md#failed-and-loading-sources).
 
 ## RxJS and other libraries
 

@@ -4,8 +4,8 @@ export {
 	createValidation,
 } from './main.js';
 export type { CheckTracking, CheckMixin, Validator, WithCheck } from './interface.js';
-export { flags, type ValidityFlag } from './flags.js';
-export type { PathError, ValidationError } from './validation.js';
+export { flags, type ValidityFlag } from '../../validation/flags.js';
+export type { PathError, ValidationError } from '../../validation/errors.js';
 export {
 	manualValidator,
 	type ManualValidator,

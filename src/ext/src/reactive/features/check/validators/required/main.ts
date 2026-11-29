@@ -1,5 +1,5 @@
 import type { Validator } from '../../interface.js';
-import { flags } from '../../flags.js';
+import { flags } from '../../../../validation/flags.js';
 import { flagged } from '../flagged.js';
 
 /** Fails for `null`, `undefined`, `''` and `[]`. Everything else (`0`, `false`, `' '`) counts as filled. */

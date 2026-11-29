@@ -1,6 +1,6 @@
 import type { Validator } from '../../interface.js';
-import type { ValidationError } from '../../validation.js';
-import { flags } from '../../flags.js';
+import type { ValidationError } from '../../../../validation/errors.js';
+import { flags } from '../../../../validation/flags.js';
 import { flagged } from '../flagged.js';
 
 /** Fails when a non-empty string does not match `regex`. Empty and nullish values pass (use `required`). */

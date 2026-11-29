@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { state } from '@std-ui/core';
 import { store } from '../../../../store/index.js';
-import { flags } from '../../flags.js';
+import { flags } from '../../../../validation/flags.js';
 import { check } from '../../main.js';
 import { asyncValidator } from './main.js';
 

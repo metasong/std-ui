@@ -67,14 +67,24 @@ Notes:
 `changes` (`dirty` / `reset`) is still created eagerly by each node; see `createChangeTracking` in
 [`../store/node.ts`](../store/node.ts).
 
-## Failed sources
+## Failed and loading sources
 
-Reading a `toSignal()` / `toStore()` node whose source errored throws, and the TC39 computed caches that
-throw, so every `check` signal that read the value would throw too, and so would every parent aggregate.
-`attach` in [`main.ts`](./main.ts) duck-types the node's non-throwing `error` signal instead:
+Reading a `toSignal()` / `toSignalFrom()` / `toStore()` node whose source errored throws, and the TC39 computed
+caches that throw, so every `check` signal that read the value would throw too, and so would every parent
+aggregate. `attach` in [`main.ts`](./main.ts) recognises a source by shape and reads its non-throwing `check.errors` / `check.pending`
+(see `SourceCheck` in [`../../to-signal/status.ts`](../../to-signal/status.ts)). The shape is a leaf node (object and array
+nodes are skipped: a store member may be called `check`) that already has `check.errors.get` and `check.pending.get`,
+read before `attachCheck` defines the real `check`; that real `check` then merges the source in, so `sig.check.errors`
+means the same before and after `.with(check)` (a reference taken before stays source-only):
 
-- `ownErrors` returns one `customError` (the error's message) and skips validators; `pendingOwn` is `false`.
-- The node lists no children while failed (`shallow()` reads the value).
+- Failed: `ownErrors` returns the source's single `customError` (original value in `cause`) and skips validators;
+  `pendingOwn` is `false`. The node lists no children while failed (`shallow()` reads the value).
+- Loading: `pendingOwn` is `true` and validators are not started, so `valid` is false until the first value.
+- `view` builds the `check` of such a node even if nobody read it (`slot.hasSource`, set at attach), so a parent aggregate sees its loading or failure.
 - A container reads its members' values, so a failed member throws inside it. `ownErrors` and `pendingOwn` catch a
-  throwing `read()` (any throwing value, not only toStore sources) and the container reports the same message at path `[]`,
-  not at the member's path. `inheritedRules` and the children listing ignore the throw: the failed member reports itself.
+  throwing `read()` (any throwing value, not only toStore sources). The container therefore reports the message at
+  path `[]` as well as the member at its own path. `inheritedRules` and the children listing ignore the throw.
+
+The error shapes live in [`../../validation/errors.ts`](../../validation/errors.ts) (`ValidationError` has an optional
+`cause`), with the flags in [`../../validation/flags.ts`](../../validation/flags.ts), outside this feature because
+`to-signal` produces them too.

@@ -106,7 +106,7 @@ Wrap the function in a factory so rules can take options and a custom message. F
 (see [`length/main.ts`](./length/main.ts)):
 
 ```ts
-import { flags } from '../../../flags.js';
+import { flags } from '../../../../validation/flags.js';
 import type { Validator } from '../../../main.js';
 
 /** Fails when a non-empty string does not start with `prefix`. */

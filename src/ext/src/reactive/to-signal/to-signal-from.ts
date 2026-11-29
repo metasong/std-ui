@@ -1,4 +1,5 @@
 import { computed, effect, state, subtle } from '@std-ui/core';
+import { createSourceCheck } from './status.js';
 import { toSubscribable } from './subscribable.js';
 import type { ToSignal, ToSignalFromOptions, ToSignalSource } from './types.js';
 
@@ -37,11 +38,13 @@ export function toSignalFrom<T, U>(
 
 	let lastValue: T | U | undefined = options.initialValue;
 	let disposed = false;
+	const loading = state(false);
 
 	const stop = effect(onCleanup => {
 		// Reset a stale error so a fresh source starts clean; keep the last good value.
 		subtle.untrack(() => {
 			if (!cell.peek().ok) cell.set({ ok: true, value: lastValue });
+			loading.set(false);
 		});
 
 		let source: ToSignalSource<T> | null | undefined;
@@ -54,6 +57,7 @@ export function toSignalFrom<T, U>(
 		if (source == null) return;
 
 		subtle.untrack(() => {
+			loading.set(true);
 			let active = true;
 			let unsub: (() => void) | undefined;
 			const end = (): void => {
@@ -68,18 +72,24 @@ export function toSignalFrom<T, U>(
 						if (!active) return;
 						lastValue = value;
 						cell.set({ ok: true, value });
+						loading.set(false);
 					},
 					error: error => {
 						if (!active) return;
 						cell.set({ ok: false, error });
+						loading.set(false);
 						end();
 					},
-					complete: end,
+					complete: () => {
+						if (active) loading.set(false);
+						end();
+					},
 				});
 				unsub = () => result.unsubscribe();
 				if (!active) result.unsubscribe();
 			} catch (error) {
 				cell.set({ ok: false, error });
+				loading.set(false);
 			}
 		});
 	});
@@ -88,6 +98,7 @@ export function toSignalFrom<T, U>(
 		if (disposed) return;
 		disposed = true;
 		stop();
+		loading.set(false);
 	};
 	options.onCleanup?.(dispose);
 
@@ -97,5 +108,12 @@ export function toSignalFrom<T, U>(
 		return current.value;
 	});
 
-	return Object.assign(read, { dispose }) as ToSignal<T | U | undefined>;
+	const sourceCheck = createSourceCheck(
+		() => {
+			const current = cell.get();
+			return current.ok ? undefined : { cause: current.error };
+		},
+		() => loading.get(),
+	);
+	return Object.assign(read, { check: sourceCheck, dispose }) as ToSignal<T | U | undefined>;
 }

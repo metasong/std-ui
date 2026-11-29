@@ -1,5 +1,5 @@
 import type { Validator } from '../interface.js';
-import type { ValidityFlag } from '../flags.js';
+import type { ValidityFlag } from '../../../validation/flags.js';
 
 /**
  * Tags a validator with the validity flag it reports (`required` → `valueMissing`, `minLength` →

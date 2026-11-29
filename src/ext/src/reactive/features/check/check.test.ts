@@ -4,7 +4,7 @@ import { store } from '../../store/index.js';
 import { changes } from '../changes/index.js';
 import { flushEffects } from '../../../../../core/src/reactive/effect/test-helpers.js';
 import { check } from './main.js';
-import { flags } from './flags.js';
+import { flags } from '../../validation/flags.js';
 import type { Validator } from './interface.js';
 
 const required: Validator<string> = (v) => (v ? undefined : { flag: flags.valueMissing, message: 'Required' });

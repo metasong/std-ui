@@ -1,4 +1,5 @@
 import type { Computed, SignalOptions } from '@std-ui/core';
+import type { SourceCheck } from './status.js';
 
 /** Minimal observer contract (structurally compatible with RxJS `Partial<Observer<T>>`). */
 export interface PartialObserver<T> {
@@ -36,10 +37,14 @@ export interface ToSignalOptions<T, U = undefined> extends SignalOptions<T> {
 /** Options for `toSignalFrom` (same as `toSignal`). */
 export type ToSignalFromOptions<T, U = undefined> = ToSignalOptions<T, U>;
 
-/** The signal returned by `toSignal`: callable read (throws after a source error) + `peek()` + `error` + `dispose()`. */
+/**
+ * The signal returned by `toSignal`: callable read (throws after a source error) + `peek()` + `dispose()`, plus
+ * `check`: its `errors` / `pending` / `valid` never throw, so consumers can branch without `try/catch`.
+ * It is the same path `check()` exposes, so `sig.check.errors` reads alike before and after `.with(check)`.
+ */
 export type ToSignal<V> = Computed<V> & {
-	/** The source's error, or `undefined`. Unlike reading the value, this never throws, so consumers can branch on it. */
-	error: Computed<unknown>;
+	/** Source-only status; `check()` upgrades this object in place and merges it into its own members. */
+	check: SourceCheck;
 	/** Stops listening: unsubscribes (observable) or ignores the late result (promise). Keeps the last value. */
 	dispose(): void;
 };

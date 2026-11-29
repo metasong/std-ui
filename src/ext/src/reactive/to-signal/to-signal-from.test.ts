@@ -24,6 +24,31 @@ describe('toSignalFrom', () => {
 		expect(s.get()).toBe(4);
 	});
 
+	it('pending is true while a source waits for its first value, again after the factory re-runs', async () => {
+		const id = state(1);
+		const sources = new Map<number, ReturnType<typeof makeSource<number>>>();
+		const s = toSignalFrom(() => {
+			const src = makeSource<number>();
+			sources.set(id.get(), src);
+			return src.source;
+		});
+		expect(s.check.pending.get()).toBe(true);
+		sources.get(1)!.emit(1);
+		expect(s.check.pending.get()).toBe(false);
+
+		id.set(2);
+		await flushEffects();
+		expect(s.check.pending.get()).toBe(true);
+		sources.get(2)!.emit(2);
+		expect(s.check.pending.get()).toBe(false);
+	});
+
+	it('errors reports a failed source without throwing', () => {
+		const s = toSignalFrom(() => { throw new Error('factory'); });
+		expect(s.check.errors.get()).toMatchObject([{ message: 'factory' }]);
+		expect(s.check.pending.get()).toBe(false);
+	});
+
 	it('re-subscribes when signals read in the factory change, keeping the last value', async () => {
 		const id = state(1);
 		const sources = new Map<number, ReturnType<typeof makeSource<string>>>();

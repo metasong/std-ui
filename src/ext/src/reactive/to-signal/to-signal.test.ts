@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { effect, state, subtle } from '@std-ui/core';
 import { flushEffects } from '../../../../core/src/reactive/effect/test-helpers.js';
+import { flags } from '../validation/flags.js';
 import { toSignal } from './to-signal.js';
 import type { PartialObserver, Subscribable } from './types.js';
 
@@ -53,14 +54,40 @@ describe('toSignal', () => {
 		expect(() => s.get()).toThrow('bad');
 	});
 
-	it('error is undefined until the source fails, and reading it never throws', () => {
+	it('errors is [] until the source fails, then one customError keeping the original in cause', () => {
 		const { source, fail } = makeSource<number>();
 		const s = toSignal(source);
-		expect(s.error.get()).toBeUndefined();
+		expect(s.check.errors.get()).toEqual([]);
 		const err = new Error('bad');
 		fail(err);
-		expect(s.error.get()).toBe(err);
+		expect(s.check.errors.get()).toEqual([{ flag: flags.customError, message: 'bad', cause: err }]);
+		expect(s.check.errors.get()[0].cause).toBe(err);
 		expect(() => s.get()).toThrow('bad');
+	});
+
+	it('detects a source that errors with undefined', () => {
+		const { source, fail } = makeSource<number>();
+		const s = toSignal(source);
+		fail(undefined);
+		expect(s.check.errors.get()).toHaveLength(1);
+	});
+
+	it('pending is true until the first value, error, completion or dispose', () => {
+		const a = makeSource<number>();
+		const sa = toSignal(a.source, { initialValue: 0 });
+		expect(sa.check.pending.get()).toBe(true);
+		a.emit(1);
+		expect(sa.check.pending.get()).toBe(false);
+
+		const b = makeSource<number>();
+		const sb = toSignal(b.source);
+		b.fail(new Error('x'));
+		expect(sb.check.pending.get()).toBe(false);
+
+		const c = makeSource<number>();
+		const sc = toSignal(c.source);
+		sc.dispose();
+		expect(sc.check.pending.get()).toBe(false);
 	});
 
 	it('dispose() unsubscribes, ignores later values, and keeps the last one', () => {

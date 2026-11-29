@@ -77,7 +77,7 @@ Internal `state` uses custom `equals` on the **wrapped** state objects: when bot
 |---------|--------|
 | `requireSync` | Rare for promises; observables that emit synchronously on subscribe already work without an option. |
 | `toSignalFrom(() => …)` | Needs an `effect` + cancel pattern; keep API small until requested. |
-| `LoadState` union (pending/ok/error) | Errors throw on read (Angular parity). A separate non-throwing `error` computed (like Angular `resource().error()`, Solid `resource.error`) lets consumers such as `check` branch without `try/catch`. |
+| `LoadState` union (pending/ok/error) | Errors throw on read (Angular parity). A separate non-throwing `check` (`errors` / `pending` / `valid` computeds) (like Angular `resource().error()` / `isLoading()`, Solid 1.x `resource.error`) let consumers such as `check` branch without `try/catch`. They use the `check` shapes (`ValidationError[]`, `boolean`), with the raw thrown value in `ValidationError.cause`, and live in [`status.ts`](./status.ts). The `check` path is the one `check()` exposes, so `check()` recognises a source by shape (a leaf with `check.errors.get` and `check.pending.get`) and upgrades it in place; object/array nodes are skipped because a store member may itself be called `check`. |
 | `toObservable` | Inverse bridge; separate module if added. |
 
 ## Files

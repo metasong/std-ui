@@ -1,4 +1,5 @@
 import { computed, state, subtle, type SignalOptions } from '@std-ui/core';
+import { createSourceCheck } from './status.js';
 import { toSubscribable } from './subscribable.js';
 import type { ToSignal, ToSignalOptions, ToSignalSource, Unsubscribable } from './types.js';
 
@@ -30,12 +31,14 @@ export function toSignal<T, U>(
 			a.kind === Kind.Value && b.kind === Kind.Value && userEquals(a.value as T, b.value as T),
 	});
 
+	const loading = state(true);
 	let sub: Unsubscribable | undefined;
 	let disposed = false;
 	const dispose = (): void => {
 		if (disposed) return;
 		disposed = true;
 		sub?.unsubscribe();
+		loading.set(false);
 	};
 
 	// Register first so a throwing subscribe still has teardown wired.
@@ -44,7 +47,11 @@ export function toSignal<T, U>(
 	subtle.untrack(() => {
 		const observable = toSubscribable(source);
 		const result = observable.subscribe({
-			next: value => { if (!disposed) cell.set({ kind: Kind.Value, value }); },
+			next: value => {
+				if (disposed) return;
+				cell.set({ kind: Kind.Value, value });
+				loading.set(false);
+			},
 			error: error => {
 				if (disposed) return;
 				cell.set({ kind: Kind.Error, error });
@@ -62,10 +69,12 @@ export function toSignal<T, U>(
 		return current.value;
 	});
 
-	const error = computed<unknown>(() => {
-		const current = cell.get();
-		return current.kind === Kind.Error ? current.error : undefined;
-	});
-
-	return Object.assign(read, { error, dispose }) as ToSignal<T | U | undefined>;
+	const sourceCheck = createSourceCheck(
+		() => {
+			const current = cell.get();
+			return current.kind === Kind.Error ? { cause: current.error } : undefined;
+		},
+		() => loading.get(),
+	);
+	return Object.assign(read, { check: sourceCheck, dispose }) as ToSignal<T | U | undefined>;
 }

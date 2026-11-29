@@ -1,8 +1,8 @@
 import { state } from '@std-ui/core';
 import { deepEqual } from '../../../../store/node.js';
-import { flags } from '../../flags.js';
+import { flags } from '../../../../validation/flags.js';
 import type { Validator } from '../../interface.js';
-import type { ValidationError } from '../../validation.js';
+import type { ValidationError } from '../../../../validation/errors.js';
 
 type Result = ValidationError | readonly ValidationError[] | null | undefined | void;
 

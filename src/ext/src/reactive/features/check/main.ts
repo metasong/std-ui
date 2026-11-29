@@ -5,8 +5,7 @@
 
 import { computed, state, type ReadableSignal, type State } from '@std-ui/core';
 import { childEntries, extendTree, isTreeNode, readValue, type ItemNode } from '../../store/node.js';
-import type { PathError, ValidationError } from './validation.js';
-import { flags } from './flags.js';
+import { sameErrors, toValidationError, type PathError, type ValidationError } from '../../validation/errors.js';
 import type { CheckTracking, Validator, WithCheck } from './interface.js';
 
 export type { PathError, ValidationError };
@@ -38,14 +37,33 @@ function inheritedRules(parent: object, node: object): readonly Validator<any>[]
 	return out;
 }
 
+/**
+ * The members of a source's `sig.check` that `check()` merges in (see `SourceCheck` in `to-signal/status.ts`).
+ * This is the whole contract for a custom source: `valid` is not needed, `check` derives its own.
+ */
+interface SourceCheckLike {
+	errors: { get(): ValidationError[] };
+	pending: { get(): boolean };
+}
+
+/**
+ * A `toSignal` / `toStore` leaf already carries a partial `check`; recognise it by shape. Object and array nodes
+ * are skipped: their members are readable as properties, so a member called `check` could look like one.
+ */
+function sourceCheckOf(n: object): SourceCheckLike | undefined {
+	if ((n as { [STATE]?: CheckState })[STATE] || isArrayNode(n) || isObjectNode(n)) return undefined;
+	const c = (n as { check?: Partial<SourceCheckLike> }).check;
+	return typeof c?.errors?.get === 'function' && typeof c.pending?.get === 'function' ? (c as SourceCheckLike) : undefined;
+}
+
 /** The `check()` extension: lazily gives one node its `check`. */
 function attach(node: object, parent?: object): void {
 	const n = node as ReadableSignal & { shallow?: () => unknown };
-	// Duck-typed link to `toSignal`/`toStore`: reading a failed source's value throws, so report its `error` instead.
-	const failure = (): ValidationError | undefined => {
-		const e = (n as { error?: { get(): unknown } }).error?.get();
-		return e === undefined ? undefined : toValidationError(e);
-	};
+	// Read before `attachCheck` defines the real `check`, which would hide it (and a built `check` is not a source).
+	const source = sourceCheckOf(n);
+	// Reading a failed source's value throws, so report its `errors` instead.
+	const failure = (): ValidationError | undefined => source?.errors.get()[0];
+	const sourcePending = (): boolean => !!source?.pending.get();
 	attachCheck(
 		n,
 		() => readValue(n),
@@ -59,6 +77,8 @@ function attach(node: object, parent?: object): void {
 		() => !!(n as { formUi?: { disabled: { get(): boolean } } }).formUi?.disabled.get(),
 		{
 			failure,
+			sourcePending,
+			hasSource: !!source,
 			// Members also run their container's `eachValidators` (and, for objects, its `fields`).
 			inherited: parent && (isArrayNode(parent) || isObjectNode(parent)) ? () => inheritedRules(parent, n) : undefined,
 			kind: isArrayNode(n) ? 'array' : isObjectNode(n) ? 'object' : undefined,
@@ -66,18 +86,12 @@ function attach(node: object, parent?: object): void {
 	);
 }
 
-const toValidationError = (e: unknown): ValidationError => ({
-	flag: flags.customError,
-	message: e instanceof Error ? e.message : String(e),
-});
-
-const sameErrors = (a: ValidationError[], b: ValidationError[]): boolean =>
-	a.length === b.length && a.every((e, i) => e.flag === b[i].flag && e.message === b[i].message);
-
 /** What `attachCheck` needs to know about a node's place in the tree. */
 interface AttachExtra<T> {
 	inherited?: () => readonly Validator<T>[];
 	failure?: () => ValidationError | undefined;
+	sourcePending?: () => boolean;
+	hasSource?: boolean;
 	/** Container nodes own an `eachValidators` signal (objects also `fields`). */
 	kind?: 'array' | 'object';
 }
@@ -86,6 +100,8 @@ interface AttachExtra<T> {
 interface ValidationExtra<T> {
 	/** When it returns an error, the node's value is unreadable: report it as the only error and skip validators. */
 	failure?: () => ValidationError | undefined;
+	/** When it returns true, the node's value is still loading: it counts as pending and validators are not started. */
+	sourcePending?: () => boolean;
 	/** Tracked rules inherited from the parent container (`eachValidators`, `fields`). */
 	inherited?: () => readonly Validator<T>[];
 	/** Set on container nodes: exposed as `check.eachValidators`. */
@@ -104,7 +120,7 @@ export function createValidation<T>(
 	suppressed?: () => boolean,
 	extra: ValidationExtra<T> = {},
 ): CheckTracking<T> {
-	const { inherited, eachValidators, fieldRules, failure } = extra;
+	const { inherited, eachValidators, fieldRules, failure, sourcePending } = extra;
 	const enabled = state(true);
 	const validators = Object.assign(state<Validator<T>[]>([], { equals: () => false }), { enabled });
 	// The array's item rules (if this node is an item) run before the node's own.
@@ -132,6 +148,7 @@ export function createValidation<T>(
 	);
 	const pendingOwn = computed(() => {
 		if (off() || failure?.()) return false;
+		if (sourcePending?.()) return true;
 		let value: T;
 		try { value = read(); } catch { return false; }
 		let any = false;
@@ -189,6 +206,8 @@ interface CheckState {
 	/** Object nodes: rules by member key (`check.fields`). */
 	fieldRules?: State<Record<string, readonly Validator<any>[]>>;
 	inherited?: () => readonly unknown[];
+	/** The node is a `toSignal` / `toStore` source: aggregates must build its `check` to see its loading and failure. */
+	hasSource?: boolean;
 }
 /** Bumped whenever any node builds its `check`, so aggregates that skipped it re-evaluate. */
 const builtVersion = state(0);
@@ -208,7 +227,8 @@ function view(child: ItemNode<unknown>): { check?: CheckTracking<any>; nested: E
 	if (slot.built) return { check: slot.built, nested: [] };
 	// An item that inherits array rules must be validated even though nobody read its `check`.
 	// (Built here without bumping `builtVersion`: this reads `inherited()`, so it re-runs on its own.)
-	if (slot.make && slot.inherited?.().length) return { check: (slot.built = slot.make()), nested: [] };
+	// A `toSignal` / `toStore` node is built too: its loading and failure must reach the parent aggregates.
+	if (slot.make && (slot.hasSource || slot.inherited?.().length)) return { check: (slot.built = slot.make()), nested: [] };
 	return { nested: slot.children?.() ?? [] };
 }
 function isAllValid(child: ItemNode<unknown>): boolean {
@@ -236,13 +256,14 @@ function errorsOf(child: ItemNode<unknown>): PathError[] {
  */
 export function attachCheck<T>(node: object, read: () => T, children?: () => Entries, suppressed?: () => boolean, extra: AttachExtra<T> = {}): void {
 	if ((node as { [STATE]?: CheckState })[STATE]) return; // already has `check`
-	const slot: CheckState = { children, inherited: extra.inherited };
+	const slot: CheckState = { children, inherited: extra.inherited, hasSource: extra.hasSource };
 	if (extra.kind) slot.eachRules = state<Validator<any>[]>([], { equals: () => false });
 	if (extra.kind === 'object') slot.fieldRules = state<Record<string, readonly Validator<any>[]>>({});
 	slot.make = () =>
 		createValidation(read, children, suppressed, {
 			inherited: extra.inherited,
 			failure: extra.failure,
+			sourcePending: extra.sourcePending,
 			eachValidators: slot.eachRules,
 			fieldRules: slot.fieldRules,
 		});

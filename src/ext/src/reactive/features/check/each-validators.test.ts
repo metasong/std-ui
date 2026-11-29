@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { store } from '../../store/index.js';
 import { check } from './main.js';
-import { flags } from './flags.js';
+import { flags } from '../../validation/flags.js';
 import { minLength } from './validators/length/main.js';
 import { required } from './validators/required/main.js';
 

@@ -1,6 +1,6 @@
 import type { Computed, ReadableSignal, State } from '@std-ui/core';
 import type { WithFeature } from '../feature.js';
-import type { PathError, ValidationError } from './validation.js';
+import type { PathError, ValidationError } from '../../validation/errors.js';
 
 /** Returns the error(s) for `value`, or nothing when it is valid. Runs on plain (raw) values. */
 export type Validator<T> = ((
