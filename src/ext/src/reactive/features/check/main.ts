@@ -6,6 +6,7 @@
 import { computed, state, type ReadableSignal, type State } from '@std-ui/core';
 import { childEntries, extendTree, isTreeNode, readValue, type ItemNode } from '../../store/node.js';
 import type { PathError, ValidationError } from './validation.js';
+import { flags } from './flags.js';
 import type { CheckTracking, Validator, WithCheck } from './interface.js';
 
 export type { PathError, ValidationError };
@@ -30,7 +31,8 @@ function inheritedRules(parent: object, node: object): readonly Validator<any>[]
 	const out: Validator<any>[] = [...(st.eachRules?.get() ?? [])];
 	const fields = st.fieldRules?.get();
 	if (fields) {
-		(parent as { shallow?: () => unknown }).shallow?.(); // tracked: which members exist
+		// Tracked: which members exist. Throws when a member's source failed; that member reports it itself.
+		try { (parent as { shallow?: () => unknown }).shallow?.(); } catch { /* keep going */ }
 		for (const [key, child] of childEntries(parent)) if (child === node && fields[key]) out.push(...fields[key]);
 	}
 	return out;
@@ -39,16 +41,24 @@ function inheritedRules(parent: object, node: object): readonly Validator<any>[]
 /** The `check()` extension: lazily gives one node its `check`. */
 function attach(node: object, parent?: object): void {
 	const n = node as ReadableSignal & { shallow?: () => unknown };
+	// Duck-typed link to `toSignal`/`toStore`: reading a failed source's value throws, so report its `error` instead.
+	const failure = (): ValidationError | undefined => {
+		const e = (n as { error?: { get(): unknown } }).error?.get();
+		return e === undefined ? undefined : toValidationError(e);
+	};
 	attachCheck(
 		n,
 		() => readValue(n),
 		() => {
-			n.shallow?.(); // tracked: which members exist
+			if (failure()) return []; // `shallow()` reads the value, which throws
+			// Tracked: which members exist. A member with a failed source makes it throw; its members are still listed.
+			try { n.shallow?.(); } catch { /* reported by that member's own check */ }
 			return childEntries(n) as Entries;
 		},
 		// Duck-typed link to the form UI feature (when present): disabled nodes are not validated.
 		() => !!(n as { formUi?: { disabled: { get(): boolean } } }).formUi?.disabled.get(),
 		{
+			failure,
 			// Members also run their container's `eachValidators` (and, for objects, its `fields`).
 			inherited: parent && (isArrayNode(parent) || isObjectNode(parent)) ? () => inheritedRules(parent, n) : undefined,
 			kind: isArrayNode(n) ? 'array' : isObjectNode(n) ? 'object' : undefined,
@@ -56,18 +66,26 @@ function attach(node: object, parent?: object): void {
 	);
 }
 
+const toValidationError = (e: unknown): ValidationError => ({
+	flag: flags.customError,
+	message: e instanceof Error ? e.message : String(e),
+});
+
 const sameErrors = (a: ValidationError[], b: ValidationError[]): boolean =>
 	a.length === b.length && a.every((e, i) => e.flag === b[i].flag && e.message === b[i].message);
 
 /** What `attachCheck` needs to know about a node's place in the tree. */
 interface AttachExtra<T> {
 	inherited?: () => readonly Validator<T>[];
+	failure?: () => ValidationError | undefined;
 	/** Container nodes own an `eachValidators` signal (objects also `fields`). */
 	kind?: 'array' | 'object';
 }
 
 /** Extra inputs of `createValidation` that come from the node's place in the tree. */
 interface ValidationExtra<T> {
+	/** When it returns an error, the node's value is unreadable: report it as the only error and skip validators. */
+	failure?: () => ValidationError | undefined;
 	/** Tracked rules inherited from the parent container (`eachValidators`, `fields`). */
 	inherited?: () => readonly Validator<T>[];
 	/** Set on container nodes: exposed as `check.eachValidators`. */
@@ -86,7 +104,7 @@ export function createValidation<T>(
 	suppressed?: () => boolean,
 	extra: ValidationExtra<T> = {},
 ): CheckTracking<T> {
-	const { inherited, eachValidators, fieldRules } = extra;
+	const { inherited, eachValidators, fieldRules, failure } = extra;
 	const enabled = state(true);
 	const validators = Object.assign(state<Validator<T>[]>([], { equals: () => false }), { enabled });
 	// The array's item rules (if this node is an item) run before the node's own.
@@ -96,7 +114,11 @@ export function createValidation<T>(
 	const ownErrors = computed<ValidationError[]>(
 		() => {
 			if (off()) return [];
-			const value = read();
+			const failed = failure?.();
+			if (failed) return [failed];
+			// A container reads its members' values, so a failed member source throws here too.
+			let value: T;
+			try { value = read(); } catch (e) { return [toValidationError(e)]; }
 			const out: ValidationError[] = [];
 			for (const validate of rules()) {
 				const result = validate(value);
@@ -109,8 +131,9 @@ export function createValidation<T>(
 		{ equals: sameErrors },
 	);
 	const pendingOwn = computed(() => {
-		if (off()) return false;
-		const value = read();
+		if (off() || failure?.()) return false;
+		let value: T;
+		try { value = read(); } catch { return false; }
 		let any = false;
 		// No early exit: every pending() call also (re)starts that validator's request for `value`.
 		for (const v of rules()) if (v.pending?.(value)) any = true;
@@ -219,6 +242,7 @@ export function attachCheck<T>(node: object, read: () => T, children?: () => Ent
 	slot.make = () =>
 		createValidation(read, children, suppressed, {
 			inherited: extra.inherited,
+			failure: extra.failure,
 			eachValidators: slot.eachRules,
 			fieldRules: slot.fieldRules,
 		});

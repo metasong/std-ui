@@ -77,7 +77,7 @@ Internal `state` uses custom `equals` on the **wrapped** state objects: when bot
 |---------|--------|
 | `requireSync` | Rare for promises; observables that emit synchronously on subscribe already work without an option. |
 | `toSignalFrom(() => …)` | Needs an `effect` + cancel pattern; keep API small until requested. |
-| `LoadState` union (pending/ok/error) | Errors throw on read (Angular parity); apps can wrap if templates need non-throwing branches. |
+| `LoadState` union (pending/ok/error) | Errors throw on read (Angular parity). A separate non-throwing `error` computed (like Angular `resource().error()`, Solid `resource.error`) lets consumers such as `check` branch without `try/catch`. |
 | `toObservable` | Inverse bridge; separate module if added. |
 
 ## Files

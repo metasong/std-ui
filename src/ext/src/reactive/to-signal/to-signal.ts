@@ -62,5 +62,10 @@ export function toSignal<T, U>(
 		return current.value;
 	});
 
-	return Object.assign(read, { dispose }) as ToSignal<T | U | undefined>;
+	const error = computed<unknown>(() => {
+		const current = cell.get();
+		return current.kind === Kind.Error ? current.error : undefined;
+	});
+
+	return Object.assign(read, { error, dispose }) as ToSignal<T | U | undefined>;
 }

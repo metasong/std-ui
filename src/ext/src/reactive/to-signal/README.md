@@ -28,7 +28,7 @@ class LiveTicker extends UIElement {
 | `PromiseLike<T>` | One shot: value after it resolves; rejection is surfaced as an error. |
 | `[Symbol.observable]()` / `'@@observable'()` | Unwrapped to a `Subscribable` (RxJS interop objects). |
 
-Returns `ToSignal<V>`: a **`computed`** (callable read + `.peek()`) with `.dispose()`.
+Returns `ToSignal<V>`: a **`computed`** (callable read + `.peek()`) with `.error` and `.dispose()`.
 
 ### Options
 
@@ -36,6 +36,7 @@ Returns `ToSignal<V>`: a **`computed`** (callable read + `.peek()`) with `.dispo
 |--------|------|
 | `initialValue` | Value before the first emission. Without it, reads return `undefined` until then. |
 | `equals` | Custom equality for consecutive values (default `Object.is`). |
+| other `SignalOptions` | `ToSignalOptions` extends core `SignalOptions<T>`; the remaining fields (`watched` / `unwatched` hooks) are forwarded to the internal cell, so their `this` is that cell. |
 | `onCleanup` | Registers `dispose()` — e.g. pass `UIElement`’s `effect(onCleanup => ...)`. |
 
 ### `dispose()`
@@ -44,7 +45,16 @@ Unsubscribes from observable sources, or **ignores** a pending promise result. T
 
 ### Errors
 
-Errors are terminal: the subscription is released after `error` (and after `complete`). If the source calls `error`, **reading** the signal **throws** that value (same idea as Angular). Handle with `try/catch` in imperative code, or guard in templates.
+Errors are terminal: the subscription is released after `error` (and after `complete`). If the source calls `error`, **reading** the signal **throws** that value (same idea as Angular). The error is cached until a dependency changes, and the source never emits again, so every later read throws the same error. Handle with `try/catch` in imperative code, or guard in templates.
+
+To branch without `try/catch`, read **`.error`**: a `computed` that is the source's error, or `undefined`, and never throws. A source that errors with `undefined` is not detectable this way.
+
+```ts
+const user = toSignal(fetch$);
+${user.error.get() ? t`failed` : t`${user.get()}`}
+```
+
+`check()` uses `.error` (on `toSignal`/`toStore` results) so a failed source is reported as a validation error instead of throwing; see [`check` design](../features/check/design.md#failed-sources).
 
 ## RxJS and other libraries
 

@@ -36,8 +36,10 @@ export interface ToSignalOptions<T, U = undefined> extends SignalOptions<T> {
 /** Options for `toSignalFrom` (same as `toSignal`). */
 export type ToSignalFromOptions<T, U = undefined> = ToSignalOptions<T, U>;
 
-/** The signal returned by `toSignal`: callable read + `peek()` + `dispose()`. */
+/** The signal returned by `toSignal`: callable read (throws after a source error) + `peek()` + `error` + `dispose()`. */
 export type ToSignal<V> = Computed<V> & {
+	/** The source's error, or `undefined`. Unlike reading the value, this never throws, so consumers can branch on it. */
+	error: Computed<unknown>;
 	/** Stops listening: unsubscribes (observable) or ignores the late result (promise). Keeps the last value. */
 	dispose(): void;
 };

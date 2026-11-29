@@ -3,7 +3,7 @@ import { toSignal, type ToSignal, type ToSignalOptions, type ToSignalSource } fr
 import { toStateLeaf, type StateLeaf } from './leaf.js';
 
 /** A read-only state leaf fed by an observable / promise, with `dispose()` to stop listening. */
-export type ToStore<V> = Omit<StateLeaf<V>, 'set' | 'update'> & { dispose(): void };
+export type ToStore<V> = Omit<StateLeaf<V>, 'set' | 'update'> & Pick<ToSignal<V>, 'error' | 'dispose'>;
 
 /**
  * `toSignal()` for stores: subscribes to `source` and exposes the latest value as a state

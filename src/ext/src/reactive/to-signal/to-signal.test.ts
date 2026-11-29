@@ -53,6 +53,16 @@ describe('toSignal', () => {
 		expect(() => s.get()).toThrow('bad');
 	});
 
+	it('error is undefined until the source fails, and reading it never throws', () => {
+		const { source, fail } = makeSource<number>();
+		const s = toSignal(source);
+		expect(s.error.get()).toBeUndefined();
+		const err = new Error('bad');
+		fail(err);
+		expect(s.error.get()).toBe(err);
+		expect(() => s.get()).toThrow('bad');
+	});
+
 	it('dispose() unsubscribes, ignores later values, and keeps the last one', () => {
 		const { source, emit, isUnsubscribed } = makeSource<number>();
 		const s = toSignal(source, { initialValue: 0 });

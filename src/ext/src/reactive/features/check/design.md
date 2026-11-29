@@ -66,3 +66,15 @@ Notes:
 
 `changes` (`dirty` / `reset`) is still created eagerly by each node; see `createChangeTracking` in
 [`../store/node.ts`](../store/node.ts).
+
+## Failed sources
+
+Reading a `toSignal()` / `toStore()` node whose source errored throws, and the TC39 computed caches that
+throw, so every `check` signal that read the value would throw too, and so would every parent aggregate.
+`attach` in [`main.ts`](./main.ts) duck-types the node's non-throwing `error` signal instead:
+
+- `ownErrors` returns one `customError` (the error's message) and skips validators; `pendingOwn` is `false`.
+- The node lists no children while failed (`shallow()` reads the value).
+- A container reads its members' values, so a failed member throws inside it. `ownErrors` and `pendingOwn` catch a
+  throwing `read()` (any throwing value, not only toStore sources) and the container reports the same message at path `[]`,
+  not at the member's path. `inheritedRules` and the children listing ignore the throw: the failed member reports itself.
