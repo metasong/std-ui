@@ -1,4 +1,4 @@
-import { computed, state, subtle } from '@std-ui/core';
+import { computed, state, subtle, type SignalOptions } from '@std-ui/core';
 import { toSubscribable } from './subscribable.js';
 import type { ToSignal, ToSignalOptions, ToSignalSource, Unsubscribable } from './types.js';
 
@@ -22,6 +22,8 @@ export function toSignal<T, U>(
 	const userEquals = options.equals ?? Object.is;
 	const initial: State<T | U | undefined> = { kind: Kind.Value, value: options.initialValue };
 	const cell = state<State<T | U | undefined>>(initial, {
+		// Spread forwards `watched`/`unwatched` hooks; their `this` is the internal cell, not the T-typed signal.
+		...(options as SignalOptions<unknown>),
 		// The initial value is type `U`, not `T`, so never hand it to the user's `equals`.
 		equals: (a, b) =>
 			a !== initial && b !== initial &&

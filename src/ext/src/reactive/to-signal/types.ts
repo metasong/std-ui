@@ -1,4 +1,4 @@
-import type { Computed } from '@std-ui/core';
+import type { Computed, SignalOptions } from '@std-ui/core';
 
 /** Minimal observer contract (structurally compatible with RxJS `Partial<Observer<T>>`). */
 export interface PartialObserver<T> {
@@ -23,11 +23,9 @@ export interface InteropObservable<T> {
 
 export type ToSignalSource<T> = Subscribable<T> | InteropObservable<T> | PromiseLike<T>;
 
-export interface ToSignalOptions<T, U = undefined> {
+export interface ToSignalOptions<T, U = undefined> extends SignalOptions<T> {
 	/** Value read before the source produces its first value. Defaults to `undefined`. */
 	initialValue?: U;
-	/** Custom equality for emitted values (default `Object.is`). */
-	equals?: (a: T, b: T) => boolean;
 	/**
 	 * Registers teardown. Pass an `effect`'s `onCleanup` or any `(fn) => disposers.push(fn)`.
 	 * The subscription is also released automatically when the source completes or errors.

@@ -13,7 +13,7 @@ export type StateLeaf<T> = State<T> &
 
 /** Wraps a core `state()` as a tree leaf; the core primitive itself stays standard-shaped. */
 export function stateLeaf<T>(value: T, signalOptions?: SignalOptions<T>): StateLeaf<T> {
-	return toStateLeaf(state(value, signalOptions), signalOptions?.equals);
+	return toStateLeaf(state(value, signalOptions), signalOptions);
 }
 
 /**
@@ -22,13 +22,13 @@ export function stateLeaf<T>(value: T, signalOptions?: SignalOptions<T>): StateL
  * features that compare values (`changes`; default deep equality). Returns it unchanged if it is
  * already a leaf. The result can be adopted as a member of `store()` trees like any other node.
  */
-export function toStateLeaf<T>(source: State<T>, equals?: (a: T, b: T) => boolean): StateLeaf<T> {
+export function toStateLeaf<T>(source: State<T>, signalOptions?: SignalOptions<T>): StateLeaf<T> {
 	if (isStateLeaf(source)) return source;
 	const leaf = source as StateLeaf<T>;
 	leaf.shallow = () => leaf.get();
 	leaf.deep = () => leaf.get();
 	addWith(leaf);
-	if (equals) (leaf as { [EQUALS]?: unknown })[EQUALS] = equals;
+	if (signalOptions?.equals) (leaf as { [EQUALS]?: unknown })[EQUALS] = signalOptions.equals;
 	return leaf;
 }
 

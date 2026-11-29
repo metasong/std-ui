@@ -1,4 +1,4 @@
-import { isState, type State } from '@std-ui/core';
+import { isState, type SignalOptions, type State } from '@std-ui/core';
 import { toSignal, type ToSignal, type ToSignalOptions, type ToSignalSource } from '../to-signal/index.js';
 import { toStateLeaf, type StateLeaf } from './leaf.js';
 
@@ -40,5 +40,8 @@ function fromSource<T, U>(
 ): ToStore<T | U | undefined> {
 	const sig: ToSignal<T | U | undefined> = toSignal(source, options as ToSignalOptions<T, undefined>);
 	// Upgrade the computed in place; it keeps its `dispose`.
-	return toStateLeaf(sig as unknown as State<T | U | undefined>) as unknown as ToStore<T | U | undefined>;
+	return toStateLeaf(
+		sig as unknown as State<T | U | undefined>,
+		options as SignalOptions<T | U | undefined>,
+	) as unknown as ToStore<T | U | undefined>;
 }
