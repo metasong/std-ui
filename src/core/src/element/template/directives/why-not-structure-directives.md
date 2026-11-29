@@ -25,10 +25,18 @@ protocol is needed for the common cases.
 
 **Use instead** — one `template()` return; branches are nested `` t`...` `` literals in `${...}`.
 
-**If only** (no else) — ternary with `null` when the condition is false; falsy child values render nothing:
+**If only** (no else) — ternary with `null` when the condition is false; only `null`, `undefined` and `false` render nothing:
 
 ```ts
 ${this.showBanner.get() ? t`<p class="banner">Sale on now</p>` : null}
+```
+
+`&&` works too, but `0` and `NaN` are rendered as text (`''` as an empty text node). Coerce with `!!` when the
+condition can be a number or string:
+
+```ts
+${!!this.count.get() && t`<p>${this.count.get()} items</p>`}  // count = 0 -> false -> nothing
+${this.count.get() && t`<p>...</p>`}                          // count = 0 -> shows "0"
 ```
 
 **If / else** — same pattern, swap `null` for another `` t`...` ``:
