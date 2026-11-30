@@ -108,7 +108,7 @@ Calling `toSignal` / `toSignalFrom` inside `template()`, `computed()`, or `effec
 |------|----------|-------------|
 | Show latest async value | — | `toSignal` / `toSignalFrom`, then `${state()}` |
 | React to signal-changing sources | — | `toSignalFrom(() => …)` |
-| Conditional async UI | — | `? :` on signal reads (see [`why-not-structure-directives.md`](./why-not-structure-directives.md)) |
+| Conditional async UI | `ifElse`, `switchCase`, `match` | `? :` on signal reads (see [`why-structure-directives.md`](./structure/why-structure-directives.md)) |
 | DOM-specific async (e.g. virtual list measure) | `virtualize` | Not a generic async pipe |
 
 Further detail: [`../../../../../ext/src/reactive/to-signal/README.md`](../../../../../ext/src/reactive/to-signal/README.md) · [`../../../../../ext/src/reactive/to-signal/design.md`](../../../../../ext/src/reactive/to-signal/design.md).

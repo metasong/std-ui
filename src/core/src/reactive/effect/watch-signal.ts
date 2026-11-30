@@ -48,6 +48,12 @@ class SignalWatch implements Job {
 	readonly #onValue: (value: unknown) => void;
 	readonly #watcher: Watcher;
 
+	/** Use through `watchSignal()`, which maps any readable signal to a `StandardSignal`. Calls `onValue` before it
+	 *  returns, untracked, so creating one inside an effect or computed does not subscribe that consumer.
+	 *
+	 *  @param source - The signal to watch, already a `State` or `Computed`.
+	 *  @param onValue - Called with the value now, then after each change in the shared flush. Untracked.
+	 *  @param name - Labels this watch in cycle errors; pass a shared string literal, not one built per watch. */
 	constructor(source: StandardSignal, onValue: (value: unknown) => void, name: string | undefined) {
 		this.#source = source;
 		this.#onValue = onValue;
@@ -58,21 +64,27 @@ class SignalWatch implements Job {
 		});
 		cycleGuard.register(this, onValue, name, source, true);
 		this.#watcher.watch(source);
-		// First run is synchronous, like an effect's.
-		this.run();
+		// First run is synchronous, like an effect's. Untracked here, once, so a watch created inside another
+		// effect (a part inside the host's template effect) does not make that effect depend on `source` or on
+		// whatever `onValue` reads. Later runs come from the flush, see `run()`.
+		untrack(() => this.run());
 	}
 
+	/**
+	 * Called by the constructor (inside `untrack`) and by the flush. Neither the source read nor `onValue` is
+	 * wrapped in `untrack` here: the flush runs from a microtask, where no consumer is active. Do not call it from
+	 * inside an effect or computed, or that consumer will subscribe to `source` and to what `onValue` reads.
+	 */
 	run(): void {
 		if (this.#disposed) return;
 		try {
-			// Untracked, so a part created inside the host's template effect does not make it depend on `source`.
-			const value = untrack(() => this.#source.get());
+			const value = this.#source.get();
 			if (this.#cutoff) {
 				if (this.#started && this.#same(this.#last, value)) return;
 				this.#started = true;
 				this.#last = value;
 			}
-			untrack(() => this.#onValue(value));
+			this.#onValue(value);
 		} finally {
 			// A watcher goes inert after it notifies; re-arm it for the next change.
 			this.#watcher.watch();

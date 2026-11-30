@@ -59,14 +59,14 @@ export class SignalBinding {
 			this.#dispose = watchSignal(only, value => this.#apply([value]), this.#name);
 			return;
 		}
-		// Untracked: the first run is synchronous, and the part may be created inside the host's template
-		// effect, which must not pick these signals up as its own dependencies.
-		this.#dispose = untrack(() => effect(() => {
+		// `effect()` runs untracked for its creator, so the host's template effect (this part may be created inside
+		// it) does not pick these signals up as its own dependencies.
+		this.#dispose = effect(() => {
 			// Only the signals bound here are dependencies; whatever `apply` reads (directives, nested
 			// templates) must not become one.
 			const resolved = resolve(this.#values!, true);
 			untrack(() => this.#apply(resolved));
-		}, null, { name: this.#name })); // a name, not a dev creation stack: that would only point here
+		}, null, { name: this.#name }); // a name, not a dev creation stack: that would only point here
 	}
 
 	/** Stops following the signals. The next `follow()` binds again. */

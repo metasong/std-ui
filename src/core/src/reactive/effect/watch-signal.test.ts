@@ -174,3 +174,39 @@ describe('watchSignal()', () => {
 		expect(seen).toEqual([1, 2]);
 	});
 });
+
+describe('created inside another effect', () => {
+	it('does not make the creating effect depend on the source or on what onValue reads', async () => {
+		const src = state(0);
+		const other = state(0);
+		let hostRuns = 0;
+		const stops: Array<() => void> = [];
+		const stopHost = effect(() => {
+			hostRuns++;
+			stops.push(watchSignal(src, () => { other.get(); }));
+		});
+		src.set(1);
+		other.set(1);
+		await whenFlushed();
+		expect(hostRuns).toBe(1);
+		stopHost();
+		stops.forEach(stop => stop());
+	});
+
+	it('an effect() created there does not make the creator depend on what it reads', async () => {
+		const read = state(0);
+		let hostRuns = 0;
+		let innerRuns = 0;
+		const stops: Array<() => void> = [];
+		const stopHost = effect(() => {
+			hostRuns++;
+			stops.push(effect(() => { innerRuns++; read.get(); }));
+		});
+		read.set(1);
+		await whenFlushed();
+		expect(hostRuns).toBe(1);
+		expect(innerRuns).toBe(2);
+		stopHost();
+		stops.forEach(stop => stop());
+	});
+});
