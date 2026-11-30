@@ -50,52 +50,54 @@ export class DemoIntegrationDirectory extends UIElement {
 	}
 
 	protected override template() {
-		const visible = this.#visible();
-		return t`
-			<section class="demo-bind-block" id="directory">
-				<h2>People directory</h2>
-				<p class="desc">
-					<code>bind()</code> drives the search box, <code>formBind()</code> the form: validators on the model
-					are mirrored onto the inputs and <code>formUi</code> tracks touched, and <code>virtualize()</code> keeps the list small however many people match.
-				</p>
-
-				<label class="demo-bind-field">
-					Search
-					<input type="search" placeholder="filter by name" .value=${bind(this.search)} />
-				</label>
-				<p class="demo-bind-mirror">Showing <code>${visible.length}</code> of <code>${this.people.get().length}</code></p>
-
-				<div class="demo-v-scroller demo-v-scroller-y">
-					<div>
-						${virtualize(visible, {
-							itemSize: 36,
-							gap: 0,
-							overscan: 4,
-							keyFn: (p: Person) => p.id,
-							renderItem: (p: Person) => t`
-								<div class="demo-v-row ${p.id % 2 === 0 ? 'demo-v-row-even' : ''}" style="height: 36px; box-sizing: border-box">
-									<span>${p.name} · ${p.age}</span>
-								</div>
-							`,
-						})}
-					</div>
-				</div>
-
-				<h3>Add a person</h3>
-				<form @submit=${(e: Event) => { e.preventDefault(); this.#add(); }}>
+		return () => {
+			const visible = this.#visible();
+			return t`
+				<section class="demo-bind-block" id="directory">
+					<h2>People directory</h2>
+					<p class="desc">
+						<code>bind()</code> drives the search box, <code>formBind()</code> the form: validators on the model
+						are mirrored onto the inputs and <code>formUi</code> tracks touched, and <code>virtualize()</code> keeps the list small however many people match.
+					</p>
+	
 					<label class="demo-bind-field">
-						Name
-						<input type="text" .value=${formBind(draft.name)} />
+						Search
+						<input type="search" placeholder="filter by name" .value=${bind(this.search)} />
 					</label>
-					<label class="demo-bind-field">
-						Age
-						<input type="number" .value=${formBind(draft.age)} />
-					</label>
-					<div class="demo-actions">
-						<button type="submit">Add</button>
+					<p class="demo-bind-mirror">Showing <code>${visible.length}</code> of <code>${this.people.get().length}</code></p>
+	
+					<div class="demo-v-scroller demo-v-scroller-y">
+						<div>
+							${virtualize(visible, {
+								itemSize: 36,
+								gap: 0,
+								overscan: 4,
+								keyFn: (p: Person) => p.id,
+								renderItem: (p: Person) => t`
+									<div class="demo-v-row ${p.id % 2 === 0 ? 'demo-v-row-even' : ''}" style="height: 36px; box-sizing: border-box">
+										<span>${p.name} · ${p.age}</span>
+									</div>
+								`,
+							})}
+						</div>
 					</div>
-				</form>
-			</section>
-		`;
+	
+					<h3>Add a person</h3>
+					<form @submit=${(e: Event) => { e.preventDefault(); this.#add(); }}>
+						<label class="demo-bind-field">
+							Name
+							<input type="text" .value=${formBind(draft.name)} />
+						</label>
+						<label class="demo-bind-field">
+							Age
+							<input type="number" .value=${formBind(draft.age)} />
+						</label>
+						<div class="demo-actions">
+							<button type="submit">Add</button>
+						</div>
+					</form>
+				</section>
+			`;
+		};
 	}
 }

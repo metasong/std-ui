@@ -124,78 +124,80 @@ export class DemoBindFormUiSection extends UIElement {
 	`;
 
 	protected override template() {
-		return t`
-			<section class="demo-bind-block" id="form-ui">
-				<h2>Form UI: touched, readonly, disabled</h2>
-				<p class="desc">
-					<code>formUi</code> keeps the flags on the state; <code>formBind()</code> shows them on the
-					bound element (<code>readOnly</code> / <code>disabled</code>, <code>aria-*</code>, and
-					<code>[data-touched]</code> for the error outline). Tick a box on the <em>account</em> row: both
-					account fields follow, <em>address</em> does not.
-				</p>
-
-				<form @submit=${(e: Event) => { e.preventDefault(); form.formUi.touchAll(); }}>
-					<fieldset class="demo-bind-field">
-						<legend>account</legend>
-						<label class="demo-bind-field">
-							Email
-							<input type="text" .value=${formBind(form.account.email)} />
-						</label>
-						<label class="demo-bind-field">
-							Name
-							<input type="text" .value=${formBind(form.account.name)} />
-						</label>
-					</fieldset>
-
-					<fieldset class="demo-bind-field">
-						<legend>address</legend>
-						<label class="demo-bind-field">
-							City
-							<input type="text" .value=${formBind(form.address.city)} />
-						</label>
-						<label class="demo-bind-field">
-							Notes (textarea)
-							<textarea .value=${formBind(form.address.notes)}></textarea>
-						</label>
-					</fieldset>
-
-					<div class="demo-actions">
-						<button type="submit">Submit (touchAll)</button>
-						<button type="button" class="tonal" @click=${() => form.formUi.untouchAll()}>untouchAll()</button>
-						<button type="button" class="tonal" @click=${() => form.account.name.set('')}>clear name (invalid)</button>
-					</div>
-				</form>
-
-				<h3>State flags</h3>
-				<table class="demo-bind-mirror demo-bind-flags-table">
-					<colgroup>
-						<col class="band-label" />
-						<col span="2" class="band-a" />
-						<col span="2" class="band-b" />
-						<col span="2" class="band-a" />
-					</colgroup>
-					<thead>
-						<tr>
-							<th></th><th>readonly.own</th><th>disabled.own</th>
-							<th>readonly()</th><th>disabled()</th><th>touched.own</th><th>touched()</th>
-						</tr>
-					</thead>
-					<tbody>
-						${flagRow('form (root)', form, 0)}
-						${flagRow('account', form.account, 1)}
-						${flagRow('account.email', form.account.email, 2)}
-						${flagRow('account.name', form.account.name, 2)}
-						${flagRow('address', form.address, 1)}
-						${flagRow('address.city', form.address.city, 2)}
-						${flagRow('address.notes', form.address.notes, 2)}
-					</tbody>
-				</table>
-				<p class="desc">
-					Focus a field and tab away: its <code>touched.own</code> turns on and the invalid outline appears.
-					<code>touched()</code> on a parent is true as soon as one member is touched, while its
-					<code>touched.own</code> stays off.
-				</p>
-			</section>
-		`;
+		return () => {
+			return t`
+				<section class="demo-bind-block" id="form-ui">
+					<h2>Form UI: touched, readonly, disabled</h2>
+					<p class="desc">
+						<code>formUi</code> keeps the flags on the state; <code>formBind()</code> shows them on the
+						bound element (<code>readOnly</code> / <code>disabled</code>, <code>aria-*</code>, and
+						<code>[data-touched]</code> for the error outline). Tick a box on the <em>account</em> row: both
+						account fields follow, <em>address</em> does not.
+					</p>
+	
+					<form @submit=${(e: Event) => { e.preventDefault(); form.formUi.touchAll(); }}>
+						<fieldset class="demo-bind-field">
+							<legend>account</legend>
+							<label class="demo-bind-field">
+								Email
+								<input type="text" .value=${formBind(form.account.email)} />
+							</label>
+							<label class="demo-bind-field">
+								Name
+								<input type="text" .value=${formBind(form.account.name)} />
+							</label>
+						</fieldset>
+	
+						<fieldset class="demo-bind-field">
+							<legend>address</legend>
+							<label class="demo-bind-field">
+								City
+								<input type="text" .value=${formBind(form.address.city)} />
+							</label>
+							<label class="demo-bind-field">
+								Notes (textarea)
+								<textarea .value=${formBind(form.address.notes)}></textarea>
+							</label>
+						</fieldset>
+	
+						<div class="demo-actions">
+							<button type="submit">Submit (touchAll)</button>
+							<button type="button" class="tonal" @click=${() => form.formUi.untouchAll()}>untouchAll()</button>
+							<button type="button" class="tonal" @click=${() => form.account.name.set('')}>clear name (invalid)</button>
+						</div>
+					</form>
+	
+					<h3>State flags</h3>
+					<table class="demo-bind-mirror demo-bind-flags-table">
+						<colgroup>
+							<col class="band-label" />
+							<col span="2" class="band-a" />
+							<col span="2" class="band-b" />
+							<col span="2" class="band-a" />
+						</colgroup>
+						<thead>
+							<tr>
+								<th></th><th>readonly.own</th><th>disabled.own</th>
+								<th>readonly()</th><th>disabled()</th><th>touched.own</th><th>touched()</th>
+							</tr>
+						</thead>
+						<tbody>
+							${flagRow('form (root)', form, 0)}
+							${flagRow('account', form.account, 1)}
+							${flagRow('account.email', form.account.email, 2)}
+							${flagRow('account.name', form.account.name, 2)}
+							${flagRow('address', form.address, 1)}
+							${flagRow('address.city', form.address.city, 2)}
+							${flagRow('address.notes', form.address.notes, 2)}
+						</tbody>
+					</table>
+					<p class="desc">
+						Focus a field and tab away: its <code>touched.own</code> turns on and the invalid outline appears.
+						<code>touched()</code> on a parent is true as soon as one member is touched, while its
+						<code>touched.own</code> stays off.
+					</p>
+				</section>
+			`;
+		};
 	}
 }

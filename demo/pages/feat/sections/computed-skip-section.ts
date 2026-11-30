@@ -28,30 +28,34 @@ export class DemoFeatComputedSkip extends UIElement {
 	}
 
 	protected override template() {
-		const r = this.runs.get();
-		return t`
-			<div>
-				<button type="button" @click=${() => this.leaf.update((n) => n + 1)}>leaf +1 (parity flips)</button>
-				<button type="button" @click=${() => this.leaf.update((n) => n + 2)}>leaf +2 (parity same)</button>
-				<p>leaf: <b>${this.leaf.get()}</b> &rarr; parent: <b>${this.parent.get()}</b></p>
-				<p>mid ran <b>${r.mid}</b>, parent ran <b>${r.parent}</b>, effect ran <b>${r.effect}</b></p>
-			</div>
-		`;
+		return () => {
+			const r = this.runs.get();
+			return t`
+				<div>
+					<button type="button" @click=${() => this.leaf.update((n) => n + 1)}>leaf +1 (parity flips)</button>
+					<button type="button" @click=${() => this.leaf.update((n) => n + 2)}>leaf +2 (parity same)</button>
+					<p>leaf: <b>${this.leaf.get()}</b> &rarr; parent: <b>${this.parent.get()}</b></p>
+					<p>mid ran <b>${r.mid}</b>, parent ran <b>${r.parent}</b>, effect ran <b>${r.effect}</b></p>
+				</div>
+			`;
+		};
 	}
 }
 
 @tag('demo-feat-computed-skip-section')
 export class DemoFeatComputedSkipSection extends UIElement {
 	protected override template() {
-		return t`
-			<section id="computed-skip">
-				<h2>Computed early return</h2>
-				<p class="desc">
-					<code>+2</code> changes the leaf but <code>mid</code> returns the same parity: only <code>mid</code> reruns;
-					<code>parent</code> and the effect are skipped. <code>+1</code> flips it, so all three run.
-				</p>
-				<demo-feat-computed-skip></demo-feat-computed-skip>
-			</section>
-		`;
+		return () => {
+			return t`
+				<section id="computed-skip">
+					<h2>Computed early return</h2>
+					<p class="desc">
+						<code>+2</code> changes the leaf but <code>mid</code> returns the same parity: only <code>mid</code> reruns;
+						<code>parent</code> and the effect are skipped. <code>+1</code> flips it, so all three run.
+					</p>
+					<demo-feat-computed-skip></demo-feat-computed-skip>
+				</section>
+			`;
+		};
 	}
 }

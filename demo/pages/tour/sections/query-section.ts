@@ -11,19 +11,21 @@ export class DemoQuerySection extends UIElement {
 	@queryAll('li') listItems!: NodeListOf<HTMLLIElement>;
 
 	protected override template() {
-		return t`
-			<h2>Queries</h2>
-			<p class="desc"><code>@query()</code> / <code>@queryAll()</code> resolve <code>this.querySelector(All)</code> on demand; <code>firstUpdated()</code> + <code>this.effect()</code> patch a node (the <code>.badge</code> span) directly.</p>
-			<input class="demo-outlined-field" type="text" placeholder="add an item, press Enter" @keydown=${(e: KeyboardEvent) => this.#onKeydown(e)} />
-			<span class="demo-badge badge"></span>
-			<ul>
-				${this.items.get().map(item => t`<li>${item}</li>`)}
-			</ul>
-			<div class="demo-actions">
-				<button type="button" @click=${() => this.input?.focus()}>focus input via @query</button>
-				<button type="button" class="tonal" @click=${() => console.log('@queryAll() <li> count:', this.listItems.length)}>log &lt;li&gt; count (console)</button>
-			</div>
-		`;
+		return () => {
+			return t`
+				<h2>Queries</h2>
+				<p class="desc"><code>@query()</code> / <code>@queryAll()</code> resolve <code>this.querySelector(All)</code> on demand; <code>firstUpdated()</code> + <code>this.effect()</code> patch a node (the <code>.badge</code> span) directly.</p>
+				<input class="demo-outlined-field" type="text" placeholder="add an item, press Enter" @keydown=${(e: KeyboardEvent) => this.#onKeydown(e)} />
+				<span class="demo-badge badge"></span>
+				<ul>
+					${this.items.get().map(item => t`<li>${item}</li>`)}
+				</ul>
+				<div class="demo-actions">
+					<button type="button" @click=${() => this.input?.focus()}>focus input via @query</button>
+					<button type="button" class="tonal" @click=${() => console.log('@queryAll() <li> count:', this.listItems.length)}>log &lt;li&gt; count (console)</button>
+				</div>
+			`;
+		};
 	}
 
 	protected override firstUpdated(): void {

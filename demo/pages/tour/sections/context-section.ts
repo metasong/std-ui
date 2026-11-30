@@ -12,7 +12,9 @@ class DemoThemeChild extends UIElement {
 	@consume(ThemeKey) readonly theme!: Theme; // reads as the plain value; decorator-free: defineElement(..., { consume: { theme: ThemeKey } })
 
 	protected override template() {
-		return t`<p>Child reads context: mode = <strong>${this.theme.mode}</strong></p>`;
+		return () => {
+			return t`<p>Child reads context: mode = <strong>${this.theme.mode}</strong></p>`;
+		};
 	}
 }
 
@@ -21,13 +23,15 @@ export class DemoContextSection extends UIElement {
 	@provide(ThemeKey) readonly theme = store<Theme>({ mode: 'light' });
 
 	protected override template() {
-		return t`
-			<h2>Context</h2>
-			<p class="desc"><code>@provide(ThemeKey)</code> on this element provides <code>ThemeKey</code>; the nested <code>&lt;demo-theme-child&gt;</code> below reads it via <code>@consume(ThemeKey)</code> with no attributes/props passed through markup.</p>
-			<div class="demo-actions">
-				<button type="button" @click="${() => this.theme.set({ mode: this.theme.get().mode === 'light' ? 'dark' : 'light' })}">toggle (parent)</button>
-			</div>
-			<demo-theme-child></demo-theme-child>
-		`;
+		return () => {
+			return t`
+				<h2>Context</h2>
+				<p class="desc"><code>@provide(ThemeKey)</code> on this element provides <code>ThemeKey</code>; the nested <code>&lt;demo-theme-child&gt;</code> below reads it via <code>@consume(ThemeKey)</code> with no attributes/props passed through markup.</p>
+				<div class="demo-actions">
+					<button type="button" @click="${() => this.theme.set({ mode: this.theme.get().mode === 'light' ? 'dark' : 'light' })}">toggle (parent)</button>
+				</div>
+				<demo-theme-child></demo-theme-child>
+			`;
+		};
 	}
 }

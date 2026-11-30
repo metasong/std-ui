@@ -56,15 +56,17 @@ describe('doc: signals drive html render', () => {
 		@tag('demo-counter')
 		class DocCounter extends UIElement {
 			protected override template() {
-				const { value, max } = shared.counter;
-				return t`
-					<span>${value.get()}</span> / ${max.get()}
-					<button
-						type="button"
-						?disabled=${value.get() >= max.get()}
-						@click=${() => shared.counter.value.update(n => n + 1)}
-					>+</button>
-				`;
+				return () => {
+					const { value, max } = shared.counter;
+					return t`
+						<span>${value.get()}</span> / ${max.get()}
+						<button
+							type="button"
+							?disabled=${value.get() >= max.get()}
+							@click=${() => shared.counter.value.update(n => n + 1)}
+						>+</button>
+					`;
+				};
 			}
 
 			protected override firstUpdated(): void {
@@ -112,10 +114,12 @@ describe('doc: signals drive html render', () => {
 		@tag('demo-badge')
 		class DocInboxBadge extends UIElement {
 			protected override template() {
-				return t`
-					<h1>${shared.title.get()}</h1>
-					<span class="badge"></span>
-				`;
+				return () => {
+					return t`
+						<h1>${shared.title.get()}</h1>
+						<span class="badge"></span>
+					`;
+				};
 			}
 
 			protected override firstUpdated(): void {

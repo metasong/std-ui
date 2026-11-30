@@ -36,27 +36,29 @@ export class DemoApp extends UIElement {
 	}
 
 	protected override template() {
-		return t`
-			<std-router announce="off" view-transition base="${import.meta.env.BASE_URL.replace(/\/$/, '')}">
-				<demo-heading></demo-heading>
-				<demo-nav></demo-nav>
-				<main class="demo-main">
-					<std-outlet></std-outlet>
-				</main>
+		return () => {
+			return t`
+				<std-router announce="off" view-transition base="${import.meta.env.BASE_URL.replace(/\/$/, '')}">
+					<demo-heading></demo-heading>
+					<demo-nav></demo-nav>
+					<main class="demo-main">
+						<std-outlet></std-outlet>
+					</main>
 
-				<std-route path="/" element="demo-home-page" title="std-ui"></std-route>
-				<std-route path="/tour" element="demo-feature-page" title="tour - std-ui"></std-route>
-				<std-route path="/bind" element="demo-bind-page" title="bind - std-ui"></std-route>
-				<std-route path="/virtualize" element="demo-virtualize-page" title="virtualize - std-ui"></std-route>
-				<std-route path="/slot" element="demo-slot-page" title="slot - std-ui"></std-route>
-				<std-route path="/feat" element="demo-feat-page" title="feat - std-ui"></std-route>
-				<std-route path="/structure" element="demo-structure-page" title="structure - std-ui"></std-route>
-				<std-route path="/router" element="demo-router-page" title="router - std-ui"></std-route>
-				<std-route path="/integration" element="demo-integration-page" title="integration - std-ui"></std-route>
-				<std-route path="/size-map" element="demo-size-map-page" title="size map - std-ui"></std-route>
-				<std-route path="*" element="demo-not-found" title="Not found - std-ui"></std-route>
-			</std-router>
-		`;
+					<std-route path="/" element="demo-home-page" title="std-ui"></std-route>
+					<std-route path="/tour" element="demo-feature-page" title="tour - std-ui"></std-route>
+					<std-route path="/bind" element="demo-bind-page" title="bind - std-ui"></std-route>
+					<std-route path="/virtualize" element="demo-virtualize-page" title="virtualize - std-ui"></std-route>
+					<std-route path="/slot" element="demo-slot-page" title="slot - std-ui"></std-route>
+					<std-route path="/feat" element="demo-feat-page" title="feat - std-ui"></std-route>
+					<std-route path="/structure" element="demo-structure-page" title="structure - std-ui"></std-route>
+					<std-route path="/router" element="demo-router-page" title="router - std-ui"></std-route>
+					<std-route path="/integration" element="demo-integration-page" title="integration - std-ui"></std-route>
+					<std-route path="/size-map" element="demo-size-map-page" title="size map - std-ui"></std-route>
+					<std-route path="*" element="demo-not-found" title="Not found - std-ui"></std-route>
+				</std-router>
+			`;
+		};
 	}
 }
 

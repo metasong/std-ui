@@ -52,41 +52,43 @@ const fieldError = (node: Node) => t`<small style="color: var(--danger, #c62828)
 @tag('demo-bind-conditional-section')
 export class DemoBindConditionalSection extends UIElement {
 	protected override template() {
-		return t`
-			<section class="demo-bind-block" id="conditional">
-				<h2>Conditional validation</h2>
-
-				${card('when()', 'VAT rules apply only to companies. Switch the type.', t`
-				<div class="demo-actions">
-					<button type="button" class=${isCompany.get() ? '' : 'tonal'} @click=${() => isCompany.set(false)}>Personal</button>
-					<button type="button" class=${isCompany.get() ? 'tonal' : ''} @click=${() => isCompany.set(true)}>Company</button>
-				</div>
-				<label class="demo-bind-field">
-					VAT number${isCompany.get() ? ' *' : ''}
-					<input type="text" .value=${formBind(form.vat)} />
-				</label>
-				${fieldError(form.vat)}`)}
-
-				${card('check.validators.enabled', 'Email is checked only while this is on.', t`
-				${toggle('Notify me by email', form.email.check.validators.enabled.get(), on => form.email.check.validators.enabled.set(on))}
-				<label class="demo-bind-field">
-					Email
-					<input type="text" .value=${formBind(form.email)} />
-				</label>
-				${fieldError(form.email)}`)}
-
-				${card('formUi.disabled', 'A disabled input is not validated.', t`
-				${toggle('Ship to another address', !form.address.formUi.disabled.own.get(), on => form.address.formUi.disabled.own.set(!on))}
-				<label class="demo-bind-field">
-					Address
-					<input type="text" .value=${formBind(form.address)} />
-				</label>
-				${fieldError(form.address)}`)}
-
-				<div class="demo-actions">
-					<button type="button" ?disabled=${!form.check.valid.get()}>Submit</button>
-				</div>
-			</section>
-		`;
+		return () => {
+			return t`
+				<section class="demo-bind-block" id="conditional">
+					<h2>Conditional validation</h2>
+	
+					${card('when()', 'VAT rules apply only to companies. Switch the type.', t`
+					<div class="demo-actions">
+						<button type="button" class=${isCompany.get() ? '' : 'tonal'} @click=${() => isCompany.set(false)}>Personal</button>
+						<button type="button" class=${isCompany.get() ? 'tonal' : ''} @click=${() => isCompany.set(true)}>Company</button>
+					</div>
+					<label class="demo-bind-field">
+						VAT number${isCompany.get() ? ' *' : ''}
+						<input type="text" .value=${formBind(form.vat)} />
+					</label>
+					${fieldError(form.vat)}`)}
+	
+					${card('check.validators.enabled', 'Email is checked only while this is on.', t`
+					${toggle('Notify me by email', form.email.check.validators.enabled.get(), on => form.email.check.validators.enabled.set(on))}
+					<label class="demo-bind-field">
+						Email
+						<input type="text" .value=${formBind(form.email)} />
+					</label>
+					${fieldError(form.email)}`)}
+	
+					${card('formUi.disabled', 'A disabled input is not validated.', t`
+					${toggle('Ship to another address', !form.address.formUi.disabled.own.get(), on => form.address.formUi.disabled.own.set(!on))}
+					<label class="demo-bind-field">
+						Address
+						<input type="text" .value=${formBind(form.address)} />
+					</label>
+					${fieldError(form.address)}`)}
+	
+					<div class="demo-actions">
+						<button type="button" ?disabled=${!form.check.valid.get()}>Submit</button>
+					</div>
+				</section>
+			`;
+		};
 	}
 }

@@ -9,6 +9,7 @@ Guides for the library under `src/` (`signal/`, `template/`, `ui-element.ts`):
 | Signals (`signal`, `computed`, `effect`) | [`src/reactive/signal/state.md`](./src/reactive/signal/state.md) |
 | Reactive store | [`src/reactive/store/README.md`](./src/reactive/store/README.md) |
 | Async → signal (`toSignal`) | [`src/reactive/to-signal/README.md`](../ext/src/reactive/to-signal/README.md) · [design](../ext/src/reactive/to-signal/design.md) |
+| `UIElement` (`template()` setup + render, lifecycle) | [`src/element/README.md`](./src/element/README.md) |
 | HTML templates (`t`, `render`) | [`src/element/template/tag-funcs/html/html.md`](./src/element/template/tag-funcs/html/html.md) |
 | CSS templates (`css`, `static styles`) | [`src/element/template/tag-funcs/css/css.md`](./src/element/template/tag-funcs/css/css.md) |
 | `classMap` | [`src/template/directives/class-map/README.md`](./src/template/directives/class-map/README.md) · [design](./src/template/directives/class-map/design.md) |

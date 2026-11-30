@@ -39,52 +39,54 @@ const fieldError = (node: Node) =>
 @tag('demo-bind-parent-kept-validation-rule-section')
 export class DemoBindParentKeptValidationRuleSection extends UIElement {
 	protected override template() {
-		const all = form.tags.check.valid.get() && form.labels.check.valid.get() && form.profile.check.valid.get();
-		return t`
-			<section class="demo-bind-block" id="parent-kept-validation-rule">
-				<h2>Rules kept on the parent</h2>
-
-				${card('array.check.eachValidators', 'Every tag needs 3+ characters, also new ones.', t`
-				${form.tags.deep().map((_, i) => t`
+		return () => {
+			const all = form.tags.check.valid.get() && form.labels.check.valid.get() && form.profile.check.valid.get();
+			return t`
+				<section class="demo-bind-block" id="parent-kept-validation-rule">
+					<h2>Rules kept on the parent</h2>
+	
+					${card('array.check.eachValidators', 'Every tag needs 3+ characters, also new ones.', t`
+					${form.tags.deep().map((_, i) => t`
+						<label class="demo-bind-field">
+							Tag ${i + 1}
+							<input type="text" .value=${formBind(form.tags.at(i)!)} />
+							<button type="button" class="tonal" @click=${() => form.tags.splice(i, 1)}>remove</button>
+						</label>
+						${fieldError(form.tags.at(i)!)}
+					`)}
+					<div class="demo-actions">
+						<button type="button" class="tonal" @click=${() => form.tags.push('')}>add tag</button>
+					</div>`)}
+	
+					${card('object.check.eachValidators', 'Every label is required, also new languages.', t`
+					${Object.keys(form.labels.deep()).map(key => t`
+						<label class="demo-bind-field">
+							${key}
+							<input type="text" .value=${formBind(form.labels[key])} />
+						</label>
+						${fieldError(form.labels[key])}
+					`)}
+					<div class="demo-actions">
+						<button type="button" class="tonal" @click=${() => form.labels.set({ [`lang${nextLang++}`]: '' })}>add language</button>
+					</div>`)}
+	
+					${card('object.check.fields', 'A different rule per key, set in one call.', t`
 					<label class="demo-bind-field">
-						Tag ${i + 1}
-						<input type="text" .value=${formBind(form.tags.at(i)!)} />
-						<button type="button" class="tonal" @click=${() => form.tags.splice(i, 1)}>remove</button>
+						Name
+						<input type="text" .value=${formBind(form.profile.name)} />
 					</label>
-					${fieldError(form.tags.at(i)!)}
-				`)}
-				<div class="demo-actions">
-					<button type="button" class="tonal" @click=${() => form.tags.push('')}>add tag</button>
-				</div>`)}
-
-				${card('object.check.eachValidators', 'Every label is required, also new languages.', t`
-				${Object.keys(form.labels.deep()).map(key => t`
+					${fieldError(form.profile.name)}
 					<label class="demo-bind-field">
-						${key}
-						<input type="text" .value=${formBind(form.labels[key])} />
+						Age
+						<input type="number" .value=${formBind(form.profile.age)} />
 					</label>
-					${fieldError(form.labels[key])}
-				`)}
-				<div class="demo-actions">
-					<button type="button" class="tonal" @click=${() => form.labels.set({ [`lang${nextLang++}`]: '' })}>add language</button>
-				</div>`)}
-
-				${card('object.check.fields', 'A different rule per key, set in one call.', t`
-				<label class="demo-bind-field">
-					Name
-					<input type="text" .value=${formBind(form.profile.name)} />
-				</label>
-				${fieldError(form.profile.name)}
-				<label class="demo-bind-field">
-					Age
-					<input type="number" .value=${formBind(form.profile.age)} />
-				</label>
-				${fieldError(form.profile.age)}`)}
-
-				<div class="demo-actions">
-					<button type="button" ?disabled=${!all}>Save</button>
-				</div>
-			</section>
-		`;
+					${fieldError(form.profile.age)}`)}
+	
+					<div class="demo-actions">
+						<button type="button" ?disabled=${!all}>Save</button>
+					</div>
+				</section>
+			`;
+		};
 	}
 }

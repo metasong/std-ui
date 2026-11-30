@@ -10,9 +10,11 @@ const shadowFiles = { 'shadow-section.ts': shadow };
 @tag('demo-slot-page')
 export class DemoSlotPage extends UIElement {
 	protected override template() {
-		return t`
-			<code-preview .files=${lightFiles}><demo-slot-light-section></demo-slot-light-section></code-preview>
-			<code-preview .files=${shadowFiles}><demo-slot-shadow-section></demo-slot-shadow-section></code-preview>
-		`;
+		return () => {
+			return t`
+				<code-preview .files=${lightFiles}><demo-slot-light-section></demo-slot-light-section></code-preview>
+				<code-preview .files=${shadowFiles}><demo-slot-shadow-section></demo-slot-shadow-section></code-preview>
+			`;
+		};
 	}
 }

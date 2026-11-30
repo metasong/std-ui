@@ -10,42 +10,46 @@ export class DemoStructureMatch extends UIElement {
 	readonly #bump = () => queueMicrotask(() => this.armRuns.update((v) => v + 1));
 
 	protected override template() {
-		const arm = (label: string) => () => {
-			this.#bump();
-			return t`<p>grade: <b>${label}</b></p>`;
+		return () => {
+			const arm = (label: string) => () => {
+				this.#bump();
+				return t`<p>grade: <b>${label}</b></p>`;
+			};
+			return t`
+				<div>
+					<input type="range" min="0" max="100" .value=${String(this.score.peek())}
+						@input=${(e: Event) => this.score.set(Number((e.target as HTMLInputElement).value))} />
+					<p>score: <b>${this.score}</b></p>
+					${match(
+						this.score,
+						[
+							[(s) => s >= 90, arm('A')],
+							[(s) => s >= 70, arm('B')],
+							[(s) => s >= 50, arm('C')],
+						],
+						arm('F'),
+					)}
+					<p>branch function ran <b>${this.armRuns}</b></p>
+				</div>
+			`;
 		};
-		return t`
-			<div>
-				<input type="range" min="0" max="100" .value=${String(this.score.peek())}
-					@input=${(e: Event) => this.score.set(Number((e.target as HTMLInputElement).value))} />
-				<p>score: <b>${this.score}</b></p>
-				${match(
-					this.score,
-					[
-						[(s) => s >= 90, arm('A')],
-						[(s) => s >= 70, arm('B')],
-						[(s) => s >= 50, arm('C')],
-					],
-					arm('F'),
-				)}
-				<p>branch function ran <b>${this.armRuns}</b></p>
-			</div>
-		`;
 	}
 }
 
 @tag('demo-structure-match-section')
 export class DemoStructureMatchSection extends UIElement {
 	protected override template() {
-		return t`
-			<section id="match">
-				<h2>match</h2>
-				<p class="desc">
-					Drag inside one range (for example 70 to 89): the grade and the counter stay put. Cross a boundary and the branch
-					runs.
-				</p>
-				<demo-structure-match></demo-structure-match>
-			</section>
-		`;
+		return () => {
+			return t`
+				<section id="match">
+					<h2>match</h2>
+					<p class="desc">
+						Drag inside one range (for example 70 to 89): the grade and the counter stay put. Cross a boundary and the branch
+						runs.
+					</p>
+					<demo-structure-match></demo-structure-match>
+				</section>
+			`;
+		};
 	}
 }

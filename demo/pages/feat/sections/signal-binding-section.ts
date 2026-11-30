@@ -13,19 +13,21 @@ export class DemoFeatSignalBindingBare extends UIElement {
 	readonly runs = state(0);
 
 	protected override template() {
-		// Written from a microtask through update() (which peeks), so the counter is never a dependency of this template.
-		queueMicrotask(() => this.runs.update((n) => n + 1));
-		return t`
-			<div>
-				<button type="button" @click=${() => this.count.update((n) => n + 1)}>count +1</button>
-				<p>count: <b>${this.count}</b>, doubled: <b>${this.doubled}</b></p>
-				<p>
-					<progress max="20" .value=${this.count}></progress>
-					<input type="checkbox" disabled ?checked=${this.odd} /> odd
-				</p>
-				<p>template() ran <b>${this.runs}</b> time(s)</p>
-			</div>
-		`;
+		return () => {
+			// Written from a microtask through update() (which peeks), so the counter is never a dependency of this template.
+			queueMicrotask(() => this.runs.update((n) => n + 1));
+			return t`
+				<div>
+					<button type="button" @click=${() => this.count.update((n) => n + 1)}>count +1</button>
+					<p>count: <b>${this.count}</b>, doubled: <b>${this.doubled}</b></p>
+					<p>
+						<progress max="20" .value=${this.count}></progress>
+						<input type="checkbox" disabled ?checked=${this.odd} /> odd
+					</p>
+					<p>template() ran <b>${this.runs}</b> time(s)</p>
+				</div>
+			`;
+		};
 	}
 }
 
@@ -35,14 +37,16 @@ export class DemoFeatSignalBindingRead extends UIElement {
 	readonly runs = state(0);
 
 	protected override template() {
-		queueMicrotask(() => this.runs.update((n) => n + 1));
-		return t`
-			<div>
-				<button type="button" @click=${() => this.count.update((n) => n + 1)}>count +1</button>
-				<p>count: <b>${this.count.get()}</b></p>
-				<p>template() ran <b>${this.runs}</b> time(s)</p>
-			</div>
-		`;
+		return () => {
+			queueMicrotask(() => this.runs.update((n) => n + 1));
+			return t`
+				<div>
+					<button type="button" @click=${() => this.count.update((n) => n + 1)}>count +1</button>
+					<p>count: <b>${this.count.get()}</b></p>
+					<p>template() ran <b>${this.runs}</b> time(s)</p>
+				</div>
+			`;
+		};
 	}
 }
 
@@ -51,13 +55,15 @@ export class DemoFeatSignalBindingRaw extends UIElement {
 	readonly count = state(3);
 
 	protected override template() {
-		// `.prop=${sig}` hands the element the value; `raw(sig)` hands it the signal itself.
-		return t`
-			<div>
-				<button type="button" @click=${() => this.count.update((n) => n + 1)}>count +1</button>
-				<demo-feat-signal-binding-probe .value=${this.count} .source=${raw(this.count)}></demo-feat-signal-binding-probe>
-			</div>
-		`;
+		return () => {
+			// `.prop=${sig}` hands the element the value; `raw(sig)` hands it the signal itself.
+			return t`
+				<div>
+					<button type="button" @click=${() => this.count.update((n) => n + 1)}>count +1</button>
+					<demo-feat-signal-binding-probe .value=${this.count} .source=${raw(this.count)}></demo-feat-signal-binding-probe>
+				</div>
+			`;
+		};
 	}
 }
 
@@ -82,22 +88,24 @@ if (!customElements.get('demo-feat-signal-binding-probe')) customElements.define
 @tag('demo-feat-signal-binding-section')
 export class DemoFeatSignalBindingSection extends UIElement {
 	protected override template() {
-		return t`
-			<section id="signal-binding">
-				<h2>Signal bindings</h2>
-				<p class="desc">
-					Bind a signal itself, not its value: put <code>this.count</code> in the slot. The slot (child, attribute,
-					<code>?attr</code> or <code>.prop</code>) follows it and patches only itself, so <code>template()</code>
-					runs once. Writing <code>this.count.get()</code> there reads it in the template and re-runs the whole thing.
-					In a <code>.prop</code> binding, <code>raw(sig)</code> passes the signal object itself.
-				</p>
-				<h3>Bare signals</h3>
-				<demo-feat-signal-binding-bare></demo-feat-signal-binding-bare>
-				<h3>Read in the template</h3>
-				<demo-feat-signal-binding-read></demo-feat-signal-binding-read>
-				<h3><code>.prop</code> and <code>raw()</code></h3>
-				<demo-feat-signal-binding-raw></demo-feat-signal-binding-raw>
-			</section>
-		`;
+		return () => {
+			return t`
+				<section id="signal-binding">
+					<h2>Signal bindings</h2>
+					<p class="desc">
+						Bind a signal itself, not its value: put <code>this.count</code> in the slot. The slot (child, attribute,
+						<code>?attr</code> or <code>.prop</code>) follows it and patches only itself, so <code>template()</code>
+						runs once. Writing <code>this.count.get()</code> there reads it in the template and re-runs the whole thing.
+						In a <code>.prop</code> binding, <code>raw(sig)</code> passes the signal object itself.
+					</p>
+					<h3>Bare signals</h3>
+					<demo-feat-signal-binding-bare></demo-feat-signal-binding-bare>
+					<h3>Read in the template</h3>
+					<demo-feat-signal-binding-read></demo-feat-signal-binding-read>
+					<h3><code>.prop</code> and <code>raw()</code></h3>
+					<demo-feat-signal-binding-raw></demo-feat-signal-binding-raw>
+				</section>
+			`;
+		};
 	}
 }

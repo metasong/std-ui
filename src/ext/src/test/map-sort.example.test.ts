@@ -24,21 +24,23 @@ describe('doc: map keeps row DOM when a keyed state list is reordered', () => {
 			);
 
 			protected override template() {
-				return t`
-					<p>Chore list — sort and the rows move; keyed rows keep their controls.</p>
-					<button type="button" data-action="az" @click=${() => this.sortByLabel(1)}>A → Z</button>
-					<button type="button" data-action="za" @click=${() => this.sortByLabel(-1)}>Z → A</button>
-					<ul>
-						${map(
-							this.chores,
-							(c) => t`
-								<li data-id=${c.id}>
-									<label><input type="checkbox" /> ${c.id}) ${c.label}</label>
-								</li>
-							`,
-						)}
-					</ul>
-				`;
+				return () => {
+					return t`
+						<p>Chore list — sort and the rows move; keyed rows keep their controls.</p>
+						<button type="button" data-action="az" @click=${() => this.sortByLabel(1)}>A → Z</button>
+						<button type="button" data-action="za" @click=${() => this.sortByLabel(-1)}>Z → A</button>
+						<ul>
+							${map(
+								this.chores,
+								(c) => t`
+									<li data-id=${c.id}>
+										<label><input type="checkbox" /> ${c.id}) ${c.label}</label>
+									</li>
+								`,
+							)}
+						</ul>
+					`;
+				};
 			}
 
 			private sortByLabel(dir: 1 | -1) {

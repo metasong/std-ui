@@ -31,17 +31,19 @@ export class DemoNav extends UIElement {
 	`;
 
 	protected override template() {
-		const { pathname, hash } = routerOf(this).location.get();
-		const current = pageOf(pathname);
-		return t`
-			<nav aria-label="Demos and sections">
-				${PAGES.map((p) => t`<a href="${BASE + p.path}" aria-current="${p === current ? 'page' : null}">${p.label}</a>`)}
-				${current && current.sections.length
-					? t`<span class="sep"></span><span class="label">On this page</span>
-						${current.sections.map(([id, label]) => t`<a href="#${id}" aria-current="${hash === '#' + id ? 'location' : null}">${label}</a>`)}`
-					: ''}
-			</nav>
-		`;
+		return () => {
+			const { pathname, hash } = routerOf(this).location.get();
+			const current = pageOf(pathname);
+			return t`
+				<nav aria-label="Demos and sections">
+					${PAGES.map((p) => t`<a href="${BASE + p.path}" aria-current="${p === current ? 'page' : null}">${p.label}</a>`)}
+					${current && current.sections.length
+						? t`<span class="sep"></span><span class="label">On this page</span>
+							${current.sections.map(([id, label]) => t`<a href="#${id}" aria-current="${hash === '#' + id ? 'location' : null}">${label}</a>`)}`
+						: ''}
+				</nav>
+			`;
+		};
 	}
 }
 

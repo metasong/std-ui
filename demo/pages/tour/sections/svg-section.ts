@@ -14,27 +14,29 @@ export class DemoSvgSection extends UIElement {
 	readonly report = store('');
 
 	protected override template() {
-		return t`
-			<h2>SVG fragments (<code>svg</code>)</h2>
-			<p class="desc">
-				The HTML parser only creates SVG elements inside an <code>&lt;svg&gt;</code>. A fragment such as
-				<code>&lt;circle&gt;</code> written with <code>t</code> has no <code>&lt;svg&gt;</code> ancestor in its own
-				string, so it becomes an <code>HTMLUnknownElement</code> and nothing is drawn - even when it is later
-				placed inside a real <code>&lt;svg&gt;</code>. Use <code>svg</code> for fragments that will be embedded into an
-				existing <code>&lt;svg&gt;</code>. A complete <code>&lt;svg&gt;...&lt;/svg&gt;</code> works with plain <code>t</code>.
-			</p>
-			<div class="demo-actions">
-				<div style="background:#fce8e6;border:1px solid #ea4335;border-radius:12px;padding:0.5rem 1rem">
-					<p style="color:#c5221f;font-weight:500">&#10008; <code>t</code> fragment - not drawn</p>
-					<svg id="svg-plain" width="240" height="80" style="border:1px solid #888">${xs.map(plainCircle)}</svg>
+		return () => {
+			return t`
+				<h2>SVG fragments (<code>svg</code>)</h2>
+				<p class="desc">
+					The HTML parser only creates SVG elements inside an <code>&lt;svg&gt;</code>. A fragment such as
+					<code>&lt;circle&gt;</code> written with <code>t</code> has no <code>&lt;svg&gt;</code> ancestor in its own
+					string, so it becomes an <code>HTMLUnknownElement</code> and nothing is drawn - even when it is later
+					placed inside a real <code>&lt;svg&gt;</code>. Use <code>svg</code> for fragments that will be embedded into an
+					existing <code>&lt;svg&gt;</code>. A complete <code>&lt;svg&gt;...&lt;/svg&gt;</code> works with plain <code>t</code>.
+				</p>
+				<div class="demo-actions">
+					<div style="background:#fce8e6;border:1px solid #ea4335;border-radius:12px;padding:0.5rem 1rem">
+						<p style="color:#c5221f;font-weight:500">&#10008; <code>t</code> fragment - not drawn</p>
+						<svg id="svg-plain" width="240" height="80" style="border:1px solid #888">${xs.map(plainCircle)}</svg>
+					</div>
+					<div style="background:#e6f4ea;border:1px solid #34a853;border-radius:12px;padding:0.5rem 1rem">
+						<p style="color:#137333;font-weight:500">&#10004; <code>svg</code> fragment - drawn</p>
+						<svg id="svg-tag" width="240" height="80" style="border:1px solid #888">${xs.map(svgCircle)}</svg>
+					</div>
 				</div>
-				<div style="background:#e6f4ea;border:1px solid #34a853;border-radius:12px;padding:0.5rem 1rem">
-					<p style="color:#137333;font-weight:500">&#10004; <code>svg</code> fragment - drawn</p>
-					<svg id="svg-tag" width="240" height="80" style="border:1px solid #888">${xs.map(svgCircle)}</svg>
-				</div>
-			</div>
-			<pre style="white-space:pre-wrap;font-size:0.8rem">${this.report.get()}</pre>
-		`;
+				<pre style="white-space:pre-wrap;font-size:0.8rem">${this.report.get()}</pre>
+			`;
+		};
 	}
 
 	protected override firstUpdated(): void {

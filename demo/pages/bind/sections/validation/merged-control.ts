@@ -46,10 +46,12 @@ export class DemoBindMerged extends FormElement {
 	}
 
 	protected override template() {
-		return t`
-			<input data-field="first" placeholder="first name" .value=${this.#values.first} @input=${(e: Event) => this.#edit('first', e)} />
-			<input data-field="last" placeholder="last name" .value=${this.#values.last} @input=${(e: Event) => this.#edit('last', e)} />
-			<span data-anchor class="error-icon" tabindex="-1" aria-hidden="true">!</span>
-		`;
+		return () => {
+			return t`
+				<input data-field="first" placeholder="first name" .value=${this.#values.first} @input=${(e: Event) => this.#edit('first', e)} />
+				<input data-field="last" placeholder="last name" .value=${this.#values.last} @input=${(e: Event) => this.#edit('last', e)} />
+				<span data-anchor class="error-icon" tabindex="-1" aria-hidden="true">!</span>
+			`;
+		};
 	}
 }

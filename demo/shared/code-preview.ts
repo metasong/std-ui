@@ -70,32 +70,34 @@ export class CodePreview extends UIElement {
 	private readonly wrap = store(false);
 
 	protected override template() {
-		const files = this.files.get();
-		const names = Object.keys(files);
-		const active = this.active.get() in files ? this.active.get() : names[0] ?? '';
-		return t`
-			<div class="layout">
-				<div class="code">
-					<div class="bar">
-						<div class="tabs" role="radiogroup" aria-label="Source files">
-							${names.map(name => t`
-								<label class="tab">
-									<input type="radio" name="file"
-										.checked=${bind({ get: () => name === active, set: v => v && this.active.set(name) })} />
-									${name}
-								</label>
-							`)}
+		return () => {
+			const files = this.files.get();
+			const names = Object.keys(files);
+			const active = this.active.get() in files ? this.active.get() : names[0] ?? '';
+			return t`
+				<div class="layout">
+					<div class="code">
+						<div class="bar">
+							<div class="tabs" role="radiogroup" aria-label="Source files">
+								${names.map(name => t`
+									<label class="tab">
+										<input type="radio" name="file"
+											.checked=${bind({ get: () => name === active, set: v => v && this.active.set(name) })} />
+										${name}
+									</label>
+								`)}
+							</div>
+							<label class="icon-btn" title="Toggle line wrap">
+								<input type="checkbox" aria-label="Toggle line wrap" .checked=${bind(this.wrap)} />
+								${svg`<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M120-200v-80h720v80H120Zm0-240v-80h560q50 0 85 35t35 85q0 50-35 85t-85 35H560v80l-120-120 120-120v80h120q17 0 28.500-11.500T720-400q0-17-11.500-28.500T680-440H120Zm0-240v-80h720v80H120Z"/></svg>`}
+							</label>
 						</div>
-						<label class="icon-btn" title="Toggle line wrap">
-							<input type="checkbox" aria-label="Toggle line wrap" .checked=${bind(this.wrap)} />
-							${svg`<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M120-200v-80h720v80H120Zm0-240v-80h560q50 0 85 35t35 85q0 50-35 85t-85 35H560v80l-120-120 120-120v80h120q17 0 28.500-11.500T720-400q0-17-11.500-28.500T680-440H120Zm0-240v-80h720v80H120Z"/></svg>`}
-						</label>
+						<pre role="tabpanel" class="${classMap({ wrap: this.wrap.get() })}"><code>${tokenize(files[active] ?? '').map(tok => t`<span class="${tok.kind}">${tok.text}</span>`)}</code></pre>
 					</div>
-					<pre role="tabpanel" class="${classMap({ wrap: this.wrap.get() })}"><code>${tokenize(files[active] ?? '').map(tok => t`<span class="${tok.kind}">${tok.text}</span>`)}</code></pre>
+					<div class="demo"><slot></slot></div>
 				</div>
-				<div class="demo"><slot></slot></div>
-			</div>
-		`;
+			`;
+		};
 	}
 }
 

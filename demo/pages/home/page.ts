@@ -113,29 +113,31 @@ export class DemoHomePage extends UIElement {
 	}
 
 	protected override template() {
-				return t`
-			<div style="min-height: 130vh">
-			<section id="purpose" style="scroll-margin-top: 4rem" class="home-hero">
-				<h2 class="reveal">Build UI with the platform. Not around it.</h2>
-				<p class="desc tagline reveal" style="--d:.15s"><strong>Signals. Tagged templates. Custom Elements.</strong> No virtual DOM. No framework runtime. No lock-in.</p>
-				<p class="desc reveal" style="--d:.3s">std-ui is a tiny, standards-first UI toolkit: your components are real Web Components, your reactivity is fine-grained signals, and your templates are plain tagged template literals.</p>
-				<div style="display:flex;flex-wrap:wrap;gap:2rem;margin:2rem 0">
-					${stats.map(([n, s, l], i) => t`<div class="home-stat reveal" style="--d:${0.4 + i * 0.1}s;min-width:8rem;text-align:center"><b data-count="${n}" data-suffix="${s}">${n}${s}</b><small>${l}</small></div>`)}
+		return () => {
+					return t`
+				<div style="min-height: 130vh">
+				<section id="purpose" style="scroll-margin-top: 4rem" class="home-hero">
+					<h2 class="reveal">Build UI with the platform. Not around it.</h2>
+					<p class="desc tagline reveal" style="--d:.15s"><strong>Signals. Tagged templates. Custom Elements.</strong> No virtual DOM. No framework runtime. No lock-in.</p>
+					<p class="desc reveal" style="--d:.3s">std-ui is a tiny, standards-first UI toolkit: your components are real Web Components, your reactivity is fine-grained signals, and your templates are plain tagged template literals.</p>
+					<div style="display:flex;flex-wrap:wrap;gap:2rem;margin:2rem 0">
+						${stats.map(([n, s, l], i) => t`<div class="home-stat reveal" style="--d:${0.4 + i * 0.1}s;min-width:8rem;text-align:center"><b data-count="${n}" data-suffix="${s}">${n}${s}</b><small>${l}</small></div>`)}
+					</div>
+					<div class="demo-actions reveal" style="--d:.8s">
+						<a href="#key-feature"><button type="button">Get a taste</button></a>
+						<a href="/tour"><button type="button" class="tonal">Take the tour</button></a>
+					</div>
+				</section>
+				<section id="goals" style="scroll-margin-top: 4rem">
+					<h2 class="reveal">Why std-ui?</h2>
+					<div class="home-cards">
+						${goals.map(([h, d], i) => t`<div class="home-card reveal" style="--d:${i * 0.08}s"><h3>${h}</h3><p class="desc" .innerHTML=${d}></p></div>`)}
+					</div>
+				</section>
+				<div class="reveal"><code-preview .files=${files}><demo-home-key-section></demo-home-key-section></code-preview></div>
 				</div>
-				<div class="demo-actions reveal" style="--d:.8s">
-					<a href="#key-feature"><button type="button">Get a taste</button></a>
-					<a href="/tour"><button type="button" class="tonal">Take the tour</button></a>
-				</div>
-			</section>
-			<section id="goals" style="scroll-margin-top: 4rem">
-				<h2 class="reveal">Why std-ui?</h2>
-				<div class="home-cards">
-					${goals.map(([h, d], i) => t`<div class="home-card reveal" style="--d:${i * 0.08}s"><h3>${h}</h3><p class="desc" .innerHTML=${d}></p></div>`)}
-				</div>
-			</section>
-			<div class="reveal"><code-preview .files=${files}><demo-home-key-section></demo-home-key-section></code-preview></div>
-			</div>
-		`;
+			`;
+		};
 	}
 }
 

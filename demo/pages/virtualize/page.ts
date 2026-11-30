@@ -14,11 +14,13 @@ const horizontalFiles = { 'horizontal-section.ts': horizontal };
 @tag('demo-virtualize-page')
 export class DemoVirtualizePage extends UIElement {
 	protected override template() {
-		return t`
-			<code-preview .files=${verticalFiles}><demo-virtualize-vertical></demo-virtualize-vertical></code-preview>
-			<code-preview .files=${headersFiles}><demo-virtualize-headers></demo-virtualize-headers></code-preview>
-			<code-preview .files=${gridFiles}><demo-virtualize-grid></demo-virtualize-grid></code-preview>
-			<code-preview .files=${horizontalFiles}><demo-virtualize-horizontal></demo-virtualize-horizontal></code-preview>
-		`;
+		return () => {
+			return t`
+				<code-preview .files=${verticalFiles}><demo-virtualize-vertical></demo-virtualize-vertical></code-preview>
+				<code-preview .files=${headersFiles}><demo-virtualize-headers></demo-virtualize-headers></code-preview>
+				<code-preview .files=${gridFiles}><demo-virtualize-grid></demo-virtualize-grid></code-preview>
+				<code-preview .files=${horizontalFiles}><demo-virtualize-horizontal></demo-virtualize-horizontal></code-preview>
+			`;
+		};
 	}
 }

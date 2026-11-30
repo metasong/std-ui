@@ -17,7 +17,9 @@ describe('template `.prop` bindings with state fields', () => {
 			readonly count = store(0);
 
 			protected override template() {
-				return t`<span class="count">${this.count.get()}</span>`;
+				return () => {
+					return t`<span class="count">${this.count.get()}</span>`;
+				};
 			}
 		}
 
@@ -26,7 +28,9 @@ describe('template `.prop` bindings with state fields', () => {
 			readonly tree = store<ParentState>({ count: 3 });
 
 			protected override template() {
-				return t`<bind-child .count=${this.tree.count.get()}></bind-child>`;
+				return () => {
+					return t`<bind-child .count=${this.tree.count.get()}></bind-child>`;
+				};
 			}
 		}
 

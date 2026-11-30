@@ -47,27 +47,29 @@ export class DemoRouterViewTransitionSection extends UIElement {
 	}
 
 	protected override template() {
-		const { router } = this;
-		return t`
-			<section class="demo-router-block" id="view-transition">
-				<h2>View transitions</h2>
-				<p class="desc">
-					With <code>viewTransition: true</code> (or the <code>view-transition</code> attribute) the commit runs inside
-					<code>document.startViewTransition</code>, so the outlet content animates between pages. Style it with
-					<code>::view-transition-old/new(name)</code>; here <code>&lt;std-outlet view-transition-name="demo-rt"&gt;</code> gives the outlet that name only while this router's transition runs (the name is document-wide, so it is not left on permanently).
-					Each click picks a random effect by setting <code>data-rt-effect</code> on <code>&lt;html&gt;</code> before navigating.
-					Unsupported browsers and <code>prefers-reduced-motion</code> get a plain swap.
-				</p>
-				<std-router .router=${router}>
-					<p>
-						<button @click=${() => this.go('/')}>Home</button>
-						<button @click=${() => this.go('/products')}>Products</button>
-						<button @click=${() => this.go('/contact')}>Contact</button>
-						<small>effect: <output>${this.chosen.get()}</output></small>
+		return () => {
+			const { router } = this;
+			return t`
+				<section class="demo-router-block" id="view-transition">
+					<h2>View transitions</h2>
+					<p class="desc">
+						With <code>viewTransition: true</code> (or the <code>view-transition</code> attribute) the commit runs inside
+						<code>document.startViewTransition</code>, so the outlet content animates between pages. Style it with
+						<code>::view-transition-old/new(name)</code>; here <code>&lt;std-outlet view-transition-name="demo-rt"&gt;</code> gives the outlet that name only while this router's transition runs (the name is document-wide, so it is not left on permanently).
+						Each click picks a random effect by setting <code>data-rt-effect</code> on <code>&lt;html&gt;</code> before navigating.
+						Unsupported browsers and <code>prefers-reduced-motion</code> get a plain swap.
 					</p>
-					<std-outlet class="demo-rt-outlet" view-transition-name="demo-rt"></std-outlet>
-				</std-router>
-			</section>
-		`;
+					<std-router .router=${router}>
+						<p>
+							<button @click=${() => this.go('/')}>Home</button>
+							<button @click=${() => this.go('/products')}>Products</button>
+							<button @click=${() => this.go('/contact')}>Contact</button>
+							<small>effect: <output>${this.chosen.get()}</output></small>
+						</p>
+						<std-outlet class="demo-rt-outlet" view-transition-name="demo-rt"></std-outlet>
+					</std-router>
+				</section>
+			`;
+		};
 	}
 }

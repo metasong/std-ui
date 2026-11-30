@@ -94,32 +94,34 @@ export class DemoRouterFullSection extends UIElement {
 	}
 
 	protected override template() {
-		return t`
-			<section class="demo-router-block" id="full-router">
-				<h2>Full router</h2>
-				<p class="desc">
-					Navigation API router: nested routes, a lazy-style loader, a guard,
-					redirects, and a <code>beforeLeave</code> / tab-close guard. Runs on an in-memory history, so the address bar stays on this app's own route.
-				</p>
-				<std-router .router=${this.router} @click=${this.onLinkClick}>
-					<nav class="rt-links">
-						<a href="/">Home</a>
-						<a href="/users">Users</a>
-						<a href="/users/3">User 3</a>
-						<a href="/editor">Editor (unsaved guard)</a>
-						<a href="/admin">Admin (guarded)</a>
-						<a href="/old-users">Old URL (redirect)</a>
-						<a href="/nowhere">Nowhere (404)</a>
-					</nav>
-
-					<demo-rt-controls></demo-rt-controls>
-					<demo-rt-status></demo-rt-status>
-					<p class="rt-status">announced to screen readers: <output id="rt-announced">(navigate to see)</output></p>
-
-					<std-outlet ${ref(this.outlet)} view-transition-name="rt-page"></std-outlet>
-				</std-router>
-			</section>
-		`;
+		return () => {
+			return t`
+				<section class="demo-router-block" id="full-router">
+					<h2>Full router</h2>
+					<p class="desc">
+						Navigation API router: nested routes, a lazy-style loader, a guard,
+						redirects, and a <code>beforeLeave</code> / tab-close guard. Runs on an in-memory history, so the address bar stays on this app's own route.
+					</p>
+					<std-router .router=${this.router} @click=${this.onLinkClick}>
+						<nav class="rt-links">
+							<a href="/">Home</a>
+							<a href="/users">Users</a>
+							<a href="/users/3">User 3</a>
+							<a href="/editor">Editor (unsaved guard)</a>
+							<a href="/admin">Admin (guarded)</a>
+							<a href="/old-users">Old URL (redirect)</a>
+							<a href="/nowhere">Nowhere (404)</a>
+						</nav>
+	
+						<demo-rt-controls></demo-rt-controls>
+						<demo-rt-status></demo-rt-status>
+						<p class="rt-status">announced to screen readers: <output id="rt-announced">(navigate to see)</output></p>
+	
+						<std-outlet ${ref(this.outlet)} view-transition-name="rt-page"></std-outlet>
+					</std-router>
+				</section>
+			`;
+		};
 	}
 }
 @tag('demo-rt-controls')
@@ -133,35 +135,43 @@ class Controls extends UIElement {
 	}
 
 	protected override template() {
-		return t`<p>
-			<label><input type="checkbox" .checked=${this.signedIn.get()} @change=${() => this.toggle('rt-signed-in', this.signedIn)} /> signed in (admin guard)</label>
-			<label><input type="checkbox" .checked=${this.fail.get()} @change=${() => this.toggle('rt-fail', this.fail)} /> admin loader throws</label>
-		</p>`;
+		return () => {
+			return t`<p>
+				<label><input type="checkbox" .checked=${this.signedIn.get()} @change=${() => this.toggle('rt-signed-in', this.signedIn)} /> signed in (admin guard)</label>
+				<label><input type="checkbox" .checked=${this.fail.get()} @change=${() => this.toggle('rt-fail', this.fail)} /> admin loader throws</label>
+			</p>`;
+		};
 	}
 }
 
 @tag('demo-rt-status')
 class Status extends UIElement {
 	protected override template() {
-		const router = routerOf(this);
-		return t`<p class="rt-status">
-			path=${router.location.get().pathname} · status=${router.status.get()} · matches=${router.matches.get().length}
-			· params=${JSON.stringify(router.params.get())}
-		</p>`;
+		return () => {
+			const router = routerOf(this);
+			return t`<p class="rt-status">
+				path=${router.location.get().pathname} · status=${router.status.get()} · matches=${router.matches.get().length}
+				· params=${JSON.stringify(router.params.get())}
+			</p>`;
+		};
 	}
 }
 
 @tag('demo-rt-layout')
 class Layout extends UIElement {
 	protected override template() {
-		return t`<div class="rt-panel"><h2>Users layout</h2><std-outlet></std-outlet></div>`;
+		return () => {
+			return t`<div class="rt-panel"><h2>Users layout</h2><std-outlet></std-outlet></div>`;
+		};
 	}
 }
 
 @tag('demo-rt-users')
 class Users extends UIElement {
 	protected override template() {
-		return t`<ul>${[1, 2, 3].map((n) => t`<li><a href="/users/${n}">User ${n}</a></li>`)}</ul>`;
+		return () => {
+			return t`<ul>${[1, 2, 3].map((n) => t`<li><a href="/users/${n}">User ${n}</a></li>`)}</ul>`;
+		};
 	}
 }
 
@@ -171,9 +181,11 @@ class User extends UIElement {
 	@routeParam('id') readonly userId?: string; // `:id` of the route, reactive
 	@searchParam('tab') readonly tab?: string; // `?tab=...`, reactive
 	protected override template() {
-		return t`<p>${this.data?.name ?? 'loading…'}</p>
-			<p>id=${this.userId} · tab=${this.tab ?? '(none)'}
-				· <a href="/users/${this.userId}?tab=posts">posts</a> <a href="/users/${this.userId}?tab=likes">likes</a></p>`;
+		return () => {
+			return t`<p>${this.data?.name ?? 'loading…'}</p>
+				<p>id=${this.userId} · tab=${this.tab ?? '(none)'}
+					· <a href="/users/${this.userId}?tab=posts">posts</a> <a href="/users/${this.userId}?tab=likes">likes</a></p>`;
+		};
 	}
 }
 
@@ -195,19 +207,23 @@ class Editor extends UIElement {
 	}
 
 	protected override template() {
-		return t`<div class="rt-panel">
-			<h2>Editor</h2>
-			<textarea rows="4" .value=${this.text.get()} @input=${(e: Event) => this.text.set((e.target as HTMLTextAreaElement).value)}></textarea>
-			<button @click=${() => (this.saved = this.text.peek())}>Save</button>
-			<p>Type, then navigate away or reload: you are asked first.</p>
-		</div>`;
+		return () => {
+			return t`<div class="rt-panel">
+				<h2>Editor</h2>
+				<textarea rows="4" .value=${this.text.get()} @input=${(e: Event) => this.text.set((e.target as HTMLTextAreaElement).value)}></textarea>
+				<button @click=${() => (this.saved = this.text.peek())}>Save</button>
+				<p>Type, then navigate away or reload: you are asked first.</p>
+			</div>`;
+		};
 	}
 }
 
 @tag('demo-rt-admin')
 class Admin extends UIElement {
 	protected override template() {
-		return t`<div class="rt-panel"><h2>Admin</h2><p>Signed in.</p></div>`;
+		return () => {
+			return t`<div class="rt-panel"><h2>Admin</h2><p>Signed in.</p></div>`;
+		};
 	}
 }
 
@@ -215,6 +231,8 @@ class Admin extends UIElement {
 class ErrorPage extends UIElement {
 	error?: Error;
 	protected override template() {
-		return t`<div class="rt-panel"><h2>Something failed</h2><p>${this.error?.message ?? ''}</p></div>`;
+		return () => {
+			return t`<div class="rt-panel"><h2>Something failed</h2><p>${this.error?.message ?? ''}</p></div>`;
+		};
 	}
 }

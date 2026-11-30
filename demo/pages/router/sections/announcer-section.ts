@@ -22,25 +22,27 @@ export class DemoRouterAnnouncerSection extends UIElement {
 	});
 
 	protected override template() {
-		const { router } = this;
-		return t`
-			<section class="demo-router-block" id="announcer">
-				<h2>Live-region announcer</h2>
-				<p class="desc">
-					Client-side navigations load no page, so screen readers say nothing. With <code>announce</code> the router
-					writes a message into a hidden <code>aria-live="polite"</code> region after each navigation (not the
-					initial load). Default text: route <code>title</code>, else first <code>&lt;h1&gt;</code>, else the path.
-				</p>
-				<std-router .router=${router}>
-					<p>
-						<button @click=${() => router.navigate('/')}>Home</button>
-						<button @click=${() => router.navigate('/products')}>Products</button>
-						<button @click=${() => router.navigate('/contact')}>Contact</button>
+		return () => {
+			const { router } = this;
+			return t`
+				<section class="demo-router-block" id="announcer">
+					<h2>Live-region announcer</h2>
+					<p class="desc">
+						Client-side navigations load no page, so screen readers say nothing. With <code>announce</code> the router
+						writes a message into a hidden <code>aria-live="polite"</code> region after each navigation (not the
+						initial load). Default text: route <code>title</code>, else first <code>&lt;h1&gt;</code>, else the path.
 					</p>
-					<std-outlet></std-outlet>
-				</std-router>
-				<p><strong>Screen reader hears:</strong> <output>${this.heard.get()}</output></p>
-			</section>
-		`;
+					<std-router .router=${router}>
+						<p>
+							<button @click=${() => router.navigate('/')}>Home</button>
+							<button @click=${() => router.navigate('/products')}>Products</button>
+							<button @click=${() => router.navigate('/contact')}>Contact</button>
+						</p>
+						<std-outlet></std-outlet>
+					</std-router>
+					<p><strong>Screen reader hears:</strong> <output>${this.heard.get()}</output></p>
+				</section>
+			`;
+		};
 	}
 }

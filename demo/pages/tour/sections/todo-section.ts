@@ -56,27 +56,29 @@ export class DemoTodoSection extends UIElement {
 	]);
 
 	protected override template() {
-		const todos = this.todos.get();
-		const remaining = computed(() => this.todos.get().filter(t => !t.done).length).get();
-
-		return t`
-			<h2>Putting it together: a tiny todo list</h2>
-			<p class="desc">A realistic composition of <code>store()</code>, list rendering, and event bindings — no framework, no virtual DOM.</p>
-			<p>${remaining} remaining of ${todos.length}</p>
-			<ul class="demo-todo-list">
-				${todos.map(todo => t`
-					<li class="demo-todo-item">
-						<input type="checkbox" .checked=${todo.done} @change=${() => this.#toggle(todo.id)} />
-						<span class=${todo.done ? 'done' : ''}>${todo.text}</span>
-						<button type="button" class="tonal" style="margin-left:auto;" @click=${() => this.#remove(todo.id)}>✕</button>
-					</li>
-				`)}
-			</ul>
-			<form class="demo-todo-form" @submit=${(e: Event) => this.#onSubmit(e)}>
-				<input class="demo-outlined-field" type="text" name="text" placeholder="new todo" />
-				<button type="submit">add</button>
-			</form>
-		`;
+		return () => {
+			const todos = this.todos.get();
+			const remaining = computed(() => this.todos.get().filter(t => !t.done).length).get();
+	
+			return t`
+				<h2>Putting it together: a tiny todo list</h2>
+				<p class="desc">A realistic composition of <code>store()</code>, list rendering, and event bindings — no framework, no virtual DOM.</p>
+				<p>${remaining} remaining of ${todos.length}</p>
+				<ul class="demo-todo-list">
+					${todos.map(todo => t`
+						<li class="demo-todo-item">
+							<input type="checkbox" .checked=${todo.done} @change=${() => this.#toggle(todo.id)} />
+							<span class=${todo.done ? 'done' : ''}>${todo.text}</span>
+							<button type="button" class="tonal" style="margin-left:auto;" @click=${() => this.#remove(todo.id)}>✕</button>
+						</li>
+					`)}
+				</ul>
+				<form class="demo-todo-form" @submit=${(e: Event) => this.#onSubmit(e)}>
+					<input class="demo-outlined-field" type="text" name="text" placeholder="new todo" />
+					<button type="submit">add</button>
+				</form>
+			`;
+		};
 	}
 
 	#toggle(id: number): void {

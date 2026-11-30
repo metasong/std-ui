@@ -28,7 +28,9 @@ export class DemoCssChip extends UIElement {
 	readonly count = store(0);
 
 	protected override template() {
-		return t`<button type="button" @click=${() => this.count.update(n => n + 1)}>clicked ${this.count.get()}×</button>`;
+		return () => {
+			return t`<button type="button" @click=${() => this.count.update(n => n + 1)}>clicked ${this.count.get()}×</button>`;
+		};
 	}
 }
 
@@ -57,30 +59,32 @@ export class DemoCssBadge extends UIElement {
 @tag('demo-css-section')
 export class DemoCssSection extends UIElement {
 	protected override template() {
-		return t`
-			<h2>CSS templates</h2>
-			<p class="desc">
-				<code>css\`...\`</code> tags a literal as CSS (cached, composable, rejects raw strings —
-				use <code>unsafeCss()</code> to opt in). <code>static styles</code> on a
-				<code>UIElement</code> applies it as a real <code>CSSStyleSheet</code>: adopted via
-				<code>adoptedStyleSheets</code> for a shadow root (shared by reference, one instance
-				below), or — with no shadow boundary to hold it — adopted onto <code>document</code>
-				once per tag, wrapped in <code>@scope (tag-name)</code> so it still can't leak to
-				unrelated markup, no matter how many instances share it.
-			</p>
-			<p>
-				<demo-css-chip></demo-css-chip>
-				<demo-css-chip></demo-css-chip>
-			</p>
-			<p class="desc">
-				Five <code>&lt;demo-css-badge&gt;</code> light-DOM instances below share a single
-				<code>@scope</code>-wrapped stylesheet on <code>document</code> — open devtools and
-				check <code>document.adoptedStyleSheets</code> (or a fallback <code>&lt;style&gt;</code>
-				in <code>&lt;head&gt;</code>) for exactly one entry mentioning <code>demo-css-badge</code>.
-			</p>
-			<p>
-				${[1, 2, 3, 4, 5].map(n => t`<demo-css-badge>badge ${n}</demo-css-badge>`)}
-			</p>
-		`;
+		return () => {
+			return t`
+				<h2>CSS templates</h2>
+				<p class="desc">
+					<code>css\`...\`</code> tags a literal as CSS (cached, composable, rejects raw strings —
+					use <code>unsafeCss()</code> to opt in). <code>static styles</code> on a
+					<code>UIElement</code> applies it as a real <code>CSSStyleSheet</code>: adopted via
+					<code>adoptedStyleSheets</code> for a shadow root (shared by reference, one instance
+					below), or — with no shadow boundary to hold it — adopted onto <code>document</code>
+					once per tag, wrapped in <code>@scope (tag-name)</code> so it still can't leak to
+					unrelated markup, no matter how many instances share it.
+				</p>
+				<p>
+					<demo-css-chip></demo-css-chip>
+					<demo-css-chip></demo-css-chip>
+				</p>
+				<p class="desc">
+					Five <code>&lt;demo-css-badge&gt;</code> light-DOM instances below share a single
+					<code>@scope</code>-wrapped stylesheet on <code>document</code> — open devtools and
+					check <code>document.adoptedStyleSheets</code> (or a fallback <code>&lt;style&gt;</code>
+					in <code>&lt;head&gt;</code>) for exactly one entry mentioning <code>demo-css-badge</code>.
+				</p>
+				<p>
+					${[1, 2, 3, 4, 5].map(n => t`<demo-css-badge>badge ${n}</demo-css-badge>`)}
+				</p>
+			`;
+		};
 	}
 }

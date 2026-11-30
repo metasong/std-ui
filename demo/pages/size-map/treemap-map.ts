@@ -144,29 +144,31 @@ export class DemoTreemapMap extends UIElement {
 	}
 
 	protected override template() {
-		const tree = this.tree.get();
-		if (!tree) return t`<div class="map" aria-hidden="true"></div>`;
-		const W = this.#width.get();
-		const boxes = this.#boxes.get();
-		const groups = tree.children ?? [];
-		const sel = this.selected.get();
-		const selBox = sel ? boxes.find((b) => b.node === sel) : undefined;
-		return t`
-			<div class="map" role="group" tabindex="0" aria-label="Treemap of ${tree.name} sizes. Use arrow keys to move between blocks."
-				style=${styleMap({ aspectRatio: `${W} / ${H}` })}
-				@keydown=${this.#onKey}>
-				${boxes.map((b) => this.#box(b, W))}
-				${selBox && (selBox.depth > 0 || this.showRoot.get()) ? t`<div class="ring" style=${styleMap(this.#pos(selBox, W))}></div>` : ''}
-			</div>
-			<ul class="legend">
-				${groups.map((g, i) => t`<li><i style=${styleMap({ background: `hsl(${groupHue(i)} 58% 50%)` })}></i>${g.name}${this.showFolderKb.get() ? ` ${formatKb(g.size)}` : ''}</li>`)}
-			</ul>
-			<div class="detail" aria-live="polite">
-				${sel
-					? t`<code>${labelPath(sel)}</code> - <strong>${formatKb(sel.size)}</strong> ${this.unit.get()}
-						(${((sel.size / tree.size) * 100).toFixed(1)}% of ${tree.name})${sel.raw ? t`, ${formatKb(sel.raw, 1)} raw` : ''}`
-					: 'Hover, tap or click a block - or focus the map and use the arrow keys - for its path and share.'}
-			</div>
-		`;
+		return () => {
+			const tree = this.tree.get();
+			if (!tree) return t`<div class="map" aria-hidden="true"></div>`;
+			const W = this.#width.get();
+			const boxes = this.#boxes.get();
+			const groups = tree.children ?? [];
+			const sel = this.selected.get();
+			const selBox = sel ? boxes.find((b) => b.node === sel) : undefined;
+			return t`
+				<div class="map" role="group" tabindex="0" aria-label="Treemap of ${tree.name} sizes. Use arrow keys to move between blocks."
+					style=${styleMap({ aspectRatio: `${W} / ${H}` })}
+					@keydown=${this.#onKey}>
+					${boxes.map((b) => this.#box(b, W))}
+					${selBox && (selBox.depth > 0 || this.showRoot.get()) ? t`<div class="ring" style=${styleMap(this.#pos(selBox, W))}></div>` : ''}
+				</div>
+				<ul class="legend">
+					${groups.map((g, i) => t`<li><i style=${styleMap({ background: `hsl(${groupHue(i)} 58% 50%)` })}></i>${g.name}${this.showFolderKb.get() ? ` ${formatKb(g.size)}` : ''}</li>`)}
+				</ul>
+				<div class="detail" aria-live="polite">
+					${sel
+						? t`<code>${labelPath(sel)}</code> - <strong>${formatKb(sel.size)}</strong> ${this.unit.get()}
+							(${((sel.size / tree.size) * 100).toFixed(1)}% of ${tree.name})${sel.raw ? t`, ${formatKb(sel.raw, 1)} raw` : ''}`
+						: 'Hover, tap or click a block - or focus the map and use the arrow keys - for its path and share.'}
+				</div>
+			`;
+		};
 	}
 }

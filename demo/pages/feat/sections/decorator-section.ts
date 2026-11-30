@@ -13,23 +13,27 @@ export class DemoFeatCounter extends UIElement {
 	readonly count = store(0);
 
 	protected override template() {
-		return t`<div tabindex="0">count: <b>${this.count.get()}</b> <small>focus, then ArrowUp / ArrowDown</small></div>`;
+		return () => {
+			return t`<div tabindex="0">count: <b>${this.count.get()}</b> <small>focus, then ArrowUp / ArrowDown</small></div>`;
+		};
 	}
 }
 
 @tag('demo-feat-decorator-section')
 export class DemoFeatDecoratorSection extends UIElement {
 	protected override template() {
-		return t`
-			<section id="decorator">
-				<h2>Decorator attachment</h2>
-				<p class="desc">
-					<code>@hotkeys()</code> calls <code>UIFeat.attachTo()</code>: each instance below gets its own feature,
-					created on its first connect. The class body has no key-handling code.
-				</p>
-				<demo-feat-counter></demo-feat-counter>
-				<demo-feat-counter></demo-feat-counter>
-			</section>
-		`;
+		return () => {
+			return t`
+				<section id="decorator">
+					<h2>Decorator attachment</h2>
+					<p class="desc">
+						<code>@hotkeys()</code> calls <code>UIFeat.attachTo()</code>: each instance below gets its own feature,
+						created on its first connect. The class body has no key-handling code.
+					</p>
+					<demo-feat-counter></demo-feat-counter>
+					<demo-feat-counter></demo-feat-counter>
+				</section>
+			`;
+		};
 	}
 }

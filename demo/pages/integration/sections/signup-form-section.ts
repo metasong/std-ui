@@ -69,41 +69,43 @@ export class DemoIntegrationSignup extends UIElement {
 	}
 
 	protected override template() {
-		const errors = model.check.errors.all.get();
-		return t`
-			<section class="demo-bind-block" id="signup">
-				<h2>Sign-up form: binding + validation + form elements</h2>
-				<p class="desc">
-					One model, three kinds of control. Press <em>Submit</em> with empty fields: the browser blocks the
-					submit and points at the first invalid control. Errors show on a control once it has been touched.
-				</p>
-
-				<form @submit=${(e: Event) => this.#submit(e)}>
-					<label class="demo-bind-field">
-						Email (native input)
-						<input type="text" .value=${formBind(model.email)} title=${model.email.check.errors.get().map(e => e.message).join('\n')} />
-					</label>
-
-					<p class="desc">Name (<code>FormElement</code>, errors merged into one state)</p>
-					<demo-bind-merged .first=${formBind(model.first)} .last=${formBind(model.last)}></demo-bind-merged>
-
-					<p class="desc">Stay (<code>FormGroup</code>, errors routed to each inner input)</p>
-					<demo-bind-range .start=${formBind(model.start)} .end=${formBind(model.end)}></demo-bind-range>
-
-					<div class="demo-actions">
-						<button type="submit">Submit</button>
-						<button type="button" class="tonal" @click=${() => this.#reset()}>Reset model</button>
-					</div>
-					<p class="demo-form-toggles">
-						<label><input type="checkbox" .checked=${bind(model.formUi.readonly.own)} /> Read-only (<code>formUi.readonly.own</code>)</label>
-						<label><input type="checkbox" .checked=${bind(model.formUi.disabled.own)} /> Disable form (<code>formUi.disabled.own</code>)</label>
+		return () => {
+			const errors = model.check.errors.all.get();
+			return t`
+				<section class="demo-bind-block" id="signup">
+					<h2>Sign-up form: binding + validation + form elements</h2>
+					<p class="desc">
+						One model, three kinds of control. Press <em>Submit</em> with empty fields: the browser blocks the
+						submit and points at the first invalid control. Errors show on a control once it has been touched.
 					</p>
-				</form>
-
-				<p class="demo-bind-mirror">Model valid: <code>${String(model.check.valid.get())}</code></p>
-				<pre class="demo-bind-mirror">${errors.length ? errors.map(e => `${e.path.join('.')}: ${e.message}`).join('\n') : 'No errors'}</pre>
-				<pre class="demo-bind-mirror">${this.submitted.get() || 'Nothing submitted yet.'}</pre>
-			</section>
-		`;
+	
+					<form @submit=${(e: Event) => this.#submit(e)}>
+						<label class="demo-bind-field">
+							Email (native input)
+							<input type="text" .value=${formBind(model.email)} title=${model.email.check.errors.get().map(e => e.message).join('\n')} />
+						</label>
+	
+						<p class="desc">Name (<code>FormElement</code>, errors merged into one state)</p>
+						<demo-bind-merged .first=${formBind(model.first)} .last=${formBind(model.last)}></demo-bind-merged>
+	
+						<p class="desc">Stay (<code>FormGroup</code>, errors routed to each inner input)</p>
+						<demo-bind-range .start=${formBind(model.start)} .end=${formBind(model.end)}></demo-bind-range>
+	
+						<div class="demo-actions">
+							<button type="submit">Submit</button>
+							<button type="button" class="tonal" @click=${() => this.#reset()}>Reset model</button>
+						</div>
+						<p class="demo-form-toggles">
+							<label><input type="checkbox" .checked=${bind(model.formUi.readonly.own)} /> Read-only (<code>formUi.readonly.own</code>)</label>
+							<label><input type="checkbox" .checked=${bind(model.formUi.disabled.own)} /> Disable form (<code>formUi.disabled.own</code>)</label>
+						</p>
+					</form>
+	
+					<p class="demo-bind-mirror">Model valid: <code>${String(model.check.valid.get())}</code></p>
+					<pre class="demo-bind-mirror">${errors.length ? errors.map(e => `${e.path.join('.')}: ${e.message}`).join('\n') : 'No errors'}</pre>
+					<pre class="demo-bind-mirror">${this.submitted.get() || 'Nothing submitted yet.'}</pre>
+				</section>
+			`;
+		};
 	}
 }

@@ -42,29 +42,31 @@ export class DemoKeyedListsSection extends UIElement {
 	);
 
 	protected override template() {
-		return t`
-			<h2>Keyed lists (<code>map</code>)</h2>
-			<p class="desc">
-				Sort the chores, then check a box and sort again — the checkbox stays with the same chore because the store is keyed by <code>id</code>, not list index. The todo section above uses a plain <code>.map()</code> (positional).
-			</p>
-			<div class="demo-actions">
-				<button type="button" @click=${() => this.sortByLabel(1)}>A → Z</button>
-				<button type="button" class="tonal" @click=${() => this.sortByLabel(-1)}>Z → A</button>
-			</div>
-			<ul class="demo-chore-list">
-				${map(
-					this.chores,
-					(c) => t`
-						<li class="demo-chore-item" data-id=${c.id}>
-							<label>
-								<input type="checkbox" />
-								<span>${c.id}) ${c.label}</span>
-							</label>
-						</li>
-					`,
-				)}
-			</ul>
-		`;
+		return () => {
+			return t`
+				<h2>Keyed lists (<code>map</code>)</h2>
+				<p class="desc">
+					Sort the chores, then check a box and sort again — the checkbox stays with the same chore because the store is keyed by <code>id</code>, not list index. The todo section above uses a plain <code>.map()</code> (positional).
+				</p>
+				<div class="demo-actions">
+					<button type="button" @click=${() => this.sortByLabel(1)}>A → Z</button>
+					<button type="button" class="tonal" @click=${() => this.sortByLabel(-1)}>Z → A</button>
+				</div>
+				<ul class="demo-chore-list">
+					${map(
+						this.chores,
+						(c) => t`
+							<li class="demo-chore-item" data-id=${c.id}>
+								<label>
+									<input type="checkbox" />
+									<span>${c.id}) ${c.label}</span>
+								</label>
+							</li>
+						`,
+					)}
+				</ul>
+			`;
+		};
 	}
 
 	private sortByLabel(dir: 1 | -1): void {

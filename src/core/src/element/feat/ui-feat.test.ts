@@ -99,8 +99,10 @@ describe('UIFeat', () => {
 		@tag('feat-signal')
 		class Host extends UIElement {
 			readonly counter = new CounterFeat(this);
-			protected override template(): void {
-				rendered.push(this.counter.count.get());
+			protected override template() {
+				return (): void => {
+					rendered.push(this.counter.count.get());
+				};
 			}
 		}
 

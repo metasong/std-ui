@@ -14,11 +14,13 @@ const listFiles = { 'list-section.ts': list };
 @tag('demo-structure-page')
 export class DemoStructurePage extends UIElement {
 	protected override template() {
-		return t`
-			<code-preview .files=${ifElseFiles}><demo-structure-if-else-section></demo-structure-if-else-section></code-preview>
-			<code-preview .files=${switchCaseFiles}><demo-structure-switch-case-section></demo-structure-switch-case-section></code-preview>
-			<code-preview .files=${matchFiles}><demo-structure-match-section></demo-structure-match-section></code-preview>
-			<code-preview .files=${listFiles}><demo-structure-list-section></demo-structure-list-section></code-preview>
-		`;
+		return () => {
+			return t`
+				<code-preview .files=${ifElseFiles}><demo-structure-if-else-section></demo-structure-if-else-section></code-preview>
+				<code-preview .files=${switchCaseFiles}><demo-structure-switch-case-section></demo-structure-switch-case-section></code-preview>
+				<code-preview .files=${matchFiles}><demo-structure-match-section></demo-structure-match-section></code-preview>
+				<code-preview .files=${listFiles}><demo-structure-list-section></demo-structure-list-section></code-preview>
+			`;
+		};
 	}
 }

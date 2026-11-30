@@ -19,13 +19,15 @@ const directoryFiles = { 'directory-section.ts': directory };
 @tag('demo-integration-page')
 export class DemoIntegrationPage extends UIElement {
 	protected override template() {
-		return t`
-			<code-preview .files=${signupFiles}>
-				<demo-integration-signup></demo-integration-signup>
-			</code-preview>
-			<code-preview .files=${directoryFiles}>
-				<demo-integration-directory></demo-integration-directory>
-			</code-preview>
-		`;
+		return () => {
+			return t`
+				<code-preview .files=${signupFiles}>
+					<demo-integration-signup></demo-integration-signup>
+				</code-preview>
+				<code-preview .files=${directoryFiles}>
+					<demo-integration-directory></demo-integration-directory>
+				</code-preview>
+			`;
+		};
 	}
 }

@@ -33,20 +33,22 @@ const formFlagsFiles = { 'form-flags-section.ts': formFlagsDemo };
 @tag('demo-bind-page')
 export class DemoBindPage extends UIElement {
 	protected override template() {
-		return t`
-			<code-preview .files=${formFiles}><demo-bind-form-section></demo-bind-form-section></code-preview>
-			<code-preview .files=${customFiles}><demo-bind-custom-section></demo-bind-custom-section></code-preview>
-			<code-preview .files=${customEventFiles}><demo-bind-custom-event-section></demo-bind-custom-event-section></code-preview>
-			<code-preview .files=${validationFiles}>
-				<demo-bind-validation-section></demo-bind-validation-section>
-			</code-preview>
-			<code-preview .files=${conditionalFiles}><demo-bind-conditional-section></demo-bind-conditional-section></code-preview>
-			<code-preview .files=${asyncSourceFiles}><demo-bind-async-source-section></demo-bind-async-source-section></code-preview>
-			<code-preview .files=${parentKeptFiles}><demo-bind-parent-kept-validation-rule-section></demo-bind-parent-kept-validation-rule-section></code-preview>
-			<code-preview .files=${formUiFiles}><demo-bind-form-ui-section></demo-bind-form-ui-section></code-preview>
-			<code-preview .files=${formFlagsFiles}>
-				<demo-bind-form-flags-section></demo-bind-form-flags-section>
-			</code-preview>
-		`;
+		return () => {
+			return t`
+				<code-preview .files=${formFiles}><demo-bind-form-section></demo-bind-form-section></code-preview>
+				<code-preview .files=${customFiles}><demo-bind-custom-section></demo-bind-custom-section></code-preview>
+				<code-preview .files=${customEventFiles}><demo-bind-custom-event-section></demo-bind-custom-event-section></code-preview>
+				<code-preview .files=${validationFiles}>
+					<demo-bind-validation-section></demo-bind-validation-section>
+				</code-preview>
+				<code-preview .files=${conditionalFiles}><demo-bind-conditional-section></demo-bind-conditional-section></code-preview>
+				<code-preview .files=${asyncSourceFiles}><demo-bind-async-source-section></demo-bind-async-source-section></code-preview>
+				<code-preview .files=${parentKeptFiles}><demo-bind-parent-kept-validation-rule-section></demo-bind-parent-kept-validation-rule-section></code-preview>
+				<code-preview .files=${formUiFiles}><demo-bind-form-ui-section></demo-bind-form-ui-section></code-preview>
+				<code-preview .files=${formFlagsFiles}>
+					<demo-bind-form-flags-section></demo-bind-form-flags-section>
+				</code-preview>
+			`;
+		};
 	}
 }

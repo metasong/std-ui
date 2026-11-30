@@ -28,29 +28,33 @@ export class DemoFeatClock extends UIElement {
 	readonly #keys = new HotkeyFeat(this, { ' ': (e) => { e.preventDefault(); this.#clock.toggle(); } });
 
 	protected override template() {
-		return t`
-			<div tabindex="0">
-				<time>${new Date(this.#clock.now.get()).toLocaleTimeString()}</time>
-				<button type="button" @click=${() => this.#clock.toggle()}>${this.#clock.running.get() ? 'pause' : 'resume'}</button>
-				<small>focus here and press Space</small>
-			</div>
-		`;
+		return () => {
+			return t`
+				<div tabindex="0">
+					<time>${new Date(this.#clock.now.get()).toLocaleTimeString()}</time>
+					<button type="button" @click=${() => this.#clock.toggle()}>${this.#clock.running.get() ? 'pause' : 'resume'}</button>
+					<small>focus here and press Space</small>
+				</div>
+			`;
+		};
 	}
 }
 
 @tag('demo-feat-clock-section')
 export class DemoFeatClockSection extends UIElement {
 	protected override template() {
-		return t`
-			<section id="clock">
-				<h2>Feature objects</h2>
-				<p class="desc">
-					<code>ClockFeat</code> owns its signals, timer and cleanup; <code>HotkeyFeat</code> comes from ext.
-					Both are created in field initializers, so the element class only wires them together.
-					Remove the element and the interval and key listener are gone.
-				</p>
-				<demo-feat-clock></demo-feat-clock>
-			</section>
-		`;
+		return () => {
+			return t`
+				<section id="clock">
+					<h2>Feature objects</h2>
+					<p class="desc">
+						<code>ClockFeat</code> owns its signals, timer and cleanup; <code>HotkeyFeat</code> comes from ext.
+						Both are created in field initializers, so the element class only wires them together.
+						Remove the element and the interval and key listener are gone.
+					</p>
+					<demo-feat-clock></demo-feat-clock>
+				</section>
+			`;
+		};
 	}
 }

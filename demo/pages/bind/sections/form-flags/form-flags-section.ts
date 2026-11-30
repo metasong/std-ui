@@ -129,69 +129,71 @@ export class DemoBindFormFlagsSection extends UIElement {
 	}
 
 	protected override template() {
-		attributesChanged.get(); // tracked: re-render when an observed attribute changes
-		return t`
-			<section class="demo-bind-block" id="form-flags">
-				<h2>Form flags and aria</h2>
-				<p class="desc">
-					Everything below is set by <code>formBind()</code> from the state. Edit a field (<code>dirty</code>),
-					tab away (<code>touched</code>), or type <code>taken@example.com</code> in Email to see
-					<code>pending</code> while the async check runs, then <code>aria-invalid</code> and the error text.
-				</p>
-
-				<form novalidate @submit=${(e: Event) => { e.preventDefault(); form.formUi.touchAll(); }}>
-					<label class="demo-bind-field">
-						Name
-						<input id="flags-name" type="text" aria-errormessage="flags-name-error" .value=${formBind(form.name)} />
-						<span id="flags-name-error" class="demo-flags-error"></span>
-					</label>
-					<label class="demo-bind-field">
-						Email
-						<input id="flags-email" type="text" aria-errormessage="flags-email-error" .value=${formBind(form.email)} />
-						<span id="flags-email-error" class="demo-flags-error"></span>
-					</label>
-
-					<div class="demo-actions">
-						<button type="submit">Submit (touchAll)</button>
-						<button type="button" class="tonal" @click=${() => form.formUi.untouchAll()}>untouchAll()</button>
-						<button
-							type="button"
-							class="tonal"
-							@click=${() => {
-								form.name.changes.reset(form.name.peek());
-								form.email.changes.reset(form.email.peek());
-							}}
-						>
-							Mark as saved (reset)
-						</button>
+		return () => {
+			attributesChanged.get(); // tracked: re-render when an observed attribute changes
+			return t`
+				<section class="demo-bind-block" id="form-flags">
+					<h2>Form flags and aria</h2>
+					<p class="desc">
+						Everything below is set by <code>formBind()</code> from the state. Edit a field (<code>dirty</code>),
+						tab away (<code>touched</code>), or type <code>taken@example.com</code> in Email to see
+						<code>pending</code> while the async check runs, then <code>aria-invalid</code> and the error text.
+					</p>
+	
+					<form novalidate @submit=${(e: Event) => { e.preventDefault(); form.formUi.touchAll(); }}>
+						<label class="demo-bind-field">
+							Name
+							<input id="flags-name" type="text" aria-errormessage="flags-name-error" .value=${formBind(form.name)} />
+							<span id="flags-name-error" class="demo-flags-error"></span>
+						</label>
+						<label class="demo-bind-field">
+							Email
+							<input id="flags-email" type="text" aria-errormessage="flags-email-error" .value=${formBind(form.email)} />
+							<span id="flags-email-error" class="demo-flags-error"></span>
+						</label>
+	
+						<div class="demo-actions">
+							<button type="submit">Submit (touchAll)</button>
+							<button type="button" class="tonal" @click=${() => form.formUi.untouchAll()}>untouchAll()</button>
+							<button
+								type="button"
+								class="tonal"
+								@click=${() => {
+									form.name.changes.reset(form.name.peek());
+									form.email.changes.reset(form.email.peek());
+								}}
+							>
+								Mark as saved (reset)
+							</button>
+						</div>
+					</form>
+	
+					<h3>Attributes and pseudo-classes on the inputs</h3>
+					<div class="demo-flags-scroll">
+					<table class="demo-flags-table">
+						<thead>
+							<tr>
+								<th></th>
+								${ATTRIBUTES.map((name) => t`<th><code>${name}</code></th>`)}
+								${PSEUDO_CLASSES.map((selector) => t`<th><code>${selector}</code></th>`)}
+							</tr>
+						</thead>
+						<tbody>
+							${FIELDS.map((field) => this.#row(field))}
+						</tbody>
+					</table>
 					</div>
-				</form>
-
-				<h3>Attributes and pseudo-classes on the inputs</h3>
-				<div class="demo-flags-scroll">
-				<table class="demo-flags-table">
-					<thead>
-						<tr>
-							<th></th>
-							${ATTRIBUTES.map((name) => t`<th><code>${name}</code></th>`)}
-							${PSEUDO_CLASSES.map((selector) => t`<th><code>${selector}</code></th>`)}
-						</tr>
-					</thead>
-					<tbody>
-						${FIELDS.map((field) => this.#row(field))}
-					</tbody>
-				</table>
-				</div>
-				<p class="desc">
-					<code>:invalid</code> is on as soon as the state has errors (it comes from the constraint validation
-					<code>formBind</code> fills), while <code>[data-touched]:invalid</code> waits for the user, which is
-					what the red outline uses.
-				</p>
-				<p class="desc">
-					<code>aria-required</code> comes from the <code>required()</code> validator, not from the native
-					<code>required</code> attribute, so the browser adds no second error.
-				</p>
-			</section>
-		`;
+					<p class="desc">
+						<code>:invalid</code> is on as soon as the state has errors (it comes from the constraint validation
+						<code>formBind</code> fills), while <code>[data-touched]:invalid</code> waits for the user, which is
+						what the red outline uses.
+					</p>
+					<p class="desc">
+						<code>aria-required</code> comes from the <code>required()</code> validator, not from the native
+						<code>required</code> attribute, so the browser adds no second error.
+					</p>
+				</section>
+			`;
+		};
 	}
 }

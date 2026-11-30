@@ -15,11 +15,13 @@ const decoratorFiles = { 'decorator-section.ts': decorator };
 @tag('demo-feat-page')
 export class DemoFeatPage extends UIElement {
 	protected override template() {
-		return t`
-			<code-preview .files=${clockFiles}><demo-feat-clock-section></demo-feat-clock-section></code-preview>
-			<code-preview .files=${decoratorFiles}><demo-feat-decorator-section></demo-feat-decorator-section></code-preview>
-			<code-preview .files=${computedSkipFiles}><demo-feat-computed-skip-section></demo-feat-computed-skip-section></code-preview>
-			<code-preview .files=${signalBindingFiles}><demo-feat-signal-binding-section></demo-feat-signal-binding-section></code-preview>
-		`;
+		return () => {
+			return t`
+				<code-preview .files=${clockFiles}><demo-feat-clock-section></demo-feat-clock-section></code-preview>
+				<code-preview .files=${decoratorFiles}><demo-feat-decorator-section></demo-feat-decorator-section></code-preview>
+				<code-preview .files=${computedSkipFiles}><demo-feat-computed-skip-section></demo-feat-computed-skip-section></code-preview>
+				<code-preview .files=${signalBindingFiles}><demo-feat-signal-binding-section></demo-feat-signal-binding-section></code-preview>
+			`;
+		};
 	}
 }

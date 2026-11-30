@@ -26,26 +26,28 @@ export class DemoStructureList extends UIElement {
 	readonly #bump = (s: { update(fn: (v: number) => number): unknown }) => queueMicrotask(() => s.update((v) => v + 1));
 
 	protected override template() {
-		this.#bump(this.templateRuns);
-		return t`
-			<div>
-				<button type="button" @click=${() => this.todos.set(this.todos.peek().reverse())}>reverse</button>
-				<button type="button" @click=${() => this.todos.push({ id: this.#nextId, text: `item ${this.#nextId++}` })}>add</button>
-				<button type="button" @click=${() => this.todos.remove(0)}>remove first</button>
-				<button type="button" @click=${() => this.todos[0]?.text.set('renamed')}>rename first</button>
-				<ul>
-					${map(
-						this.todos,
-						(todo) => {
-							this.#bump(this.rowRuns);
-							return t`<li><input placeholder="type here" /> ${todo.text}</li>`;
-						},
-						{ empty: () => t`<li>empty</li>` },
-					)}
-				</ul>
-				<p>template ran <b>${this.templateRuns}</b>, row function ran <b>${this.rowRuns}</b></p>
-			</div>
-		`;
+		return () => {
+			this.#bump(this.templateRuns);
+			return t`
+				<div>
+					<button type="button" @click=${() => this.todos.set(this.todos.peek().reverse())}>reverse</button>
+					<button type="button" @click=${() => this.todos.push({ id: this.#nextId, text: `item ${this.#nextId++}` })}>add</button>
+					<button type="button" @click=${() => this.todos.remove(0)}>remove first</button>
+					<button type="button" @click=${() => this.todos[0]?.text.set('renamed')}>rename first</button>
+					<ul>
+						${map(
+							this.todos,
+							(todo) => {
+								this.#bump(this.rowRuns);
+								return t`<li><input placeholder="type here" /> ${todo.text}</li>`;
+							},
+							{ empty: () => t`<li>empty</li>` },
+						)}
+					</ul>
+					<p>template ran <b>${this.templateRuns}</b>, row function ran <b>${this.rowRuns}</b></p>
+				</div>
+			`;
+		};
 	}
 }
 
@@ -63,18 +65,20 @@ export class DemoStructureDerived extends UIElement {
 	readonly labels = this.tasks.map((task) => `${task.done ? '✓' : '○'} ${task.text.toUpperCase()}`);
 
 	protected override template() {
-		return t`
-			<div>
-				<label><input type="checkbox" .checked=${bind(this.onlyOpen)} /> only open</label>
-				<button type="button" @click=${() => this.tasks.push({ id: this.#nextId, text: `task ${this.#nextId++}`, done: false })}>add</button>
-				<p>sorted and filtered, <b>${this.visible.length}</b> shown:</p>
-				<ul>
-					${map(this.sorted, (task) => t`<li><label><input type="checkbox" .checked=${bind(task.done)} /> ${task.text}</label></li>`)}
-				</ul>
-				<p>mapped labels:</p>
-				<ul>${map(this.labels, (label) => t`<li>${label}</li>`)}</ul>
-			</div>
-		`;
+		return () => {
+			return t`
+				<div>
+					<label><input type="checkbox" .checked=${bind(this.onlyOpen)} /> only open</label>
+					<button type="button" @click=${() => this.tasks.push({ id: this.#nextId, text: `task ${this.#nextId++}`, done: false })}>add</button>
+					<p>sorted and filtered, <b>${this.visible.length}</b> shown:</p>
+					<ul>
+						${map(this.sorted, (task) => t`<li><label><input type="checkbox" .checked=${bind(task.done)} /> ${task.text}</label></li>`)}
+					</ul>
+					<p>mapped labels:</p>
+					<ul>${map(this.labels, (label) => t`<li>${label}</li>`)}</ul>
+				</div>
+			`;
+		};
 	}
 }
 
@@ -83,26 +87,28 @@ const BLOCK = 'border: 1px solid currentColor; border-radius: 8px; padding: 12px
 @tag('demo-structure-list-section')
 export class DemoStructureListSection extends UIElement {
 	protected override template() {
-		return t`
-			<section id="map">
-				<h2>map</h2>
-				<div style=${BLOCK}>
-					<h3 style="margin-top: 0">keyed list</h3>
-					<p class="desc">
-						Type in a row, then <code>reverse</code>: the text moves with its row, because the array has a key. <code>rename
-						first</code> updates one text node and runs nothing. <code>add</code> runs the row function once.
-					</p>
-					<demo-structure-list></demo-structure-list>
-				</div>
-				<div style=${BLOCK}>
-					<h3 style="margin-top: 0">derived arrays</h3>
-					<p class="desc">
-						<code>filter</code>, <code>toSorted</code> and <code>map</code> on the array give derived arrays. Tick a task: it
-						leaves the <code>only open</code> view and its label changes, with no template re-run. Each row keeps its DOM.
-					</p>
-					<demo-structure-derived></demo-structure-derived>
-				</div>
-			</section>
-		`;
+		return () => {
+			return t`
+				<section id="map">
+					<h2>map</h2>
+					<div style=${BLOCK}>
+						<h3 style="margin-top: 0">keyed list</h3>
+						<p class="desc">
+							Type in a row, then <code>reverse</code>: the text moves with its row, because the array has a key. <code>rename
+							first</code> updates one text node and runs nothing. <code>add</code> runs the row function once.
+						</p>
+						<demo-structure-list></demo-structure-list>
+					</div>
+					<div style=${BLOCK}>
+						<h3 style="margin-top: 0">derived arrays</h3>
+						<p class="desc">
+							<code>filter</code>, <code>toSorted</code> and <code>map</code> on the array give derived arrays. Tick a task: it
+							leaves the <code>only open</code> view and its label changes, with no template re-run. Each row keeps its DOM.
+						</p>
+						<demo-structure-derived></demo-structure-derived>
+					</div>
+				</section>
+			`;
+		};
 	}
 }

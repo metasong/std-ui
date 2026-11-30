@@ -12,6 +12,7 @@ import { ElementStyles } from './element-styles.js';
 import { getClassHooks, HookPhase, type UIElementHooks } from './ui-element-hooks.js';
 import {
 	effect as createEffect,
+	subtle,
 	type OnCleanup,
 } from '../reactive/index.js';
 import { whenFlushed } from '../reactive/effect/index.js';
@@ -45,6 +46,7 @@ export abstract class UIElement extends HTMLElement {
 	#effectDisposers: Array<() => void> = [];
 	#instanceHooks: UIElementHooks[] = [];
 	#renderRoot: Element | DocumentFragment | null = null;
+	#renderFn: (() => TemplateResult | void) | undefined;
 	/**
 	 * When set on a subclass, `template()` renders into a shadow root (`attachShadow`) instead of
 	 * the host's light DOM. Omit or leave unset for light DOM (default).
@@ -153,13 +155,13 @@ export abstract class UIElement extends HTMLElement {
 	protected connect?(): void;
 
 	/**
-	 * lifecycle hook: Called once immediately on connect, then again whenever any signal it reads
-	 * changes, to sync the DOM with those signals. Either sync the DOM imperatively
-	 * (`querySelector`/`textContent`/... and return nothing), or return a `t` tagged-template result
-	 * (see `./template/tag-funcs/html/index.js`) describing the component's markup - only the values
-	 * that changed since the last render are patched.
+	 * lifecycle hook: Setup, run once per connection and untracked (create signals, `this.effect()`s,
+	 * handlers here). Return a render function: it runs immediately and again whenever any signal it
+	 * reads changes. The render function either syncs the DOM imperatively (return nothing) or returns
+	 * a `t` tagged-template result (see `./template/tag-funcs/html/index.js`) - only the values that
+	 * changed since the last render are patched. Return nothing for no render effect work.
 	 */
-	protected template?(): TemplateResult | void;
+	protected template?(): (() => TemplateResult | void) | void;
 
 	/** lifecycle hook: Called right after the first `template()` of each connection has been applied to
 	 *  the DOM. It runs again after a disconnect and reconnect, because the render effect is recreated. */
@@ -198,21 +200,17 @@ export abstract class UIElement extends HTMLElement {
 
 	/** Re-runs `template()` when any signal it reads changes; invokes `firstUpdated` / `updated` after each apply. */
 	#wireTemplateUpdateEffect(): void {
+		// Untracked: connect can happen inside a parent's render effect, which must not subscribe to signals read in setup.
+		const setup = this.template;
+		const result = setup ? subtle.untrack(() => setup.call(this)) : undefined;
+		if (result !== undefined && typeof result !== 'function') {
+			throw new TypeError(`<${this.localName}>.template() must return a render function (() => TemplateResult | void), not a value.`);
+		}
+		this.#renderFn = result as (() => TemplateResult | void) | undefined;
+		// effect is a member function we use createEffect as an alias for signal's effect function
 		this.#effectDisposers.push(createEffect(
 			this.#requestUpdate.bind(this),
-			() => {
-				this.#elementStyles.reinsertIfRemoved(this.#renderRoot!);
-				if (!this.#firstUpdateDone) {
-					// Snapshot before `firstUpdated()`: a hook added from inside it is caught up by
-					// `addHooks()` (the flag below is already set), so it must not also be in this run.
-					const hooks = this.#allHooks();
-					this.#firstUpdateDone = true;
-					this.firstUpdated?.();
-					this.#runCleanupHooks(HookPhase.firstUpdated, hooks);
-				}
-				this.updated?.();
-				this.#runHooks(HookPhase.updated);
-			},
+			this.#afterRender.bind(this),
 		));
 	}
 
@@ -221,8 +219,23 @@ export abstract class UIElement extends HTMLElement {
 	 * deliberately no `requestUpdate()`. To re-render, write a signal - see `doc/why-no-request-update.md`.
 	 */
 	#requestUpdate() {
-		const result = this.template?.();
+		const result = this.#renderFn?.();
 		if (result) render(result, this.renderRoot, { host: this });
+	}
+
+	/** Untracked effect `afterAction`: restores styles, then fires `firstUpdated` (once per connection) and `updated`. */
+	#afterRender(): void {
+		this.#elementStyles.reinsertIfRemoved(this.#renderRoot!);
+		if (!this.#firstUpdateDone) {
+			// Snapshot before `firstUpdated()`: a hook added from inside it is caught up by
+			// `addHooks()` (the flag below is already set), so it must not also be in this run.
+			const hooks = this.#allHooks();
+			this.#firstUpdateDone = true;
+			this.firstUpdated?.();
+			this.#runCleanupHooks(HookPhase.firstUpdated, hooks);
+		}
+		this.updated?.();
+		this.#runHooks(HookPhase.updated);
 	}
 
 	// Browser lifecycle entry points — `private` so TS subclasses cannot override; extend `connect` / `disconnect` / `template` / `firstUpdated` / `updated` instead.

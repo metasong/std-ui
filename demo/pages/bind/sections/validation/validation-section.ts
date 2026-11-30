@@ -49,67 +49,69 @@ export class DemoBindValidationSection extends UIElement {
 	}
 
 	protected override template() {
-		return t`
-			<section class="demo-bind-block" id="validation">
-				<h2>Validation</h2>
-				<p class="desc">
-					When the bound state has validators, <code>formBind()</code> copies its errors onto the target's
-					constraint validation: <code>:invalid</code>, <code>validity</code>, <code>validationMessage</code>,
-					<code>checkValidity()</code> and form submission follow the model. Plain <code>bind()</code> only
-					syncs the value; for touched, readonly and disabled see the <em>Form UI</em> demo below.
-				</p>
-
-				<h3>1. Native controls</h3>
-				<p class="desc">Only <code>customError</code> is available to script; the message carries the detail.</p>
-				<label class="demo-bind-field">
-					Name
-					<input type="text" .value=${formBind(form.name)} />
-				</label>
-				<p class="demo-bind-mirror">Errors: <code>${errorsOf(form.name)}</code></p>
-				<label class="demo-bind-field">
-					Age
-					<input type="number" .value=${formBind(form.age)} />
-				</label>
-				<p class="demo-bind-mirror">Errors: <code>${errorsOf(form.age)}</code></p>
-				<div class="demo-actions">
-					<button type="button" @click=${() => form.name.set('')}>clear name from model</button>
-					<button type="button" class="tonal" @click=${() => alert(
-						[...this.querySelectorAll<HTMLInputElement>('input[type=text]:not([data-field]), input[type=number]')]
-							.map(i => i.checkValidity() ? 'valid' : i.validationMessage).join('\n'))}>
-						checkValidity()
-					</button>
-				</div>
-
-				<h3>2. FormElement: errors merged into one store</h3>
-				<p class="desc">
-					Both <code>.first</code> and <code>.last</code> report into the same host. The real flags
-					(<code>valueMissing</code>…) are unioned, messages are grouped per property, and the single
-					anchor is <code>validationAnchor</code> (the error icon on the right, shown once the host is touched
-					and invalid). Fill only one: the host stays invalid for the other.
-				</p>
-				<demo-bind-merged id="merged" .first=${formBind(person.first)} .last=${formBind(person.last)}></demo-bind-merged>
-				<p class="demo-bind-mirror">first: <code>${errorsOf(person.first)}</code> · last: <code>${errorsOf(person.last)}</code></p>
-				<div class="demo-actions">
-					<button type="button" class="tonal" @click=${() => this.#snapshot('#merged')}>inspect host validity</button>
-					<button type="button" class="tonal" @click=${() => this.querySelector<Validatable>('#merged')?.reportValidity()}>reportValidity()</button>
-				</div>
-
-				<h3>3. FormGroup: errors routed to inner controls</h3>
-				<p class="desc">
-					<code>validationErrorTarget(property)</code> links each bound property to the inner input that owns
-					it. Each input gets its own validity and bubble; the host itself stays valid. Fill only
-					<em>end</em>: <em>start</em> stays invalid. <code>reportValidity()</code> fires
-					<code>invalid</code> on every routed input (both messages show) and leaves the bubble on the first.
-				</p>
-				<demo-bind-range id="range" .start=${formBind(range.start)} .end=${formBind(range.end)}></demo-bind-range>
-				<p class="demo-bind-mirror">start: <code>${errorsOf(range.start)}</code> · end: <code>${errorsOf(range.end)}</code></p>
-				<div class="demo-actions">
-					<button type="button" class="tonal" @click=${() => this.#snapshot('#range')}>inspect host validity</button>
-					<button type="button" class="tonal" @click=${() => this.querySelector<Validatable>('#range')?.reportValidity()}>reportValidity()</button>
-				</div>
-
-				<pre class="demo-bind-mirror">${this.status.get() || 'Press “inspect host validity” to see flags and message.'}</pre>
-			</section>
-		`;
+		return () => {
+			return t`
+				<section class="demo-bind-block" id="validation">
+					<h2>Validation</h2>
+					<p class="desc">
+						When the bound state has validators, <code>formBind()</code> copies its errors onto the target's
+						constraint validation: <code>:invalid</code>, <code>validity</code>, <code>validationMessage</code>,
+						<code>checkValidity()</code> and form submission follow the model. Plain <code>bind()</code> only
+						syncs the value; for touched, readonly and disabled see the <em>Form UI</em> demo below.
+					</p>
+	
+					<h3>1. Native controls</h3>
+					<p class="desc">Only <code>customError</code> is available to script; the message carries the detail.</p>
+					<label class="demo-bind-field">
+						Name
+						<input type="text" .value=${formBind(form.name)} />
+					</label>
+					<p class="demo-bind-mirror">Errors: <code>${errorsOf(form.name)}</code></p>
+					<label class="demo-bind-field">
+						Age
+						<input type="number" .value=${formBind(form.age)} />
+					</label>
+					<p class="demo-bind-mirror">Errors: <code>${errorsOf(form.age)}</code></p>
+					<div class="demo-actions">
+						<button type="button" @click=${() => form.name.set('')}>clear name from model</button>
+						<button type="button" class="tonal" @click=${() => alert(
+							[...this.querySelectorAll<HTMLInputElement>('input[type=text]:not([data-field]), input[type=number]')]
+								.map(i => i.checkValidity() ? 'valid' : i.validationMessage).join('\n'))}>
+							checkValidity()
+						</button>
+					</div>
+	
+					<h3>2. FormElement: errors merged into one store</h3>
+					<p class="desc">
+						Both <code>.first</code> and <code>.last</code> report into the same host. The real flags
+						(<code>valueMissing</code>…) are unioned, messages are grouped per property, and the single
+						anchor is <code>validationAnchor</code> (the error icon on the right, shown once the host is touched
+						and invalid). Fill only one: the host stays invalid for the other.
+					</p>
+					<demo-bind-merged id="merged" .first=${formBind(person.first)} .last=${formBind(person.last)}></demo-bind-merged>
+					<p class="demo-bind-mirror">first: <code>${errorsOf(person.first)}</code> · last: <code>${errorsOf(person.last)}</code></p>
+					<div class="demo-actions">
+						<button type="button" class="tonal" @click=${() => this.#snapshot('#merged')}>inspect host validity</button>
+						<button type="button" class="tonal" @click=${() => this.querySelector<Validatable>('#merged')?.reportValidity()}>reportValidity()</button>
+					</div>
+	
+					<h3>3. FormGroup: errors routed to inner controls</h3>
+					<p class="desc">
+						<code>validationErrorTarget(property)</code> links each bound property to the inner input that owns
+						it. Each input gets its own validity and bubble; the host itself stays valid. Fill only
+						<em>end</em>: <em>start</em> stays invalid. <code>reportValidity()</code> fires
+						<code>invalid</code> on every routed input (both messages show) and leaves the bubble on the first.
+					</p>
+					<demo-bind-range id="range" .start=${formBind(range.start)} .end=${formBind(range.end)}></demo-bind-range>
+					<p class="demo-bind-mirror">start: <code>${errorsOf(range.start)}</code> · end: <code>${errorsOf(range.end)}</code></p>
+					<div class="demo-actions">
+						<button type="button" class="tonal" @click=${() => this.#snapshot('#range')}>inspect host validity</button>
+						<button type="button" class="tonal" @click=${() => this.querySelector<Validatable>('#range')?.reportValidity()}>reportValidity()</button>
+					</div>
+	
+					<pre class="demo-bind-mirror">${this.status.get() || 'Press “inspect host validity” to see flags and message.'}</pre>
+				</section>
+			`;
+		};
 	}
 }

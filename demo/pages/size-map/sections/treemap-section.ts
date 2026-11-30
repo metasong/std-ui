@@ -25,24 +25,26 @@ export class DemoSizeMapTreemap extends UIElement {
 	`;
 
 	protected override template() {
-		return t`
-			<h2>ESM size map (gzip)</h2>
-			<p class="desc">
-				Nested blocks mirror <code>dist/esm</code> folders down to each <code>.js</code> file. Parent boxes
-				contain children; area is gzip bytes (level 9), like a bundle analyzer treemap.
-			</p>
-			<div class="panels">
-				${SIZE_DATA.packages.map((tree) => t`
-					<div class="panel">
-						<demo-treemap-map
-							.tree=${tree}
-							.aspect=${2.1}
-							.showLeafKb=${true}
-							.showRoot=${true}
-						></demo-treemap-map>
-					</div>
-				`)}
-			</div>
-		`;
+		return () => {
+			return t`
+				<h2>ESM size map (gzip)</h2>
+				<p class="desc">
+					Nested blocks mirror <code>dist/esm</code> folders down to each <code>.js</code> file. Parent boxes
+					contain children; area is gzip bytes (level 9), like a bundle analyzer treemap.
+				</p>
+				<div class="panels">
+					${SIZE_DATA.packages.map((tree) => t`
+						<div class="panel">
+							<demo-treemap-map
+								.tree=${tree}
+								.aspect=${2.1}
+								.showLeafKb=${true}
+								.showRoot=${true}
+							></demo-treemap-map>
+						</div>
+					`)}
+				</div>
+			`;
+		};
 	}
 }

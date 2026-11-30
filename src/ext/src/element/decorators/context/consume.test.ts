@@ -42,8 +42,10 @@ describe('@provide(key) + @consume(key)', () => {
 		@tag('ctx-child-deco')
 		class Child extends UIElement {
 			@consume(ThemeKey) readonly theme!: Theme;
-			protected override template(): void {
-				rendered.push(this.theme.mode);
+			protected override template() {
+				return (): void => {
+					rendered.push(this.theme.mode);
+				};
 			}
 		}
 
@@ -107,8 +109,10 @@ describe('@provide(key) + @consume(key)', () => {
 
 		class Child extends UIElement {
 			readonly theme!: Theme;
-			protected override template(): void {
-				rendered.push(this.theme.mode);
+			protected override template() {
+				return (): void => {
+					rendered.push(this.theme.mode);
+				};
 			}
 		}
 		defineContext(Child, { consume: { theme: ThemeKey } });

@@ -18,10 +18,12 @@ const viewTransitionFiles = {
 @tag('demo-router-page')
 export class DemoRouterPage extends UIElement {
 	protected override template() {
-		return t`
-			<code-preview .files=${fullFiles}><demo-router-full-section></demo-router-full-section></code-preview>
-			<code-preview .files=${announcerFiles}><demo-router-announcer-section></demo-router-announcer-section></code-preview>
-			<code-preview .files=${viewTransitionFiles}><demo-router-view-transition-section></demo-router-view-transition-section></code-preview>
-		`;
+		return () => {
+			return t`
+				<code-preview .files=${fullFiles}><demo-router-full-section></demo-router-full-section></code-preview>
+				<code-preview .files=${announcerFiles}><demo-router-announcer-section></demo-router-announcer-section></code-preview>
+				<code-preview .files=${viewTransitionFiles}><demo-router-view-transition-section></demo-router-view-transition-section></code-preview>
+			`;
+		};
 	}
 }

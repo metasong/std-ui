@@ -34,36 +34,38 @@ export class DemoBindAsyncSourceSection extends UIElement {
 	readonly model = state(subtle.untrack(makeModel));
 
 	protected override template() {
-		const { form, emit, fail } = this.model.get();
-		return t`
-			<section class="demo-bind-block" id="async-source">
-				<h2>Async source: pending and errors</h2>
-				<p class="desc">
-					<code>plan</code> comes from a source. While it loads it is pending (so the form is not valid), a failure
-					is reported as an error instead of throwing, and both bubble up to the form.
-				</p>
+		return () => {
+			const { form, emit, fail } = this.model.get();
+			return t`
+				<section class="demo-bind-block" id="async-source">
+					<h2>Async source: pending and errors</h2>
+					<p class="desc">
+						<code>plan</code> comes from a source. While it loads it is pending (so the form is not valid), a failure
+						is reported as an error instead of throwing, and both bubble up to the form.
+					</p>
 
-				<label class="demo-bind-field">
-					Name
-					<input type="text" .value=${formBind(form.name)} />
-				</label>
-				<p class="demo-bind-mirror">name.check: <code>${status(form.name.check)}</code></p>
+					<label class="demo-bind-field">
+						Name
+						<input type="text" .value=${formBind(form.name)} />
+					</label>
+					<p class="demo-bind-mirror">name.check: <code>${status(form.name.check)}</code></p>
 
-				<div class="demo-actions">
-					<button type="button" @click=${() => emit('free')}>Load free</button>
-					<button type="button" @click=${() => emit('expired')}>Load expired</button>
-					<button type="button" @click=${() => fail()}>Fail</button>
-					<button type="button" class="tonal" @click=${() => this.model.set(makeModel())}>Start over</button>
-				</div>
-				<p class="demo-bind-mirror">plan: <code>${String(safe(() => form.plan.get()))}</code></p>
-				<p class="demo-bind-mirror">plan.check: <code>${status(form.plan.check)}</code></p>
-				<p class="demo-bind-mirror">form.check: <code>${status(form.check)}</code></p>
+					<div class="demo-actions">
+						<button type="button" @click=${() => emit('free')}>Load free</button>
+						<button type="button" @click=${() => emit('expired')}>Load expired</button>
+						<button type="button" @click=${() => fail()}>Fail</button>
+						<button type="button" class="tonal" @click=${() => this.model.set(makeModel())}>Start over</button>
+					</div>
+					<p class="demo-bind-mirror">plan: <code>${String(safe(() => form.plan.get()))}</code></p>
+					<p class="demo-bind-mirror">plan.check: <code>${status(form.plan.check)}</code></p>
+					<p class="demo-bind-mirror">form.check: <code>${status(form.check)}</code></p>
 
-				<div class="demo-actions">
-					<button type="button" ?disabled=${!form.check.valid.get()}>Submit</button>
-				</div>
-			</section>
-		`;
+					<div class="demo-actions">
+						<button type="button" ?disabled=${!form.check.valid.get()}>Submit</button>
+					</div>
+				</section>
+			`;
+		};
 	}
 }
 

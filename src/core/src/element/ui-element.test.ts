@@ -58,8 +58,10 @@ describe('UIElement', () => {
 
 		@tag('el-template')
 		class Foo extends UIElement {
-			protected override template(): void {
-				renderSpy(tree.count.get());
+			protected override template() {
+				return (): void => {
+					renderSpy(tree.count.get());
+				};
 			}
 		}
 
@@ -80,7 +82,9 @@ describe('UIElement', () => {
 		@tag('el-html')
 		class Foo extends UIElement {
 			protected override template() {
-				return t`<em>${tree.count.get()}</em>`;
+				return () => {
+					return t`<em>${tree.count.get()}</em>`;
+				};
 			}
 		}
 
@@ -98,8 +102,10 @@ describe('UIElement', () => {
 		@tag('el-disconnect')
 		class Foo extends UIElement {
 			protected override disconnect = disconnect;
-			protected override template(): void {
-				renderSpy(tree.count.get());
+			protected override template() {
+				return (): void => {
+					renderSpy(tree.count.get());
+				};
 			}
 		}
 
@@ -123,8 +129,10 @@ describe('UIElement', () => {
 			protected override disconnect(): void {
 				count.set(count.peek() + 1);
 			}
-			protected override template(): void {
-				renderSpy(count.get());
+			protected override template() {
+				return (): void => {
+					renderSpy(count.get());
+				};
 			}
 		}
 
@@ -148,7 +156,7 @@ describe('UIElement', () => {
 						this.effect(() => { const v = s[i].get(); s[i + 1].set(v); });
 					}
 				}
-				protected override template() { return t`<b>${s[4].get()}</b>`; }
+				protected override template() { return () => t`<b>${s[4].get()}</b>`; }
 			}
 
 			const el = document.createElement('el-update-complete-cascade') as Foo;
@@ -164,7 +172,7 @@ describe('UIElement', () => {
 
 			@tag('el-update-complete-late-write')
 			class Foo extends UIElement {
-				protected override template() { return t`<b>${count.get()}</b>`; }
+				protected override template() { return () => t`<b>${count.get()}</b>`; }
 			}
 
 			const el = document.createElement('el-update-complete-late-write') as Foo;
@@ -234,7 +242,7 @@ describe('UIElement', () => {
 
 			@tag('el-hooks-in-first-updated')
 			class Foo extends UIElement {
-				protected override template() { return t`<i></i>`; }
+				protected override template() { return () => t`<i></i>`; }
 				protected override firstUpdated(): void { this.addHooks(hooks); }
 			}
 
@@ -270,7 +278,9 @@ describe('UIElement', () => {
 			static override shadowRootOptions = { mode: 'open' } as const;
 
 			protected override template() {
-				return t`<strong>${tree.count.get()}</strong>`;
+				return () => {
+					return t`<strong>${tree.count.get()}</strong>`;
+				};
 			}
 		}
 
@@ -297,7 +307,9 @@ describe('UIElement', () => {
 			static override styles = styles;
 
 			protected override template() {
-				return t`<span>hi</span>`;
+				return () => {
+					return t`<span>hi</span>`;
+				};
 			}
 		}
 
@@ -332,7 +344,9 @@ describe('UIElement', () => {
 			static override styles = styles;
 
 			protected override template() {
-				return t`<span>hi</span>`;
+				return () => {
+					return t`<span>hi</span>`;
+				};
 			}
 		}
 
@@ -416,8 +430,10 @@ describe('state() fields on a UIElement', () => {
 		@tag('state-template')
 		class Foo extends UIElement {
 			readonly label = state('a');
-			protected override template(): void {
-				rendered.push(this.label.get());
+			protected override template() {
+				return (): void => {
+					rendered.push(this.label.get());
+				};
 			}
 		}
 
