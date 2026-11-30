@@ -52,6 +52,11 @@ export const PAGES: readonly Page[] = [
 		sections: [['clock', 'Feature objects'], ['decorator', 'Decorator']],
 	},
 	{
+		path: '/structure', label: 'structure', element: 'demo-structure-page', load: () => import('../pages/structure/index.js'),
+		heading: 'structure', lead: 'Conditional rendering on a signal: ifElse, switchCase and match own one effect each and skip changes that keep the same branch.',
+		sections: [['if-else', 'ifElse'], ['switch-case', 'switchCase'], ['match', 'match']],
+	},
+	{
 		path: '/router', label: 'router', element: 'demo-router-page', load: () => import('../pages/router/index.js'),
 		heading: 'router', lead: 'Navigation API router: markup routes, guards, loaders, announcer and view transitions. This app is itself routed by it.',
 		sections: [['full-router', 'Full router'], ['announcer', 'Announcer'], ['view-transition', 'View transitions']],

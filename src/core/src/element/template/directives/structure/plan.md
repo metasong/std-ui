@@ -89,7 +89,7 @@ Layout and docs follow [cache/](../cache/).
 ## Steps
 
 1. **Renderer** `branch/renderer.ts`, tested through `ifElse`: signal source, same-key skip, teardown, non-signal throws.
-2. **`ifElse`**, then docs. A demo with run counters, beside `computed-skip`, showing `template()` is not re-run: open.
+2. **`ifElse`**, then docs. Demo page with run counters: `demo/pages/structure` (`/structure`).
 3. **`switchCase`**, **`match`**: see their plans.
 4. **Exports** in `directives/index.ts` and core `index.ts`.
 5. **Docs:** READMEs per function, and the `if` / `switch` sections of
