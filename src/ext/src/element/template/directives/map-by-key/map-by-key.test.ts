@@ -80,6 +80,26 @@ describe('mapByKey', () => {
 		]);
 	});
 
+	it('renders the empty fallback only while the list is empty', () => {
+		const { part, container } = makeChildPart();
+		const run = (ids: number[]) =>
+			part.update([mapByKey(ids, (i) => i, (i) => `row${i}`, () => 'none')]);
+		run([]);
+		expect(container.textContent).toBe('none');
+		run([1, 2]);
+		expect(container.textContent).toBe('row1row2');
+		run([]);
+		expect(container.textContent).toBe('none');
+	});
+
+	it('treats null/undefined items as empty', () => {
+		const { part, container } = makeChildPart();
+		part.update([mapByKey(null, (i) => i, (i) => `row${i}`, () => 'none')]);
+		expect(container.textContent).toBe('none');
+		part.update([mapByKey(undefined, (i) => i, (i) => `row${i}`)]);
+		expect(container.textContent).toBe('');
+	});
+
 	it('updates row text when the key is unchanged', () => {
 		const { part, container } = makeChildPart();
 		part.update([mapByKey([{ id: 1, t: 'old' }], (i) => i.id, (i) => i.t)]);

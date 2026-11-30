@@ -11,11 +11,28 @@ t`<ul>${mapByKey(todos, (todo) => todo.id, (todo) => t`<li>${todo.text}</li>`)}<
 
 ## API
 
-### `mapByKey(items, keyFn, template)`
+### `mapByKey(items, keyFn, template, empty?)`
 
 - **`items`** — any `Iterable<T>` (array, generator, etc.).
 - **`keyFn`** — `(item, index) => key`. Keys must be unique within one render; duplicates throw.
 - **`template`** — `(item, index) => value` passed to the child renderer (string, nested `t`, another directive, …).
+- **`empty`** — optional `() => value` rendered only when `items` yields nothing.
+
+### Empty fallback
+
+```ts
+t`<ul>${mapByKey(
+  todos,
+  (todo) => todo.id,
+  (todo) => t`<li>${todo.text}</li>`,
+  () => t`<li class="empty">Nothing to do</li>`,
+)}</ul>`;
+```
+
+- "Empty" = `items` yields zero elements, or is `null` / `undefined`. `[null]` is one item, not empty.
+- Rendered only while `items` is empty; removed as soon as one item appears, and back when the list empties again.
+- Evaluated lazily: `empty()` is not called when the list has items.
+- Lives under an internal symbol key, so it never collides with your keys.
 
 For positional lists (fixed order, append/shrink only), use `items.map(...)` instead — index keys
 do not buy DOM reuse (see [`design.md`](./design.md)).
