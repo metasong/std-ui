@@ -254,6 +254,9 @@ only tracked one read, so `SignalBinding.follow()` now uses `watchSignal()` (`re
 with an `Object.is` cutoff against the last value it handed over (what the computed's equality used to provide).
 Multi-slot attributes and store nodes (not watchable) still use `effect()`.
 
+Effect count per part is 0 or 1, never one per signal: `title="${a} and ${b}"` is one `SignalBinding` with one `effect()` that reads both
+signals and re-applies the whole joined value when either changes. Only a lone signal in a lone slot takes the `watchSignal` path.
+
 Before -> after (production, 18 interleaved runs): signal heap per row 8.8 -> 6.3 KB (-28%); update-all about -15% at
 every N; update-one -9% to -22%; create + dispose about -3% (noise). Plain rows are unchanged: a check with the direct
 path switched off (12 runs) showed no difference, so the flush loop running two kinds of job costs nothing measurable.

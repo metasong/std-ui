@@ -23,7 +23,7 @@ class MyCounter extends UIElement {
 }
 ```
 
-A bare signal in a slot (`${double}`) is not read by the render function, so it does not re-run it. The slot follows the signal itself. Use `.get()` when the value must drive the template's structure; pass the signal when only one slot changes (see [signal bindings](./template/signal-binding-plan.md)).
+A bare signal in a slot (`${double}`) is not read by the render function, so it does not re-run it. The slot follows the signal itself. Use `.get()` when the value must drive the template's structure; pass the signal when only one slot changes (see [signal bindings](./template/signal-binding-plan.md)). Several signals in one attribute (`title="${a} and ${b}"`) share a single effect.
 
 | Part | Runs | Tracked | Use for |
 |---|---|---|---|
