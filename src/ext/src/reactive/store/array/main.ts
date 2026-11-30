@@ -10,7 +10,8 @@
 // `filter()`, `toSorted()` and `map()` return a read-only array of the same kind, derived from this one: it keeps the
 // source's nodes (a subset, reordered) or, for `map`, one computed leaf per source node, so row identity survives.
 
-import { computed, markSignal, ROWS, state, type Computed, type RowSource, type State } from '@std-ui/core';
+import { CHANGES, computed, markSignal, ROWS, RowOpType, state, type Computed, type RowChangeReader, type RowSource, type State } from '@std-ui/core';
+import { ChangeLog } from './change-log.js';
 import {
 	addWith,
 	assertAcyclic,
@@ -94,6 +95,11 @@ export interface StateArray<T, N extends ItemNode<T> = ItemNode<T>> extends Exte
 	splice(start: number, deleteCount?: number, ...values: T[]): T[];
 	/** Removes the item at `index`; returns whether anything was removed. */
 	remove(index: number): boolean;
+	/**
+	 * Moves `count` items (default 1) from `from` to `to`, an index into the list once they are taken out. Returns false
+	 * when the range or target is out of bounds. A `map` over this array moves the rows' DOM instead of rewriting it.
+	 */
+	move(from: number, to: number, count?: number): boolean;
 	clear(): void;
 }
 
@@ -226,6 +232,11 @@ export function stateArray<T, N extends ItemNode<T> = ItemNode<T>>(
 	};
 	const read = readSide<T, N>(nodes);
 	const self = read.self as unknown as StateArray<T, N>;
+	// Made by the first reader, so an array no `map` follows never builds a log, nor the op objects `log?.record(...)` takes.
+	let log: ChangeLog<N> | undefined;
+	// The tracked read is `nodes`, which notifies on every edit, so the log needs no signal of its own.
+	(self as { [CHANGES]?: () => RowChangeReader<N> })[CHANGES] = () =>
+		(log ??= new ChangeLog<N>(() => nodes.peek().length)).reader(() => void nodes.get());
 
 	/** In-place structural edit; `peek` avoids tracking when mutators run inside effects. */
 	const mutate = <R>(fn: (list: N[]) => R): R => {
@@ -237,6 +248,7 @@ export function stateArray<T, N extends ItemNode<T> = ItemNode<T>>(
 
 	self.set = (values) => {
 		const prev = nodes.peek();
+		log?.record({ type: RowOpType.Reset });
 		if (keyOf) {
 			assertUnique(values);
 			const byKey = new Map<unknown, N>();
@@ -266,30 +278,66 @@ export function stateArray<T, N extends ItemNode<T> = ItemNode<T>>(
 
 	self.push = (...values) => mutate((l) => {
 		if (keyOf) assertUnique(values, keysKept(l));
-		return l.push(...values.map(make));
+		const made = values.map(make);
+		const index = l.length;
+		if (made.length) log?.record({ type: RowOpType.Insert, index, items: made });
+		return l.push(...made);
 	});
 	self.unshift = (...values) => mutate((l) => {
 		if (keyOf) assertUnique(values, keysKept(l));
-		return l.unshift(...values.map(make));
+		const made = values.map(make);
+		if (made.length) log?.record({ type: RowOpType.Insert, index: 0, items: made });
+		return l.unshift(...made);
 	});
-	self.pop = () => mutate((l) => l.pop()?.peek());
-	self.shift = () => mutate((l) => l.shift()?.peek());
+	self.pop = () => mutate((l) => {
+		const node = l.pop();
+		if (node) log?.record({ type: RowOpType.Remove, index: l.length, items: [node] });
+		return node?.peek();
+	});
+	self.shift = () => mutate((l) => {
+		const node = l.shift();
+		if (node) log?.record({ type: RowOpType.Remove, index: 0, items: [node] });
+		return node?.peek();
+	});
 	self.splice = (start, deleteCount, ...values) =>
 		mutate((l) => {
+			const from = start < 0 ? Math.max(l.length + start, 0) : Math.min(start, l.length);
 			if (keyOf) {
-				const from = start < 0 ? Math.max(l.length + start, 0) : Math.min(start, l.length);
 				const count = Math.min(Math.max(deleteCount ?? l.length, 0), l.length - from);
 				assertUnique(values, keysKept(l, from, count));
 			}
-			return l.splice(start, deleteCount ?? l.length, ...values.map(make)).map((n) => n.peek());
+			const made = values.map(make);
+			const removed = l.splice(start, deleteCount ?? l.length, ...made);
+			if (removed.length) log?.record({ type: RowOpType.Remove, index: from, items: removed });
+			if (made.length) log?.record({ type: RowOpType.Insert, index: from, items: made });
+			return removed.map((n) => n.peek());
 		});
 	self.remove = (index) => {
 		if (index < 0 || index >= nodes.peek().length) return false;
-		mutate((l) => l.splice(index, 1));
+		mutate((l) => {
+			const removed = l.splice(index, 1);
+			log?.record({ type: RowOpType.Remove, index, items: removed });
+		});
+		return true;
+	};
+	self.move = (from, to, count = 1) => {
+		const length = nodes.peek().length;
+		if (count < 1 || from < 0 || from + count > length || to < 0 || to > length - count) return false;
+		if (from === to) return true;
+		mutate((l) => {
+			l.splice(to, 0, ...l.splice(from, count));
+			log?.record({ type: RowOpType.Move, from, to, count });
+		});
 		return true;
 	};
 	self.clear = () => {
-		if (nodes.peek().length) mutate((l) => void (l.length = 0));
+		if (nodes.peek().length) {
+			mutate((l) => {
+				const removed = l.slice();
+				l.length = 0;
+				log?.record({ type: RowOpType.Remove, index: 0, items: removed });
+			});
+		}
 	};
 
 	addWith(self);

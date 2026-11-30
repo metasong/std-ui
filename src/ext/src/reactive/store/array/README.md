@@ -119,13 +119,13 @@ For lists that reorder or splice in the middle, pair `@store()` with keyed rende
 | `list.at(i)` | Item node at `i`; `undefined` if out of range. Only notifies when the node at `i` changes. Negative `i` counts from the end and is tracked separately from the positive index it currently resolves to (`-1` follows the last slot as length changes). |
 | `list.check.validators` / `errors.get()` / `errors.all.get()` / `valid.get()` | Validation, see [`../README.md`](../README.md#validation). Validators receive the raw values array; `errors.all.get()` paths use item indices. |
 | `list.changes.dirty.get()` / `reset(next?)` | Change tracking against the initial values, see [`../README.md`](../README.md#change-tracking-dirty-and-reset). |
-| `push` / `pop` / `shift` / `unshift` / `splice` / `remove` / `clear` | Array-like mutations, in place on the node array; notify `shallow()` / `deep()` / `length` / `at`, not `list.get()`. |
+| `push` / `pop` / `shift` / `unshift` / `splice` / `remove` / `move(from, to, count?)` / `clear` | Array-like mutations, in place on the node array; notify `shallow()` / `deep()` / `length` / `at`, not `list.get()`. |
 
 ## Keyed items (`key`)
 
 `stateArray(list, makeItem, { key: item => item.id })` makes `set()` / `update()` match new values to existing nodes by key. A match keeps its node and takes the new value; a new key makes a node; a missing key drops one; the nodes follow the new order. A sort or a refetch therefore keeps each item's node, and [`map()`](../../../../../core/src/element/template/directives/structure/map/README.md) keeps its DOM. Keys must be unique: a duplicate in `set`, `push`, `unshift` or `splice` throws. A key that `splice` removes can be reused in the same call.
 
-The list is also a `RowSource` (member `[ROWS]`), which is how `map()` follows its nodes.
+The list is also a `RowSource` (member `[ROWS]`), which is how `map()` follows its nodes. It also has `[CHANGES]`, a reader of the structural edits (insert, remove, move) since the reader was made, so `map()` patches only the rows an edit touched. `set()`, or a reader that falls far behind, makes `map()` diff the whole list once. Derived arrays (`filter`, `toSorted`, `map`) have no `[CHANGES]` and are always diffed. Nothing is logged while no `map()` follows the list.
 
 ## `set()` vs wholesale leaf replace
 

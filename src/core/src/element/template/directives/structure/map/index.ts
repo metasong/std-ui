@@ -1,3 +1,3 @@
 export { map, type MapOptions } from './main.js';
-export { ROWS, rows, type RowSource } from './row-source.js';
+export { CHANGES, ROWS, RowOpType, rows, type RowChangeReader, type RowOp, type RowSource } from './ref-row-source.js';
 

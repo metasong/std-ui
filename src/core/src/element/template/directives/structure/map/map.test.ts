@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Signal } from 'signal-polyfill';
-import { map, ROWS, rows, type RowSource } from './index.js';
+import { CHANGES, map, ROWS, RowOpType, rows, type RowOp, type RowSource } from './index.js';
 import { effect } from '../../../../../reactive/effect/effect.js';
 import { whenFlushed } from '../../../../../reactive/effect/scheduler.js';
 import { computed, state } from '../../../../../reactive/index.js';
@@ -285,5 +285,155 @@ describe('rows()', () => {
 		list.set([b]);
 		await whenFlushed();
 		expect([sinks(a.name), sinks(b.name)]).toEqual([0, 1]);
+	});
+});
+
+/** A source that reports its edits by hand: `edit()` applies them to the list and queues the matching ops. */
+const changeSource = (initial: Row[]) => {
+	const list = state<Row[]>(initial, { equals: () => false });
+	let pending: RowOp<Row>[] = [];
+	let stale = false;
+	const readers = { made: 0, released: 0 };
+	const source: RowSource<Row> = {
+		[ROWS]: () => list.get(),
+		[CHANGES]: () => {
+			readers.made++;
+			return {
+				read: () => {
+					list.get();
+					const ops = stale ? null : pending;
+					pending = [];
+					stale = false;
+					return ops;
+				},
+				release: () => void readers.released++,
+			};
+		},
+	};
+	const edit = (apply: (l: Row[]) => void, ops: RowOp<Row>[]) => {
+		const l = list.peek();
+		apply(l);
+		pending.push(...ops);
+		list.set(l);
+	};
+	return { source, edit, list, readers, makeStale: () => (stale = true) };
+};
+
+describe('map() over a source that reports its edits', () => {
+	it('applies insert, remove and move without touching other rows', async () => {
+		const c = box();
+		const [a, b, x, y] = [row('a'), row('b'), row('x'), row('y')];
+		const s = changeSource([a, b]);
+		let runs = 0;
+		render(t`<ul>${map(s.source, r => (runs++, t`<li>${r.name}</li>`))}</ul>`, c);
+		const [liA, liB] = [...c.querySelectorAll('li')];
+
+		s.edit(l => l.splice(1, 0, x, y), [{ type: RowOpType.Insert, index: 1, items: [x, y] }]);
+		await whenFlushed();
+		expect(texts(c)).toEqual(['a', 'x', 'y', 'b']);
+		expect(runs).toBe(4);
+
+		s.edit(l => l.splice(1, 1), [{ type: RowOpType.Remove, index: 1, items: [x] }]);
+		await whenFlushed();
+		expect(texts(c)).toEqual(['a', 'y', 'b']);
+
+		s.edit(l => l.push(...l.splice(0, 1)), [{ type: RowOpType.Move, from: 0, to: 2 }]);
+		await whenFlushed();
+		expect(texts(c)).toEqual(['y', 'b', 'a']);
+		const lis = [...c.querySelectorAll('li')];
+		expect(lis[1]).toBe(liB);
+		expect(lis[2]).toBe(liA);
+		expect(runs).toBe(4);
+	});
+
+	it('moves a block of rows in one op', async () => {
+		const c = box();
+		const rs = ['a', 'b', 'c', 'd'].map(row);
+		const s = changeSource(rs);
+		render(t`<ul>${map(s.source, r => t`<li>${r.name}</li>`)}</ul>`, c);
+		s.edit(l => l.splice(2, 0, ...l.splice(0, 2)), [{ type: RowOpType.Move, from: 0, to: 2, count: 2 }]);
+		await whenFlushed();
+		expect(texts(c)).toEqual(['c', 'd', 'a', 'b']);
+	});
+
+	it('does not re-run the host template', async () => {
+		const c = box();
+		const s = changeSource([row('a')]);
+		let hostRuns = 0;
+		const stop = effect(() => {
+			hostRuns++;
+			render(t`<ul>${map(s.source, r => t`<li>${r.name}</li>`)}</ul>`, c);
+		});
+		const b = row('b');
+		s.edit(l => l.push(b), [{ type: RowOpType.Insert, index: 1, items: [b] }]);
+		await whenFlushed();
+		expect(texts(c)).toEqual(['a', 'b']);
+		expect(hostRuns).toBe(1);
+		stop();
+	});
+
+	it('stops a removed row\'s effect', async () => {
+		const c = box();
+		const [a, b] = [row('a'), row('b')];
+		const s = changeSource([a, b]);
+		const sinks = (sig: object) => Signal.subtle.introspectSinks(sig as Signal.State<unknown>).length;
+		render(t`<ul>${map(s.source, r => t`<li>${r.name.get()}</li>`)}</ul>`, c);
+		const before = sinks(a.name);
+		s.edit(l => l.splice(0, 1), [{ type: RowOpType.Remove, index: 0, items: [a] }]);
+		await whenFlushed();
+		expect(before).toBeGreaterThan(0);
+		expect(sinks(a.name)).toBe(0);
+		expect(sinks(b.name)).toBeGreaterThan(0);
+	});
+
+	it('shows and hides the empty row', async () => {
+		const c = box();
+		const a = row('a');
+		const s = changeSource([a]);
+		render(t`<ul>${map(s.source, r => t`<li>${r.name}</li>`, { empty: () => t`<li>none</li>` })}</ul>`, c);
+		s.edit(l => l.splice(0, 1), [{ type: RowOpType.Remove, index: 0, items: [a] }]);
+		await whenFlushed();
+		expect(texts(c)).toEqual(['none']);
+		const b = row('b');
+		s.edit(l => l.push(b), [{ type: RowOpType.Insert, index: 0, items: [b] }]);
+		await whenFlushed();
+		expect(texts(c)).toEqual(['b']);
+	});
+
+	it('diffs the whole list when the reader cannot replay', async () => {
+		const c = box();
+		const [a, b, x] = [row('a'), row('b'), row('x')];
+		const s = changeSource([a, b]);
+		render(t`<ul>${map(s.source, r => t`<li>${r.name}</li>`)}</ul>`, c);
+		const [liA] = [...c.querySelectorAll('li')];
+		s.makeStale();
+		s.edit(l => l.splice(0, l.length, a, x, b), []);
+		await whenFlushed();
+		expect(texts(c)).toEqual(['a', 'x', 'b']);
+		expect(c.querySelector('li')).toBe(liA);
+	});
+
+	it('takes one reader, and releases it when the list is disposed', async () => {
+		const c = box();
+		const s = changeSource([row('a')]);
+		const handle = render(t`<ul>${map(s.source, r => t`<li>${r.name}</li>`)}</ul>`, c);
+		const b = row('b');
+		s.edit(l => l.push(b), [{ type: RowOpType.Insert, index: 1, items: [b] }]);
+		await whenFlushed();
+		expect(s.readers.made).toBe(1);
+		expect(s.readers.released).toBe(0);
+		handle.dispose();
+		expect(s.readers.released).toBe(1);
+	});
+
+	it('uses no reader for a source without CHANGES', async () => {
+		const c = box();
+		const a = row('a');
+		const { rows: list, source } = rowSource([a]);
+		render(t`<ul>${map(source, r => t`<li>${r.name}</li>`)}</ul>`, c);
+		list.set([a, row('b')]);
+		await whenFlushed();
+		expect(texts(c)).toEqual(['a', 'b']);
+		expect(CHANGES in source).toBe(false);
 	});
 });

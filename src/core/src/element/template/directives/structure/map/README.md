@@ -57,6 +57,19 @@ t`<ul>${map(this.labels, label => t`<li>${label}</li>`)}</ul>`;
 
 For a source that is not a `stateArray`, wrap a computed of row objects with `rows(computed)` from core.
 
+## Structural edits
+
+A `stateArray` also reports its edits (`push`, `unshift`, `pop`, `shift`, `splice`, `remove`, `move`, `clear`), so `map` patches only the rows an edit touches instead of diffing the whole list. The cost of an edit follows its size, not the list's: pushing onto 10,000 rows adds one row. `move(from, to, count?)` moves a block of rows as one DOM move.
+
+`map` diffs the whole list (keeping each row by its object, so no DOM is lost) when:
+
+- the array was replaced with `set()` or `update()`;
+- the source reports nothing: a derived array (`filter`, `toSorted`, `map`) or `rows(computed)`;
+- the host template re-ran, which rebuilds every row;
+- `map` fell too far behind the array, such as after a long disconnect.
+
+The array logs edits only while a `map` follows it, and drops each edit once every `map` has applied it.
+
 ## Options
 
 | Option | Meaning |
@@ -76,9 +89,18 @@ There is no `key` and no `cache` option. Identity comes from the source, and key
 A collection plugs into `map` by implementing `RowSource`: a method under the `ROWS` symbol that returns the current rows. `stateArray` does.
 
 ```ts
-interface RowSource<R extends object> { [ROWS](): readonly R[] }
+interface RowSource<R extends object> {
+	[ROWS](): readonly R[];
+	[CHANGES]?(): RowChangeReader<R>; // optional: report edits instead of being diffed
+}
 ```
 
 - The call is a tracked read of the structure only (add, remove, reorder), never of a row's value.
 - Distinct objects, in order. The same object across calls is the same row.
 - It may return one array mutated in place, so `map` copies it.
+
+`[CHANGES]` is optional. It returns a reader, one per `map`:
+
+- `read()` is a tracked read of the structure. It returns the ops since the last call, in order, or `null` when they cannot be replayed (then `map` diffs the whole list). An op is `RowOpType.Insert` or `Remove` (`index`, `items`), `Move` (`from`, `to`, `count?`), or `Reset`. Every index is into the list as it is after the previous ops; a move's `to` is an index into the list without the moved rows.
+- `release()` ends the reader. `map` calls it when it disconnects or is disposed.
+- An op's `items` are the row objects, which are the keys.

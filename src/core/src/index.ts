@@ -44,8 +44,8 @@ export {
 	type CSSResultGroup,
 } from './element/template/index.js';
 export { raw } from './element/template/custom-attributes/property/index.js';
-export { bind, createBind, classMap, styleMap, cache, ifElse, switchCase, match, map, ROWS, rows, ref, createRef } from './element/template/directives/index.js';
-export type { MapOptions, MatchCase, RowSource, StructureOptions, SwitchCases, BindAccessor, BindOptions, BindPlugin, BindPluginContext, BindSource, Ref, RefCallback, RefOrCallback } from './element/template/directives/index.js';
+export { bind, createBind, classMap, styleMap, cache, ifElse, switchCase, match, map, CHANGES, ROWS, RowOpType, rows, ref, createRef } from './element/template/directives/index.js';
+export type { MapOptions, MatchCase, RowChangeReader, RowOp, RowSource, StructureOptions, SwitchCases, BindAccessor, BindOptions, BindPlugin, BindPluginContext, BindSource, Ref, RefCallback, RefOrCallback } from './element/template/directives/index.js';
 export {
 	computed,
 	effect,

@@ -132,6 +132,8 @@ reads nothing or reads inside `untrack`, and has one entry for a read. So call i
    style demo with run counters (list region only re-renders, a keyed reorder keeps input state).
 6. **Retire `mapByKey` (done):** removed with its tests, docs and demo. Its callers moved to `map` over a keyed `stateArray` (`store(list, { key })`). A derived (filtered or sorted) keyed list uses `stateArray.filter(pred)` / `toSorted(compare)`: derived arrays built on the shared read side in `store/array/main.ts`, `map(fn)` (one computed leaf per source node, no index), each a read-only `stateArray`-like array that chains and that `map()` renders keyed. Callbacks get plain values. Users never see a node list or `ROWS`. The core `rows(computed)` helper stays for other sources.
 
+7. **Structural edits (done):** the source may report what changed instead of being diffed, so an edit costs its own size, not the list's. Design, retention and the file layout: [`change-log-plan.md`](./change-log-plan.md). In short: optional `[CHANGES]` on `RowSource` returns a reader; `stateArray` keeps a lazy `ChangeLog` and gains `move`; `RefRowSet` (rows, state and order) applies ops through `KeyedRows.insert / remove / move` and falls back to its full `sync`. Tests: `map.test.ts` (a hand-made source) and `store/array/change-log.test.ts`. Demo: the structural edits block on `/structure`.
+
 ## Open
 
 - **Core size:** `KeyedRows` is about 90 lines. Core needs a row engine for index mode anyway, and a separate

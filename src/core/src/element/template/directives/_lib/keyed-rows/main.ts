@@ -13,6 +13,16 @@ function removeRow(row: KeyedRow): void {
 	row.start.remove();
 }
 
+function moveRange(row: KeyedRow, ref: Node): void {
+	const parent = ref.parentNode!;
+	const range: Node[] = [];
+	for (let n: Node | null = row.start; n; n = n.nextSibling) {
+		range.push(n);
+		if (n === row.part.endNode) break;
+	}
+	for (const n of range) parent.insertBefore(n, ref);
+}
+
 /**
  * Keyed DOM reconciliation shared by `map` and `virtualize`. Rows are inserted before
  * `anchor` (any node with a parent), each wrapped in a comment-delimited range with its own
@@ -61,21 +71,9 @@ export class KeyedRows {
 			let row = old.get(key);
 			let apply = true;
 			if (!row) {
-				const start = document.createComment('std-ui-part');
-				const end = document.createComment('std-ui-part');
-				ref.parentNode!.insertBefore(start, ref);
-				ref.parentNode!.insertBefore(end, ref);
-				row = { start, part: new ChildPart(end, this.host) };
+				row = this.#create(ref);
 			} else {
-				if (row.part.endNode.nextSibling !== ref) {
-					const parent = ref.parentNode!;
-					const range: Node[] = [];
-					for (let n: Node | null = row.start; n; n = n.nextSibling) {
-						range.push(n);
-						if (n === row.part.endNode) break;
-					}
-					for (const n of range) parent.insertBefore(n, ref);
-				}
+				if (row.part.endNode.nextSibling !== ref) moveRange(row, ref);
 				if (shouldUpdate && !shouldUpdate(key)) apply = false;
 			}
 			if (apply) row.part.update([value]);
@@ -83,6 +81,45 @@ export class KeyedRows {
 			ref = row.start;
 		}
 		this.#rows = next;
+	}
+
+	/** Inserts new rows, in order, before the row for `before` (`null`: at the end). `entries` keys must be new. */
+	insert(entries: KeyedEntries, before: unknown = null): void {
+		const ref = this.#startOf(before);
+		for (const { key, value } of entries) {
+			const row = this.#create(ref);
+			this.#rows.set(key, row);
+			row.part.update([value]);
+		}
+	}
+
+	/** Removes the row for `key`; a no-op if there is none. */
+	remove(key: unknown): void {
+		const row = this.#rows.get(key);
+		if (!row) return;
+		removeRow(row);
+		this.#rows.delete(key);
+	}
+
+	/** Moves the rows for `keys`, in that order, before the row for `before` (`null`: to the end). */
+	move(keys: readonly unknown[], before: unknown = null): void {
+		const ref = this.#startOf(before);
+		for (const key of keys) {
+			const row = this.#rows.get(key);
+			if (row) moveRange(row, ref);
+		}
+	}
+
+	#startOf(key: unknown): Node {
+		return key === null ? this.anchor : (this.#rows.get(key)?.start ?? this.anchor);
+	}
+
+	#create(ref: Node): KeyedRow {
+		const start = document.createComment('std-ui-part');
+		const end = document.createComment('std-ui-part');
+		ref.parentNode!.insertBefore(start, ref);
+		ref.parentNode!.insertBefore(end, ref);
+		return { start, part: new ChildPart(end, this.host) };
 	}
 
 	disconnect(): void {

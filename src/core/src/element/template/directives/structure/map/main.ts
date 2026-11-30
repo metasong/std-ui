@@ -6,7 +6,7 @@ import { DEV } from '../../../../../dev/flag.js';
 import { usageError } from '../../../../../util.js';
 import { IndexMapRenderer } from './index-renderer.js';
 import { RefMapRenderer } from './ref-renderer.js';
-import { ROWS, type RowSource } from './row-source.js';
+import { ROWS, type RowSource } from './ref-row-source.js';
 
 export interface MapOptions {
 	/** Rendered instead of the list while it is empty. */

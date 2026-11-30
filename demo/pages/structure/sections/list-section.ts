@@ -82,7 +82,43 @@ export class DemoStructureDerived extends UIElement {
 	}
 }
 
+// Edits of a long keyed array: `map` patches only the rows an edit touches, so the row function runs once per new row and
+// text typed in any other row stays. `set` replaces the list, so `map` diffs all of it (still keeping each row by key).
+@tag('demo-structure-edits')
+export class DemoStructureEdits extends UIElement {
+	#nextId = 1000;
+	readonly items = store<Todo[]>(
+		Array.from({ length: 1000 }, (_, id) => ({ id, text: `row ${id}` })),
+		{ key: (todo: Todo) => todo.id },
+	);
+	readonly rowRuns = state(0);
+
+	readonly #bump = (s: { update(fn: (v: number) => number): unknown }) => queueMicrotask(() => s.update((v) => v + 1));
+	readonly #add = () => ({ id: this.#nextId, text: `row ${this.#nextId++}` });
+
+	protected override template() {
+		return () => t`
+			<div>
+				<button type="button" @click=${() => this.items.push(this.#add())}>add last</button>
+				<button type="button" @click=${() => this.items.unshift(this.#add())}>add first</button>
+				<button type="button" @click=${() => this.items.remove(Math.floor(this.items.peek().length / 2))}>remove middle</button>
+				<button type="button" @click=${() => this.items.move(0, Math.max(this.items.peek().length - 100, 0), 100)}>move first 100 to end</button>
+				<button type="button" @click=${() => this.items.set(this.items.peek())}>set (full diff)</button>
+				<ul style="max-height: 160px; overflow: auto">
+					${map(this.items, (todo) => {
+						this.#bump(this.rowRuns);
+						return t`<li><input placeholder="type here" /> ${todo.text}</li>`;
+					})}
+				</ul>
+				<p><b>${this.items.length}</b> rows, row function ran <b>${this.rowRuns}</b></p>
+			</div>
+		`;
+	}
+}
+
 const BLOCK = 'border: 1px solid currentColor; border-radius: 8px; padding: 12px 16px; margin: 16px 0;';
+// Leaves room for the sticky nav when the "On this page" links scroll here.
+const ANCHOR = ' scroll-margin-top: 4rem;';
 
 @tag('demo-structure-list-section')
 export class DemoStructureListSection extends UIElement {
@@ -99,13 +135,22 @@ export class DemoStructureListSection extends UIElement {
 						</p>
 						<demo-structure-list></demo-structure-list>
 					</div>
-					<div style=${BLOCK}>
+					<div id="map-derived" style=${BLOCK + ANCHOR}>
 						<h3 style="margin-top: 0">derived arrays</h3>
 						<p class="desc">
 							<code>filter</code>, <code>toSorted</code> and <code>map</code> on the array give derived arrays. Tick a task: it
 							leaves the <code>only open</code> view and its label changes, with no template re-run. Each row keeps its DOM.
 						</p>
 						<demo-structure-derived></demo-structure-derived>
+					</div>
+					<div id="map-edits" style=${BLOCK + ANCHOR}>
+						<h3 style="margin-top: 0">structural edits</h3>
+						<p class="desc">
+							The array reports what each edit did, so <code>add</code>, <code>remove</code> and <code>move</code> touch only
+							those rows, even in a long list. Type in a row, then edit: the text stays, and the row function runs only
+							for new rows. <code>set</code> replaces the list, so <code>map</code> diffs all of it once.
+						</p>
+						<demo-structure-edits></demo-structure-edits>
 					</div>
 				</section>
 			`;

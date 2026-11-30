@@ -54,7 +54,7 @@ export const PAGES: readonly Page[] = [
 	{
 		path: '/structure', label: 'structure', element: 'demo-structure-page', load: () => import('../pages/structure/index.js'),
 		heading: 'structure', lead: 'Conditional and list rendering on a signal: ifElse, switchCase, match and map own one effect each, so the host template is not re-run.',
-		sections: [['if-else', 'ifElse'], ['switch-case', 'switchCase'], ['match', 'match'], ['map', 'map']],
+		sections: [['if-else', 'ifElse'], ['switch-case', 'switchCase'], ['match', 'match'], ['map', 'map'], ['map-derived', 'Derived arrays'], ['map-edits', 'Structural edits']],
 	},
 	{
 		path: '/router', label: 'router', element: 'demo-router-page', load: () => import('../pages/router/index.js'),
