@@ -52,6 +52,8 @@ export class CodePreview extends UIElement {
 		.keyword { color: #7a2fbf; }
 		.number { color: #b3261e; }
 		.decorator { color: #9c4a00; }
+		.tag { color: #1a5fb4; }
+		.attr { color: #9c4a00; }
 		::slotted(*) { display: block; }
 		.demo { padding: 1.25rem 1.5rem; border-top: 1px solid var(--std-sys-color-outline-variant, #cac4d0); min-width: 0; }
 		/* Wide enough: code on the left, the rendered demo on the right. */
