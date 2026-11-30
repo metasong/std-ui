@@ -111,6 +111,11 @@ export interface StoreOptions<T = unknown> extends SignalOptions<T> {
 	 * on a `'shallow'` tree `deep()` is `shallow()`, tracking structure and member replacement.
 	 */
 	depth?: StateDepth;
+	/**
+	 * Identity of an item when the value is an array: the root `stateArray` is built with it, so `set()` matches by key
+	 * and keeps nodes across a sort or refetch (see `stateArray`'s `key`). Nested arrays are not keyed.
+	 */
+	key?: (item: any) => unknown;
 }
 
 /** Members of a shallow container: one plain leaf per key. */
@@ -153,8 +158,8 @@ export function store<T, D extends StateDepth = 'deep'>(
 	value: T,
 	options?: StoreOptions & { depth?: D },
 ): StoreOf<T, D> {
-	const { depth = 'deep', ...leafOptions } = options ?? {};
-	return build<unknown>(value, leafOptions, depth, new Set()) as unknown as StoreOf<T, D>;
+	const { depth = 'deep', key, ...leafOptions } = options ?? {};
+	return build<unknown>(value, leafOptions, depth, new Set(), key) as unknown as StoreOf<T, D>;
 }
 
 /** `ancestors` holds the containers on the current construction path (not every visited one). */
@@ -163,6 +168,7 @@ function build<T>(
 	signalOptions: SignalOptions<unknown> | undefined,
 	depth: StateDepth,
 	ancestors: Set<object>,
+	rootKey?: (item: any) => unknown, // the root array only: members are built without it
 ): Store<T> {
 	// Composition: an existing tree node is adopted as-is, so the parent reads, validates and tracks it.
 	if (isTreeNode(value)) return value as Store<T>;
@@ -180,7 +186,7 @@ function build<T>(
 		const memberDepth: StateDepth = depth === 'shallow' ? 'value' : 'deep';
 		const child = (item: unknown) => build(item, signalOptions, memberDepth, ancestors) as unknown as ItemNode<unknown>;
 		if (Array.isArray(value) || isPlainObject(value)) {
-			const node = Array.isArray(value) ? stateArray(value, child) : stateObject(value as PlainObject, child);
+			const node = Array.isArray(value) ? stateArray(value, child, rootKey ? { key: rootKey } : undefined) : stateObject(value as PlainObject, child);
 			// Members built here are leaves, whose `deep()` is just their replacement, so `deep()` is
 			// structure + member replacement and equals `shallow()`. An adopted deep node is still
 			// tracked through its own `deep()` (this is the one place a shallow parent reaches inside).

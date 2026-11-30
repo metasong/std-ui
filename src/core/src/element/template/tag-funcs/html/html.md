@@ -327,18 +327,18 @@ Each branch returns a different `` t`...` `` (different call sites). The nested 
 swaps them by tearing down the old subtree and mounting the new one. The outer `<section>` wrapper
 is unchanged if `alert` / `alertFromIf` always uses the same parent literal.
 
-**Lists (plain array vs `mapByKey`):**
+**Lists (plain array vs keyed `map`):**
 
 ```ts
 const row = (label: string) => t`<li>${label}</li>`;
 
 t`<ul>${items.map(item => row(item.label))}</ul>`; // positional (by index)
 
-t`<ul>${mapByKey(items, (item) => item.id, (item) => row(item.label))}</ul>`; // keyed
+t`<ul>${map(list, (item) => row(item.label))}</ul>`; // keyed, `list = store(items, { key: (i) => i.id })`
 ```
 
-Plain arrays are diffed by index. Use `mapByKey` when order or stable row identity matters — see
-[`directives/map-by-key/README.md`](./directives/map-by-key/README.md).
+Plain arrays are diffed by index. Use `map` over a keyed `stateArray` when order or stable row identity matters — see
+[`directives/structure/map/README.md`](../../directives/structure/map/README.md).
 
 ## `render(result, container)`
 
@@ -421,8 +421,8 @@ and when the fast path is lost), see [`../../../../doc/saved-ui-rerendering.md`]
 
 ## Limitations
 
-- **Plain arrays are positional** (not keyed). For keyed lists use the built-in `mapByKey()` directive.
-- **Small built-in directive set** (`classMap`, `styleMap`, `mapByKey`, `html`, …) - no `ref`,
+- **Plain arrays are positional** (not keyed). For keyed lists use the built-in `map()` directive over a keyed `stateArray`.
+- **Small built-in directive set** (`classMap`, `styleMap`, `map`, `html`, …) - no `ref`,
   `guard`, `cache`, etc.,
   though the generic `AttributeDirective` protocol (see above) supports writing your own.
 - **MathML needs the `math` tag for namespace-less fragments**, exactly like `svg` below: a complete

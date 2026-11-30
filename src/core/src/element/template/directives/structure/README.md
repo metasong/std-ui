@@ -1,4 +1,4 @@
-# Structure directives: `ifElse`, `switchCase`, `match`
+# Structure directives: `ifElse`, `switchCase`, `match`, `map`
 
 Conditional rendering in a child position. Each takes a **signal**, and each branch is a callback, so only the
 selected one is built. For a static value use a plain expression (`? :`, `switch`); see
@@ -9,6 +9,7 @@ selected one is built. For a static value use a plain expression (`? :`, `switch
 | `ifElse(cond, then, otherwise?, options?)` | one condition, two branches | [`if-else/README.md`](./if-else/README.md) |
 | `switchCase(value, cases, options?)` | one value, discrete states; exhaustive over a union | [`switch-case/README.md`](./switch-case/README.md) |
 | `match(value, [[predicate, branch]], fallback?, options?)` | ranges, objects, several conditions | [`match/README.md`](./match/README.md) |
+| `map(source, row, options?)` | a list; keyed rows for a `stateArray` | [`map/README.md`](./map/README.md) |
 
 ```ts
 import { t, ifElse, switchCase, match } from '@std-ui/core';
@@ -24,7 +25,7 @@ t`${switchCase(this.phase, {
 t`${match(this.score, [[s => s >= 90, () => t`A`], [s => s >= 80, () => t`B`]], () => t`C`)}`;
 ```
 
-Why these exist, and why there is no `for`: [`why-structure-directives.md`](./why-structure-directives.md).
+Why these exist (`map` is the list one, with its own docs): [`why-structure-directives.md`](./why-structure-directives.md).
 
 ## Cache defaults
 

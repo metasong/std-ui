@@ -24,7 +24,7 @@ export const PAGES: readonly Page[] = [
 		sections: [
 			['counter', 'Signals'], ['attribute', 'Attributes'], ['context', 'Context'], ['query', 'Queries'],
 			['shadow', 'Shadow DOM'], ['css', 'CSS'], ['directives', 'Directives'], ['bindings', 'Bindings'], ['event-extensions', 'Event ext'], ['text-only', 'Text-only'],
-			['todo', 'Todo'], ['map-by-key', 'Keyed lists'], ['svg', 'SVG'], ['mathml', 'MathML'],
+			['todo', 'Todo'], ['keyed-lists', 'Keyed lists'], ['svg', 'SVG'], ['mathml', 'MathML'],
 		],
 	},
 	{
@@ -53,8 +53,8 @@ export const PAGES: readonly Page[] = [
 	},
 	{
 		path: '/structure', label: 'structure', element: 'demo-structure-page', load: () => import('../pages/structure/index.js'),
-		heading: 'structure', lead: 'Conditional rendering on a signal: ifElse, switchCase and match own one effect each and skip changes that keep the same branch.',
-		sections: [['if-else', 'ifElse'], ['switch-case', 'switchCase'], ['match', 'match']],
+		heading: 'structure', lead: 'Conditional and list rendering on a signal: ifElse, switchCase, match and map own one effect each, so the host template is not re-run.',
+		sections: [['if-else', 'ifElse'], ['switch-case', 'switchCase'], ['match', 'match'], ['map', 'map']],
 	},
 	{
 		path: '/router', label: 'router', element: 'demo-router-page', load: () => import('../pages/router/index.js'),

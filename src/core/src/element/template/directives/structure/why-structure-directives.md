@@ -14,7 +14,7 @@ std-ui ships three directives, and none for `for`:
 | `if` / `else` | [`ifElse`](./if-else/README.md) | takes a signal, patches only its slot, optional branch cache |
 | `switch` | [`switchCase`](./switch-case/README.md) | same, and exhaustive over a union type |
 | `else if` chain, ranges, predicates | [`match`](./match/README.md) | same, with predicates |
-| `for` / `repeat` | — | `Array#map` is enough; `mapByKey` for identity |
+| `for` / `repeat` | [`map`](./map/README.md) | a signal source; keyed rows for a `stateArray`, positional for a plain array signal |
 
 A directive earns its place only by following a **signal**: a ternary reads the signal inside `template()`, so every
 change re-runs the whole function and every `${...}` expression. For that reason a directive takes **only a signal**
@@ -22,9 +22,8 @@ change re-runs the whole function and every `${...}` expression. For that reason
 The overview, cache defaults and "which one" are in [`README.md`](./README.md).
 
 Everywhere else composition stays ordinary JavaScript inside `` t`...` ``, plus the small directive set (`classMap`,
-`styleMap`, `mapByKey`, `html`, `bind`, `virtualize`, …). Conditionals and iteration are already first-class in
-TypeScript, they stay readable in templates, and you avoid learning a parallel “template control flow” API. When you
-need keyed list reconciliation, use **`mapByKey`**; otherwise **`Array#map`** (or any iterable you build) is enough.
+`styleMap`, `html`, `bind`, `virtualize`, …). Conditionals and iteration are already first-class in
+TypeScript, they stay readable in templates, and you avoid learning a parallel “template control flow” API. A list that follows a signal is [`map`](./map/README.md); for a static one **`Array#map`** (or any iterable you build) is enough.
 
 For how child bindings treat `null` / `false` / `undefined`, nested `` t`...` ``, and list diffing, see
 [`../tag-funcs/html/html.md`](../../tag-funcs/html/html.md#logic-conditionals-and-lists).
@@ -110,33 +109,34 @@ class DemoRoleBanner extends UIElement {
 Prefer conditional *values* in the same outer `` t`...` `` when you care about in-place updates
 (e.g. `?hidden`); use nested templates in `${...}` when the markup shape per branch should change.
 
-## `for` (lists / repetition): not built in
+## `for` (lists / repetition) → `map`
 
-**Why not:** Lists are just child content: map an array to template results, or pass an array
-directly. A `for` directive would duplicate `Array#map` with worse ergonomics in TypeScript. The
-only list problem std-ui solves separately is **identity**: positional children vs keyed reconcile.
+A `for` keyword is not built in, but a list that follows a signal has the same reason to be a directive as a
+condition: `items.map(...)` inside `template()` re-runs the whole template whenever the list changes, and with
+positional children it also loses per-row state on a reorder. [`map`](./map/README.md) takes a signal source and keys
+rows by identity.
 
-**Use instead** — row markup stays inline in the main template; only `.map` / `mapByKey` callbacks
-wrap each row’s `` t`...` ``:
+A static list stays plain JavaScript. Row markup stays inline in the main template:
 
 ```ts
-import { tag, t, UIElement, store, mapByKey } from '@std-ui/core';
+import { tag, t, map, UIElement } from '@std-ui/core';
+import { store } from '@std-ui/ext';
 
 type Todo = { id: number; text: string; done: boolean };
 
 @tag('demo-todo-list')
 class DemoTodoList extends UIElement {
-  @store() todos: Todo[] = [
-    { id: 1, text: 'Learn std-ui', done: true },
-    { id: 2, text: 'Ship a feature', done: false },
-  ];
+  readonly todos = store<Todo[]>(
+    [{ id: 1, text: 'Alpha', done: false }, { id: 2, text: 'Beta', done: false }],
+    { key: (todo) => todo.id },
+  );
 
   protected override template() {
-    // Fixed order, append/remove at the end — positional list diff is enough
+    // Reorder, splice or refetch: rows are keyed by node, so controls stay on the right item
     return t`
-      <ul class="positional">
-        ${this.todos.deep().map((todo) => t`
-          <li>
+      <ul>
+        ${map(this.todos, (todo) => t`
+          <li data-id=${todo.id}>
             <input type="checkbox" .checked=${todo.done} />
             ${todo.text}
           </li>
@@ -145,37 +145,9 @@ class DemoTodoList extends UIElement {
     `;
   }
 }
-
-@tag('demo-sortable-todos')
-class DemoSortableTodos extends UIElement {
-  @store() todos: Todo[] = [
-    { id: 1, text: 'Alpha', done: false },
-    { id: 2, text: 'Beta', done: false },
-  ];
-
-  protected override template() {
-    // Reorder or splice — keyed rows keep controls on the right item
-    return t`
-      <ul class="keyed">
-        ${mapByKey(
-          this.todos.deep(),
-          (todo) => todo.id,
-          (todo) => t`
-            <li data-id=${todo.id}>
-              <input type="checkbox" .checked=${todo.done} />
-              ${todo.text}
-            </li>
-          `,
-        )}
-      </ul>
-    `;
-  }
-}
 ```
 
-See [`map-by-key/README.md`](../map-by-key/README.md) for when index-based lists mis-attach DOM/state
-after sort or splice.
-
+A filtered or sorted view is a derived list of the same nodes: build it with the array's `filter()` or `toSorted()`, see [`map/README.md`](./map/README.md).
 ## `switch` (multi-way choice) → `switchCase`, `match`
 
 **Built-in:** [`switchCase`](./switch-case/README.md) for discrete states (exhaustive over a union type) and
@@ -246,8 +218,7 @@ A lookup table (`Record<Tab, () => TemplateResult>`) works the same way: `${view
 | Concern | Built-in | Plain JS alternative |
 |---|---|---|
 | Conditional children | `ifElse`, `switchCase`, `match` | `? :`, `?hidden`, falsy child values |
-| List rendering | — (positional) | `items.map(() => t\`...\`)` |
-| Stable list rows | `mapByKey` | — |
+| List rendering | `map` | `items.map(() => t\`...\`)` (positional) |
 | Class / style objects | `classMap`, `styleMap` | manual strings (worse updates) |
 | Trusted HTML fragment | `html` | — |
 | Two-way form binding | `bind` | manual listeners + properties |

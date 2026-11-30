@@ -12,7 +12,7 @@ export {
 } from './main.js';
 export { type StateLeaf } from './leaf.js';
 export { toStore, type ToStore } from './to-store.js';
-export { stateArray, type StateArray } from './array/index.js';
+export { stateArray, type StateArray, type StateArrayOptions, type ReadonlyStateArray, type ReadNode } from './array/index.js';
 export { stateObject, type StateObject } from './object/index.js';
 export {
 	readValue,

@@ -79,6 +79,7 @@ directives/
     if-else/                          index.ts, main.ts, README.md, plan.md, if-else.test.ts
     switch-case/                      same, plus the exhaustiveness type test
     match/                            same
+    map/                              plan only so far: plan.md
   index.ts                            + export from ./structure/index.js
   cache/                              stays where it is
 src/core/src/index.ts                 + exports (`cache` was missing from the core index; added)

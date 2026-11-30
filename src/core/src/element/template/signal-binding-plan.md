@@ -196,7 +196,7 @@ Done: `SignalBinding`; child, attribute, `?attr` and `.prop` positions; `raw()` 
   - optional: `template()` reads a signal that a part could have owned.
 - [x] **Step 3 check:** list items and keyed rows (they call `part.update([value])` directly) release
   their parts' bindings on removal and teardown. Add a test with a signal inside a list item and a
-  `mapByKey` row.
+  `map` row.
 - [x] **Missing tests:**
   - a function in an attribute slot is never called by the part (event slots too);
   - dispose leaves no leaked effect (e.g. the effect count returns to zero after teardown);

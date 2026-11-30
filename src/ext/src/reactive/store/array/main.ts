@@ -6,8 +6,11 @@
 //   - `list.shallow()` also re-runs when items are added/removed/reordered;
 //   - `list.deep()` re-runs on structure OR any item's value change;
 //   - `list.at(i)?.get()` only re-runs when that element changes (or the element at `i` is replaced).
+//
+// `filter()`, `toSorted()` and `map()` return a read-only array of the same kind, derived from this one: it keeps the
+// source's nodes (a subset, reordered) or, for `map`, one computed leaf per source node, so row identity survives.
 
-import { computed, markSignal, state, type Computed, type State } from '@std-ui/core';
+import { computed, markSignal, ROWS, state, type Computed, type RowSource, type State } from '@std-ui/core';
 import {
 	addWith,
 	assertAcyclic,
@@ -17,8 +20,16 @@ import {
 	type Extendable,
 	type ItemNode,
 } from '../node.js';
+import { DEV } from '../../../dev/flag.js';
 
-export interface StateArray<T, N extends ItemNode<T> = ItemNode<T>> extends Extendable {
+/** What a read-only array needs from each node: a value to read. */
+export interface ReadNode<T> {
+	get(): T;
+	peek(): T;
+}
+
+/** The read side of a `StateArray`, which is also all a derived array (`filter`, `toSorted`, `map`) has. */
+export interface ReadonlyStateArray<T, N extends ReadNode<T> = ReadNode<T>> extends RowSource<N> {
 	/**
 	 * Reads the plain values, tracking only whole replacement via `set()` / `update()` (like a plain
 	 * `state(array)`). Use `shallow()` to also track push/pop/splice etc.
@@ -39,7 +50,6 @@ export interface StateArray<T, N extends ItemNode<T> = ItemNode<T>> extends Exte
 	 * index it currently resolves to (`-1` follows the last slot as the length changes).
 	*/
 	at(index: number): N | undefined;
-
 	/**
 	 * Untracked node at `index` (`array[1]`), read via `nodes.peek()`. Only non-negative integer
 	 * indices; use `at()` for tracked or negative-index access.
@@ -48,6 +58,26 @@ export interface StateArray<T, N extends ItemNode<T> = ItemNode<T>> extends Exte
 	/** Deep-untracked snapshot. */
 	peek(): T[];
 
+	/**
+	 * A derived array of the items whose plain value passes `pred`. Items keep their nodes, so `map()` keeps the rows'
+	 * DOM. `pred` runs inside a computed and reads each item's value, so a change to an item or to a signal `pred` reads
+	 * re-evaluates it. It never changes this array. Create it once, as a field.
+	 *
+	 *   readonly open = this.todos.filter(todo => !todo.done);
+	 */
+	filter(pred: (value: T, index: number) => boolean): ReadonlyStateArray<T, N>;
+	/** Like `filter`, for a sorted array. Does not reorder this one (like `Array#toSorted`). */
+	toSorted(compare: (a: T, b: T) => number): ReadonlyStateArray<T, N>;
+	/**
+	 * A derived array of `fn(value)` per item, with one computed leaf per source item: the leaf for an item is kept
+	 * across reorders and filters, and re-runs only when that item changes. There is no index, since a position moves.
+	 *
+	 *   readonly names = this.todos.map(todo => todo.text);   // ReadonlyStateArray<string>
+	 */
+	map<U>(fn: (value: T) => U): ReadonlyStateArray<U, Computed<U>>;
+}
+
+export interface StateArray<T, N extends ItemNode<T> = ItemNode<T>> extends Extendable, ReadonlyStateArray<T, N> {
 	/** Replaces the contents; existing nodes are reused by index, extras are created/dropped. */
 	set(values: T[]): void;
 	update(fn: (prev: T[]) => T[]): T[];
@@ -67,19 +97,28 @@ export interface StateArray<T, N extends ItemNode<T> = ItemNode<T>> extends Exte
 	clear(): void;
 }
 
-export function stateArray<T, N extends ItemNode<T> = ItemNode<T>>(
-	initial: readonly T[],
-	makeItem: (value: T) => N,
-): StateArray<T, N> {
-	const nodes: State<N[]> = state(initial.map(makeItem), { equals: () => false });
-	let proxy: StateArray<T, N>; // the node users hold; assigned at the end
-	/** Builds an item for a later insert (a node inside `value` is adopted), rejecting a cycle. */
-	const make = (value: T): N => {
-		const node = makeItem(value);
-		assertAcyclic(proxy, node);
-		inheritExtensions(proxy, node);
-		return node;
-	};
+export interface StateArrayOptions<T> {
+	/**
+	 * Identity of an item. With it, `set()` / `update()` match new values to existing nodes by key instead of by
+	 * position: a match keeps its node (and gets the new value), a new key makes a node, a missing key drops one, and
+	 * the nodes follow the new order. So a sorted or refetched array keeps each item's node, and `map()` keeps its DOM.
+	 * Keys must be unique; a duplicate throws. Without it, nodes are reused by index.
+	 */
+	key?: (value: T) => unknown;
+}
+
+/** The node list a read side follows: a `State` (edited in place) for a `stateArray`, a `Computed` for a derived one. */
+interface NodeList<N> {
+	get(): readonly N[];
+	peek(): readonly N[];
+}
+
+/**
+ * Builds the read side shared by a `stateArray` and every array derived from one: the reads, `length`, `at`, rows for
+ * `map()`, and `filter` / `toSorted` / `map`. `self` is the raw computed that carries the members; `wrap` makes the
+ * object users hold (it adds `array[i]`).
+ */
+function readSide<T, N extends ReadNode<T>>(nodes: NodeList<N>) {
 	const deep = computed(() => nodes.get().map(readValue));
 	// Mutators edit the node array in place and only `set()` swaps in a new one, so with `Object.is`
 	// cutoff `instance` notifies on replacement only, like a plain `state(array)`. `instance` is also the node
@@ -87,30 +126,11 @@ export function stateArray<T, N extends ItemNode<T> = ItemNode<T>>(
 	const instance = computed(() => nodes.get());
 	const instanceGet = instance.get; // the polyfill's own `get`, before the override below
 	// All three reads return the same plain values; they differ only in what they subscribe to.
-	const self = instance as unknown as StateArray<T, N>;
+	const self = instance as unknown as ReadonlyStateArray<T, N>;
 	self.get = () => (instanceGet.call(instance), deep.peek());
 	self.deep = () => deep.get();
-
-	const snapshot = (list: readonly N[]): T[] => list.map((n) => n.peek());
-	/** In-place structural edit; `peek` avoids tracking when mutators run inside effects. */
-	const mutate = <R>(fn: (list: N[]) => R): R => {
-		const list = nodes.peek();
-		const result = fn(list);
-		nodes.set(list);
-		return result;
-	};
-
-	self.peek = () => snapshot(nodes.peek());
-	self.set = (values) => {
-		const prev = nodes.peek();
-		// Validate first so a rejected value leaves earlier items unwritten.
-		values.forEach((v, i) => i < prev.length && assertNotNode(v));
-		nodes.set(values.map((v, i) => (i < prev.length ? (prev[i].set(v), prev[i]) : make(v))));
-	};
-	self.update = (fn) => {
-		self.set(fn(self.peek()));
-		return self.peek();
-	};
+	self.shallow = () => (nodes.get(), deep.peek());
+	self.peek = () => nodes.peek().map((n) => n.peek());
 
 	// Tracked length. Use a computed rather than reading `nodes()` directly: `nodes` is created with
 	// `equals: () => false` (notifies on every mutation, even same-size ones like `set()` or in-place
@@ -136,17 +156,133 @@ export function stateArray<T, N extends ItemNode<T> = ItemNode<T>>(
 		}
 		return c.get();
 	};
-	self.shallow = () => (nodes.get(), deep.peek());
+	// The live array: `map()` copies it. Tracked on structure only, since each item's value lives in its own node.
+	(self as { [ROWS]: () => readonly N[] })[ROWS] = () => nodes.get();
 
-	self.push = (...values) => mutate((l) => l.push(...values.map(make)));
-	self.unshift = (...values) => mutate((l) => l.unshift(...values.map(make)));
+	// Each derived array computes a fresh node array, so its dependents are notified on every recompute. A derived one
+	// reads items through `readValue`, so it re-runs on a change to an item it filters or sorts by.
+	self.filter = (pred) => derive<T, N>(() => nodes.get().filter((n, i) => pred(readValue(n), i)));
+	self.toSorted = (compare) => derive<T, N>(() => [...nodes.get()].sort((a, b) => compare(readValue(a), readValue(b))));
+	self.map = <U>(fn: (value: T) => U) => {
+		// A leaf per source node, kept for as long as the node is, so a mapped row keeps its identity.
+		const leaves = new WeakMap<N, Computed<U>>();
+		return derive<U, Computed<U>>(() =>
+			nodes.get().map((n) => {
+				let leaf = leaves.get(n);
+				if (!leaf) leaves.set(n, (leaf = computed(() => fn(readValue(n)))));
+				return leaf;
+			}),
+		);
+	};
+
+	const isIndex = (key: string | symbol): key is string =>
+		typeof key === 'string' && /^(0|[1-9]\d*)$/.test(key);
+	const wrap = (): ReadonlyStateArray<T, N> =>
+		new Proxy(self, {
+			get: (target, key, receiver) => // key can be number or any string or symbol
+				isIndex(key) ? nodes.peek()[Number(key)] : Reflect.get(target, key, receiver),
+			has: (target, key) => // `1 in array` is true when that index exists
+				isIndex(key) ? Number(key) < nodes.peek().length : Reflect.has(target, key),
+			// Not a `Computed` to `instanceof`: the proxy fails the polyfill's brand check, so it must not look like one.
+			getPrototypeOf: () => Object.prototype,
+		});
+	return { self, instance, wrap };
+}
+
+/** A read-only array whose nodes come from `pick`, a computed over its source's nodes. */
+function derive<T, N extends ReadNode<T>>(pick: () => readonly N[]): ReadonlyStateArray<T, N> {
+	const list = computed(pick);
+	const { self, instance, wrap } = readSide<T, N>(list);
+	markSignal(self, instance); // the proxy reads this brand through to `self`; the raw computed is what a Watcher takes
+	return wrap();
+}
+
+export function stateArray<T, N extends ItemNode<T> = ItemNode<T>>(
+	initial: readonly T[],
+	makeItem: (value: T) => N,
+	options: StateArrayOptions<T> = {},
+): StateArray<T, N> {
+	const keyOf = options.key;
+	const duplicate = (k: unknown): never => {
+		throw new TypeError(DEV ? `stateArray: duplicate key ${String(k)}; keys must be unique` : 'stateArray: duplicate key');
+	};
+	/** Throws if a key of `values` repeats, or is already in `taken`. */
+	const assertUnique = (values: readonly T[], taken: Set<unknown> = new Set()): void => {
+		if (!keyOf) return;
+		for (const v of values) {
+			const k = keyOf(v);
+			if (taken.has(k)) duplicate(k);
+			taken.add(k);
+		}
+	};
+	const nodes: State<N[]> = state(initial.map(makeItem), { equals: () => false });
+	let proxy: StateArray<T, N>; // the node users hold; assigned at the end
+	/** Builds an item for a later insert (a node inside `value` is adopted), rejecting a cycle. */
+	const make = (value: T): N => {
+		const node = makeItem(value);
+		assertAcyclic(proxy, node);
+		inheritExtensions(proxy, node);
+		return node;
+	};
+	const read = readSide<T, N>(nodes);
+	const self = read.self as unknown as StateArray<T, N>;
+
+	/** In-place structural edit; `peek` avoids tracking when mutators run inside effects. */
+	const mutate = <R>(fn: (list: N[]) => R): R => {
+		const list = nodes.peek();
+		const result = fn(list);
+		nodes.set(list);
+		return result;
+	};
+
+	self.set = (values) => {
+		const prev = nodes.peek();
+		if (keyOf) {
+			assertUnique(values);
+			const byKey = new Map<unknown, N>();
+			for (const n of prev) byKey.set(keyOf(n.peek()), n);
+			// Validate first so a rejected value leaves earlier items unwritten.
+			values.forEach((v) => byKey.has(keyOf(v)) && assertNotNode(v));
+			nodes.set(values.map((v) => {
+				const node = byKey.get(keyOf(v));
+				if (!node) return make(v);
+				node.set(v);
+				return node;
+			}));
+			return;
+		}
+		// Validate first so a rejected value leaves earlier items unwritten.
+		values.forEach((v, i) => i < prev.length && assertNotNode(v));
+		nodes.set(values.map((v, i) => (i < prev.length ? (prev[i].set(v), prev[i]) : make(v))));
+	};
+	self.update = (fn) => {
+		self.set(fn(self.peek()));
+		return self.peek();
+	};
+
+	/** Keys of the current items, except those in `[from, from + count)`, which are about to be removed. */
+	const keysKept = (list: readonly N[], from = 0, count = 0): Set<unknown> =>
+		new Set(list.filter((_, i) => i < from || i >= from + count).map((n) => keyOf!(n.peek())));
+
+	self.push = (...values) => mutate((l) => {
+		if (keyOf) assertUnique(values, keysKept(l));
+		return l.push(...values.map(make));
+	});
+	self.unshift = (...values) => mutate((l) => {
+		if (keyOf) assertUnique(values, keysKept(l));
+		return l.unshift(...values.map(make));
+	});
 	self.pop = () => mutate((l) => l.pop()?.peek());
 	self.shift = () => mutate((l) => l.shift()?.peek());
 	self.splice = (start, deleteCount, ...values) =>
-		mutate((l) =>
-			l.splice(start, deleteCount ?? l.length, ...values.map(make))
-			 .map((n) => n.peek()),
-		);
+		mutate((l) => {
+			if (keyOf) {
+				const from = start < 0 ? Math.max(l.length + start, 0) : Math.min(start, l.length);
+				const count = Math.min(Math.max(deleteCount ?? l.length, 0), l.length - from);
+				assertUnique(values, keysKept(l, from, count));
+			}
+			return l.splice(start, deleteCount ?? l.length, ...values.map(make)).map((n) => n.peek());
+		});
 	self.remove = (index) => {
 		if (index < 0 || index >= nodes.peek().length) return false;
 		mutate((l) => l.splice(index, 1));
@@ -157,22 +293,8 @@ export function stateArray<T, N extends ItemNode<T> = ItemNode<T>>(
 	};
 
 	addWith(self);
-	markSignal(self, instance); // the proxy reads this brand through to `self`; the raw computed is what a Watcher takes
+	markSignal(self, read.instance); // the proxy reads this brand through to `self`; the raw computed is what a Watcher takes
 
-	const isIndex = (key: string | symbol): key is string =>
-		typeof key === 'string' && /^(0|[1-9]\d*)$/.test(key);
-
-	proxy = new Proxy(self, {
-		get: (target, key, receiver) => // key can be number or any string or symbol
-			isIndex(key) ? nodes.peek()[Number(key)] : Reflect.get(target, key, receiver),
-		has: (target, key) => // `1 in array` is true when that index exists
-			isIndex(key) ? Number(key) < nodes.peek().length : Reflect.has(target, key),
-		// Not a `Computed` to `instanceof`: the proxy fails the polyfill's brand check, so it must not look like one.
-		getPrototypeOf: () => Object.prototype,
-	});
+	proxy = read.wrap() as StateArray<T, N>;
 	return proxy;
 }
-
-
-
-

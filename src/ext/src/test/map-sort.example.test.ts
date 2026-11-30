@@ -1,24 +1,27 @@
 /**
- * Executable demo for keyed list sorting — see map-by-key/README.md § Example and demo/README.md.
- * Run: npm test -- map-by-key-sort.example  (from src/std-ui)
+ * Executable demo for sorting a keyed list with `map()`: see the tour page's keyed-lists section.
+ * Run: npm test -- map-sort.example
  */
 import { describe, expect, it } from 'vitest';
-import { t, tag, UIElement } from '@std-ui/core';
-import { mapByKey } from '../element/template/directives/map-by-key/index.js';
+import { map, t, tag, UIElement } from '@std-ui/core';
 import { store } from '../reactive/store/index.js';
 
 type Chore = { id: string; label: string };
 
-describe('doc: mapByKey keeps row DOM when a state list is reordered', () => {
+describe('doc: map keeps row DOM when a keyed state list is reordered', () => {
 	it('checkbox and <li> stay tied to chore id after sort', async () => {
 		@tag('sortable-chores')
 		class SortableChores extends UIElement {
-			readonly chores = store<Chore[]>([
-				{ id: 'wash', label: 'Wash dishes' },
-				{ id: 'mail', label: 'Check mail' },
-				{ id: 'walk', label: 'Walk the dog' },
-				{ id: 'read', label: 'Read a chapter' },
-			]);
+			// `key` makes `set()` match chores by id, so a sort keeps each chore's node, and `map()` its DOM.
+			readonly chores = store<Chore[]>(
+				[
+					{ id: 'wash', label: 'Wash dishes' },
+					{ id: 'mail', label: 'Check mail' },
+					{ id: 'walk', label: 'Walk the dog' },
+					{ id: 'read', label: 'Read a chapter' },
+				],
+				{ key: (c: Chore) => c.id },
+			);
 
 			protected override template() {
 				return t`
@@ -26,9 +29,8 @@ describe('doc: mapByKey keeps row DOM when a state list is reordered', () => {
 					<button type="button" data-action="az" @click=${() => this.sortByLabel(1)}>A → Z</button>
 					<button type="button" data-action="za" @click=${() => this.sortByLabel(-1)}>Z → A</button>
 					<ul>
-						${mapByKey(
-							this.chores.deep(),
-							(c) => c.id,
+						${map(
+							this.chores,
 							(c) => t`
 								<li data-id=${c.id}>
 									<label><input type="checkbox" /> ${c.id}) ${c.label}</label>
@@ -40,8 +42,7 @@ describe('doc: mapByKey keeps row DOM when a state list is reordered', () => {
 			}
 
 			private sortByLabel(dir: 1 | -1) {
-				// New array reference so the store notifies; in-place .sort() would not.
-				this.chores.set([...this.chores.deep()].sort((a, b) => a.label.localeCompare(b.label) * dir));
+				this.chores.set([...this.chores.peek()].sort((a, b) => a.label.localeCompare(b.label) * dir));
 			}
 		}
 
@@ -55,6 +56,7 @@ describe('doc: mapByKey keeps row DOM when a state list is reordered', () => {
 
 		el.querySelector<HTMLButtonElement>('[data-action="az"]')!.click();
 		await el.updateComplete;
+		await new Promise((resolve) => setTimeout(resolve)); // let the microtask-batched list effect run
 
 		expect(Array.from(el.querySelectorAll('li')).map((li) => li.getAttribute('data-id'))).toEqual([
 			'mail',

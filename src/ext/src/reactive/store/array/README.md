@@ -101,7 +101,7 @@ On a plain-object `@store()` field, each array property is still a `StateArray`:
 `this.model.todos.set([...])`.
 
 For lists that reorder or splice in the middle, pair `@store()` with keyed rendering — see
-[`mapByKey`](../../../element/template/directives/map-by-key/README.md).
+[`map`](../../../../../core/src/element/template/directives/structure/map/README.md).
 
 ## API
 
@@ -112,13 +112,20 @@ For lists that reorder or splice in the middle, pair `@store()` with keyed rende
 | `list.deep()` | Tracked plain values (structure + every item, recursively). |
 | `list[i]` | Untracked node at non-negative integer `i`. |
 | `list.peek()` | Untracked snapshot of values. |
-| `list.set(values)` | Replace contents; **reuses** existing item nodes by index, creates/drops at the end. |
+| `list.set(values)` | Replace contents; **reuses** existing item nodes by index, creates/drops at the end. With a `key` option it matches by key instead, see below. |
 | `list.update(fn)` | `set(fn(peek()))`, returns new snapshot. |
+| `list.filter(pred)` / `list.toSorted(compare)` / `list.map(fn)` | A derived, read-only array with the read API (`get` / `shallow` / `deep` / `peek` / `length` / `at` / `[i]`) that chains. `filter` and `toSorted` keep the source's nodes; `map` has one computed leaf per source item (no index, since positions move). Callbacks get plain values and run in a computed, so item and signal changes re-evaluate it. `map()` renders any of them keyed. Does not change the array. Create it once, as a field. |
 | `list.length` | `Computed` of current length (tracks structural changes only). |
 | `list.at(i)` | Item node at `i`; `undefined` if out of range. Only notifies when the node at `i` changes. Negative `i` counts from the end and is tracked separately from the positive index it currently resolves to (`-1` follows the last slot as length changes). |
 | `list.check.validators` / `errors.get()` / `errors.all.get()` / `valid.get()` | Validation, see [`../README.md`](../README.md#validation). Validators receive the raw values array; `errors.all.get()` paths use item indices. |
 | `list.changes.dirty.get()` / `reset(next?)` | Change tracking against the initial values, see [`../README.md`](../README.md#change-tracking-dirty-and-reset). |
 | `push` / `pop` / `shift` / `unshift` / `splice` / `remove` / `clear` | Array-like mutations, in place on the node array; notify `shallow()` / `deep()` / `length` / `at`, not `list.get()`. |
+
+## Keyed items (`key`)
+
+`stateArray(list, makeItem, { key: item => item.id })` makes `set()` / `update()` match new values to existing nodes by key. A match keeps its node and takes the new value; a new key makes a node; a missing key drops one; the nodes follow the new order. A sort or a refetch therefore keeps each item's node, and [`map()`](../../../../../core/src/element/template/directives/structure/map/README.md) keeps its DOM. Keys must be unique: a duplicate in `set`, `push`, `unshift` or `splice` throws. A key that `splice` removes can be reused in the same call.
+
+The list is also a `RowSource` (member `[ROWS]`), which is how `map()` follows its nodes.
 
 ## `set()` vs wholesale leaf replace
 

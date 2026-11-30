@@ -41,7 +41,7 @@
 		</section>
 
 		<section class="card">
-			<h2>Todo list — <code>bind</code>, <code>mapByKey</code>, <code>classMap</code>, <code>styleMap</code>, <code>ref</code>, <code>@query</code>, events</h2>
+			<h2>Todo list — <code>bind</code>, <code>map</code> (keyed), <code>classMap</code>, <code>styleMap</code>, <code>ref</code>, <code>@query</code>, events</h2>
 			<todo-list></todo-list>
 		</section>
 
@@ -80,9 +80,9 @@
 			UIElement, UIFeat, tag, attribute, query, queryAll,
 			state, computed, effect,
 			t, css, render, unsafeHtml,
-			bind, classMap, styleMap, ref, createRef, withEventOptions,
+			bind, classMap, styleMap, ref, createRef, withEventOptions, map,
 		} = StdUI;
-		const { mapByKey } = StdUIExt;
+		const { store } = StdUIExt;
 
 		// ---------------------------------------------------------------------------------------
 		// Check harness: every assertion lands in `results`, rendered by <check-report>.
@@ -147,25 +147,25 @@
 		}
 
 		// ---------------------------------------------------------------------------------------
-		// 2. Todo list: bind, mapByKey, classMap, styleMap, ref, @query/@queryAll, ?/./@ bindings,
+		// 2. Todo list: bind, map over a keyed store, classMap, styleMap, ref, @query/@queryAll, ?/./@ bindings,
 		//    event modifiers, computed, nested templates, conditional / array children.
 		// ---------------------------------------------------------------------------------------
 		@tag('todo-list')
 		class TodoList extends UIElement {
 			draft = state('');
 			filter = state('all');
-			items = state([]);
+			items = store([], { key: (i) => i.id });
 			inputRef = createRef();
 			submits = 0;
 			outerClicks = 0;
 			onceClicks = 0;
 			nextId = 1;
 
-			visible = computed(() => {
+			visible = this.items.filter((i) => {
 				const f = this.filter.get();
-				return this.items.get().filter((i) => f === 'all' || (f === 'done') === i.done.get());
+				return f === 'all' || (f === 'done') === i.done;
 			});
-			remaining = computed(() => this.items.get().filter((i) => !i.done.get()).length);
+			remaining = this.items.filter((i) => !i.done);
 
 			@query('.count') countEl;
 			@queryAll('ul.todos li') rows;
@@ -173,10 +173,10 @@
 			add = () => {
 				const text = this.draft.get().trim();
 				if (!text) return;
-				this.items.update((l) => [...l, { id: this.nextId++, text, done: state(false) }]);
+				this.items.push({ id: this.nextId++, text, done: false });
 				this.draft.set('');
 			};
-			remove = (id) => this.items.update((l) => l.filter((i) => i.id !== id));
+			remove = (id) => this.items.remove(this.items.peek().findIndex((i) => i.id === id));
 
 			template() {
 				return t`
@@ -196,18 +196,18 @@
 						</div>
 
 						<ul class="todos">
-							${mapByKey(this.visible.get(), (i) => i.id, (i) => t`
+							${map(this.visible, (i) => t`
 								<li data-id=${i.id}
 									class=${classMap({ done: i.done.get() })}
 									style=${styleMap({ opacity: i.done.get() ? '0.5' : null, color: i.done.get() ? 'gray' : null })}>
 									<label><input type="checkbox" .checked=${bind(i.done)} /> ${i.text}</label>
-									<button type="button" data-act="remove" @click=${() => this.remove(i.id)}>✕</button>
+									<button type="button" data-act="remove" @click=${() => this.remove(i.id.get())}>✕</button>
 								</li>
 							`)}
 						</ul>
 
-						<p class="hint" ?hidden=${this.items.get().length > 0}>Nothing yet — add one above.</p>
-						${this.items.get().length ? t`<p class="count">${this.remaining.get()} left</p>` : null}
+						<p class="hint" ?hidden=${this.items.length.get() > 0}>Nothing yet — add one above.</p>
+						${this.items.length.get() ? t`<p class="count">${this.remaining.length.get()} left</p>` : null}
 						${false}${undefined}
 					</div>
 				`;
@@ -363,7 +363,7 @@
 				eq(todo.rows.length, 3, 'rows');
 				return eq(todo.countEl.textContent.trim(), '3 left', 'count text');
 			});
-			await check('mapByKey: reorder keeps DOM nodes (identity by key)', async () => {
+			await check('map: reorder keeps DOM nodes (identity by key)', async () => {
 				const [a, , c] = todo.rows;
 				todo.items.update((l) => [...l].reverse()); await flush(todo);
 				const rows = [...todo.rows];

@@ -12,7 +12,7 @@ import bindings from './sections/bindings-section.ts?raw';
 import eventExtensions from './sections/event-extensions-section.ts?raw';
 import textOnly from './sections/text-only-section.ts?raw';
 import todo from './sections/todo-section.ts?raw';
-import mapByKey from './sections/map-by-key-section.ts?raw';
+import keyedLists from './sections/keyed-lists-section.ts?raw';
 import svgSection from './sections/svg-section.ts?raw';
 import mathmlSection from './sections/mathml-section.ts?raw';
 
@@ -55,8 +55,8 @@ export class DemoFeaturePage extends UIElement {
 			<code-preview id="todo" .files=${files('todo-section.ts', todo)}>
 				<demo-todo-section></demo-todo-section>
 			</code-preview>
-			<code-preview id="map-by-key" .files=${files('map-by-key-section.ts', mapByKey)}>
-				<demo-map-by-key-section></demo-map-by-key-section>
+			<code-preview id="keyed-lists" .files=${files('keyed-lists-section.ts', keyedLists)}>
+				<demo-keyed-lists-section></demo-keyed-lists-section>
 			</code-preview>
 			<code-preview id="svg" .files=${files('svg-section.ts', svgSection)}>
 				<demo-svg-section></demo-svg-section>

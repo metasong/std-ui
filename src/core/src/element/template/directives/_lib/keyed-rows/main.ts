@@ -1,4 +1,4 @@
-import { ChildPart } from '@std-ui/core';
+import { ChildPart } from '../../../parts/child-part.js';
 
 export type KeyedEntries = ReadonlyArray<{ readonly key: unknown; readonly value: unknown }>;
 
@@ -14,7 +14,7 @@ function removeRow(row: KeyedRow): void {
 }
 
 /**
- * Keyed DOM reconciliation shared by `mapByKey` and `virtualize`. Rows are inserted before
+ * Keyed DOM reconciliation shared by `map` and `virtualize`. Rows are inserted before
  * `anchor` (any node with a parent), each wrapped in a comment-delimited range with its own
  * `ChildPart`.
  */
@@ -24,6 +24,11 @@ export class KeyedRows {
 
 	has(key: unknown): boolean {
 		return this.#rows.has(key);
+	}
+
+	/** Re-renders the row for `key` in place; a no-op if there is none. For a row that updates itself between `update()` calls. */
+	set(key: unknown, value: unknown): void {
+		this.#rows.get(key)?.part.update([value]);
 	}
 
 	/** Elements rendered for `key` (between its delimiter comments), in document order. */

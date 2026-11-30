@@ -97,7 +97,7 @@ While a new fetch is pending, the **last** successful value is kept (see [`../..
 
 - **Loading UI** — branch on `initialValue` / `null` / a dedicated `@store()` flag you set in an `effect`.
 - **Derived display** — `computed(() => format(this.items.deep()))` instead of awaiting inside the literal.
-- **Lists from async** — resolve in `toSignal`, then `this.rows.get().map((row) => t\`...\`)` or `mapByKey` (same as sync data).
+- **Lists from async** — resolve in `toSignal`, then `this.rows.get().map((row) => t\`...\`)` or `map` over a keyed `stateArray` (same as sync data).
 - **Errors** — wrap reads that may throw in a small `computed` that returns a result type, or handle failure upstream and store an error signal yourself; do not expect a built-in “async pipe with error slot”.
 
 Calling `toSignal` / `toSignalFrom` inside `template()`, `computed()`, or `effect()` **throws** (`assertNotInReactiveContext`) so subscriptions are not recreated on every reactive pass.

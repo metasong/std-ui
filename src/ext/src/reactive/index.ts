@@ -1,5 +1,5 @@
 // Reactive building blocks: the store() tree, the features that extend it (and any plain signal)
-// - check, changes, ormUi - and 	oSignal. ./store also re-exports the features, so the
+// - check, changes, formUi - and toSignal. ./store also re-exports the features, so the
 // @std-ui/ext/store subpath keeps working.
 export * from './features/check/index.js';
 export * from './features/changes/index.js';

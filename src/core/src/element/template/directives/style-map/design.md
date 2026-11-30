@@ -46,5 +46,5 @@ on elements that support inline `style`).
 - [`README.md`](./README.md) — public API.
 - [`../class-map/`](../class-map/) — `classMap` (same protocol, `classList`).
 - [`../directive.ts`](../directive.ts) — `Directive`, `PartType`, `noChange`, `staticText`.
-- [`../map-by-key/design.md`](../map-by-key/design.md) — child directive using `renderWith()`.
+- [`../structure/map/plan.md`](../structure/map/plan.md) — child directive using `renderWith()`.
 - [`../unsafe-html/`](../unsafe-html/) — `unsafeHtml()` child directive.

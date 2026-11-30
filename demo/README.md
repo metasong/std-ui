@@ -80,15 +80,15 @@ API notes: [`../ext/src/element/template/directives/virtualize/README.md`](../ex
 | `demo-directives-section` | [`pages/tour/sections/directives-section.ts`](./pages/tour/sections/directives-section.ts) | `classMap`, `styleMap`, `html` |
 | `demo-bindings-section` | [`pages/tour/sections/bindings-section.ts`](./pages/tour/sections/bindings-section.ts) | Event modifiers (`.once`/`.prevent`/`.stop`/`.self`), `class.name`, `style.prop` |
 | `demo-todo-section` | [`pages/tour/sections/todo-section.ts`](./pages/tour/sections/todo-section.ts) | Composition; positional list via `.map()` |
-| `demo-map-by-key-section` | [`pages/tour/sections/map-by-key-section.ts`](./pages/tour/sections/map-by-key-section.ts) | Keyed lists via `mapByKey` (sort + checkboxes) |
+| `demo-keyed-lists-section` | [`pages/tour/sections/keyed-lists-section.ts`](./pages/tour/sections/keyed-lists-section.ts) | Keyed lists via `map` over a keyed store (sort + checkboxes) |
 
-## `mapByKey` — sortable chore list
+## `map` over a keyed store — sortable chore list
 
 The **Keyed lists** section is the browser counterpart to the Lit-style `repeat()` tutorial: sort
 with **A → Z** / **Z → A**, tick a checkbox on one row, then sort again. The box should stay on the
-same chore because `mapByKey` reconciles by `id`. Compare with **todo list** above, which uses
+same chore because the store is keyed by `id` (`store(list, { key })`) and `map` keys each row by its node. Compare with **todo list** above, which uses
 `this.todos.get().map(...)` and is fine for append/remove but would mis-attach control state if you reordered.
 
-- Live UI: run the demo and scroll to **Keyed lists (`mapByKey`)**.
-- Automated check: from `src/std-ui`, `npm test -- map-by-key-sort.example` (see [`../core/src/doc/map-by-key-sort.example.test.ts`](../core/src/doc/map-by-key-sort.example.test.ts)).
-- API notes: [`../core/src/element/template/directives/map-by-key/README.md`](../core/src/element/template/directives/map-by-key/README.md).
+- Live UI: run the demo and scroll to **Keyed lists (`map`)**. The **structure** page also has a list section with run counters.
+- Automated check: from `src/std-ui`, `npm test -- map-sort.example` (see [`../src/ext/src/test/map-sort.example.test.ts`](../src/ext/src/test/map-sort.example.test.ts)).
+- API notes: [`../src/core/src/element/template/directives/structure/map/README.md`](../src/core/src/element/template/directives/structure/map/README.md).

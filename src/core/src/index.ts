@@ -44,8 +44,8 @@ export {
 	type CSSResultGroup,
 } from './element/template/index.js';
 export { raw } from './element/template/custom-attributes/property/index.js';
-export { bind, createBind, classMap, styleMap, cache, ifElse, switchCase, match, ref, createRef } from './element/template/directives/index.js';
-export type { MatchCase, StructureOptions, SwitchCases, BindAccessor, BindOptions, BindPlugin, BindPluginContext, BindSource, Ref, RefCallback, RefOrCallback } from './element/template/directives/index.js';
+export { bind, createBind, classMap, styleMap, cache, ifElse, switchCase, match, map, ROWS, rows, ref, createRef } from './element/template/directives/index.js';
+export type { MapOptions, MatchCase, RowSource, StructureOptions, SwitchCases, BindAccessor, BindOptions, BindPlugin, BindPluginContext, BindSource, Ref, RefCallback, RefOrCallback } from './element/template/directives/index.js';
 export {
 	computed,
 	effect,
@@ -68,3 +68,5 @@ export { AttributePart, ChildPart, EventPart, EVENT_OPTIONS, withEventOptions } 
 export { DEV } from './dev/flag.js';
 export { once } from './dev/once.js';
 export { assertChildPart } from './element/template/directives/assert-child-part.js';
+/** @internal Keyed row reconciler: used by ext's `virtualize` and by `map`. */
+export { KeyedRows, type KeyedEntries } from './element/template/directives/_lib/keyed-rows/index.js';

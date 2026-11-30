@@ -1,7 +1,7 @@
 # `virtualize` — internal design
 
 Windowed rendering for large lists/grids as a `renderWith()` child directive, like
-[`mapByKey`](../map-by-key/design.md). Usage: [`README.md`](./README.md).
+[`map`](../../../../../../core/src/element/template/directives/structure/map/plan.md). Usage: [`README.md`](./README.md).
 
 ## Module split
 
@@ -18,7 +18,7 @@ virtualize/
     spacers.ts                the two hidden stand-in elements
     measure.ts                DOM -> RowModel: row sizes, pinned size, list top, auto estimate
     sticky-headers.ts         header index cache, active header, pinned row
-../_lib/keyed-rows/       KeyedRows: keyed range reconciliation, shared with mapByKey
+@std-ui/core KeyedRows    keyed range reconciliation, in core (directives/_lib/keyed-rows/), shared with `map`
 ```
 
 Dependencies flow one way: `virtualize-renderer` uses the others; `measure`, `sticky-headers`,

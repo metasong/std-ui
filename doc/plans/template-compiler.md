@@ -159,7 +159,7 @@ dependency for tests and uses `parse5` internally.
 - Generate inline code for plain attribute, property, boolean and event bindings, with per-slot
   previous-value checks, skipping the `Part` classes for built-in kinds.
 - Keep generic `Part`s and directives as the fallback: registered `CustomAttribute` sigils, `ref`, `bind`,
-  `mapByKey`, `virtualize`. The public `Directive` interface does not change.
+  `map`, `virtualize`. The public `Directive` interface does not change.
 - Keep the `render()` lifecycle: `unmount`, `disconnectRendered`, `dispose`. A compiled instance exposes
   the same part-like lifecycle.
 
@@ -245,7 +245,7 @@ What the compiler does not solve:
   runtime). `connect`, `@query` and other decorators assume a browser.
 - **Styles.** `adoptedStyleSheets` does not exist on the server. Output would need `<style>` inside the
   declarative shadow root, or inlined light-DOM CSS. Phase 2b's build-time CSS text helps.
-- **Hydration of parts.** `bind`, `virtualize`, `mapByKey` and others would each need an "adopt existing
+- **Hydration of parts.** `bind`, `virtualize`, `map` and others would each need an "adopt existing
   DOM" path, and signal state would need serializing.
 
 Constraints to keep SSR possible:
