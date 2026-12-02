@@ -190,3 +190,36 @@ effect and the row observer; call it when the source outlives the element.
 
 Right-to-left horizontal lists, smooth `scrollTo`, masonry (independent lane sizes), scroll anchoring for edits above the
 viewport in a signal-of-array source or with more than one lane, pinned headers with more than one lane.
+
+## Comparison with other libraries
+
+Checked against each library's own docs on 2026-12-02; they change, so re-check before relying on a row.
+
+| | std-ui | TanStack Virtual | react-window 2 | react-virtuoso | Angular CDK | `@lit-labs/virtualizer` |
+|---|---|---|---|---|---|---|
+| Shape | Headless `virtualizer` (signals) plus an optional `virtualize()` directive | Headless; you render the items and position them | `List` / `Grid` components | `Virtuoso`, `GroupedVirtuoso`, `TableVirtuoso`, `VirtuosoGrid` | `cdk-virtual-scroll-viewport` and `*cdkVirtualFor` | A virtualizer element and a `virtualize` directive |
+| Spacers / positioning | Two spacers (`div`, `li` or `tr`), items in normal flow | Absolute positioning or padding, by you | Absolute positioning by the library | By the library | By the library | By the library |
+| Fixed size | `itemSize` | `estimateSize` returning the real size | A number or a function | `fixedItemHeight` (optional speed-up) | `itemSize` (the default strategy) | Not needed |
+| Variable size | Measured; unmeasured rows use the mean of measured rows | Measured with `measureElement`; `estimateSize` is required | `useDynamicRowHeight` (measured, `defaultRowHeight` for unmeasured; documented as less efficient) | Measured automatically; optional `defaultItemHeight` and `heightEstimates` | `autosize`, in `cdk-experimental` and documented as not production ready | Measured with an estimate |
+| Size estimate option | None | Required | Yes (`defaultRowHeight`) | Optional | n/a | None documented |
+| Scroll anchoring on size change | Built in, plus a held scroll size while the scroll bar thumb is dragged | Built in, with a default heuristic and an override | Not documented | Built in | Not documented | Built in |
+| Pinned headers | `isHeader`, one or more nested levels, with CSS `sticky` | Manual (`rangeExtractor` keeps indices rendered) | One sticky element through `children` | Groups with sticky headers (one level) | Not provided | No first-class support; an open issue |
+| Grid / lanes | `lanes` (rows of items) and horizontal | `lanes` and horizontal | `Grid`, whose cell sizes must be known ahead | `VirtuosoGrid` for same-sized items | Not provided | `grid` layout |
+| HTML table | `<tbody>` spacers inferred; headless otherwise | Manual spacer rows | Not provided | `TableVirtuoso`, `GroupedTableVirtuoso` | Manual | Manual |
+| Row identity | Keyed `map`: DOM state follows the item | `getItemKey` | `rowKey` | By data | `trackBy` | Keyed `virtualize` directive |
+
+### Differences we chose
+
+- **No estimate option.** Rows in view are always exact; only the total height and where a far `scrollTo` first aims
+  are estimates, from the mean of the rows measured so far. An option would help only before a few screens have been
+  measured, and a wrong value makes the scroll bar worse until the mean takes over, so it was left out. Revisit if a
+  real list shows a visible jump the mean cannot fix.
+- **Tables: vertical only, column count from a row or `<colgroup>`.** Horizontal tables are rare, and a full table
+  component (as in Virtuoso) is a larger surface than the spacer rows need. Anything else uses the headless virtualizer.
+- **No DOM recycling.** Rows are created and removed as the window moves, as in the libraries above; recycling would
+  break the keyed row identity that keeps DOM state with its item.
+
+### Where we are weaker
+
+- **Maturity:** other libraries are used in many more browsers and with more assistive technology. This one is checked
+  mainly in Chrome and Edge, and its scroll bar thumb handling follows a Chromium rule.
