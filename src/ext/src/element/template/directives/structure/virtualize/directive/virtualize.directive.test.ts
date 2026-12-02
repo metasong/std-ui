@@ -107,6 +107,18 @@ describe('virtualize() and the virtualizer options', () => {
 			v.dispose();
 		});
 
+		it('counts the columns from a colgroup when the table has no row but the list', async () => {
+			const v = virtualizer(makeList(1000), { itemSize: ITEM, extraRows: 1 });
+			render(
+				t`<table data-list><colgroup><col><col span="2"></colgroup><tbody>${virtualize(v, (r) => t`<tr class="row"><td>${r.id}</td></tr>`)}</tbody></table>`,
+				scroller,
+			);
+			await tick();
+			const [top] = spacers();
+			expect(top.firstElementChild!.getAttribute('colspan')).toBe('3');
+			v.dispose();
+		});
+
 		it('throws in development when there is no header row to count the columns from', async () => {
 			const v = virtualizer(makeList(10), { itemSize: ITEM });
 			const errors: string[] = [];

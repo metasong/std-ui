@@ -322,8 +322,10 @@ along it (up to `lanes` items).
   `<li>`s, so the list stays valid HTML; for an `<ol>` give each row `<li>` a `value` (the item's index + 1), because
   the browser numbers by DOM position.
 - In a `<tbody>` (vertical only) the spacers are `<tr><td colspan>` rows instead, with the column count taken from the
-  widest row already in the table, normally the `<thead>`. Without such a row development builds throw; use the headless
-  virtualizer with your own spacer rows for that, or for a `<table>` without a `<tbody>`.
+  widest row already in the table outside the list: normally the `<thead>` row, but a `<tfoot>` row or a static row in
+  the same `<tbody>` also counts, so no header is required. Without any such row the `<col>`s of a `<colgroup>` are counted. When
+  the table has neither, development builds throw; use the headless virtualizer with your own spacer rows for that, or for a `<table>` without a
+  `<tbody>`.
 - Fixed mode: every item is exactly `itemSize`. Variable mode: any size; a row is as large as its largest item.
 - `virtualize` is a directive: when the host re-renders it keeps its rows and ignores the new `row` closure. Read
   signals inside `row`; a value read in the render function around it is frozen at the first render. A different
@@ -339,7 +341,10 @@ element that sizes each item instead.
 ${virtualize(this.v, (r) => t`<div>${r.text}</div>`)}
 ```
 
-The scroll bar length starts as an estimate and refines. When rows above the viewport change size, the scroll position is
+The scroll bar length starts as an estimate and refines. Rows not yet measured count as the mean of the measured ones,
+so the total, and the position a far `scrollTo` first aims at, stay estimates until the list has been scrolled through;
+the rows in view are always exact. There is no option to set the estimate, because the mean converges after a few
+screens. When rows above the viewport change size, the scroll position is
 adjusted so the content in view does not jump. In a row source, a measured size follows its row through inserts, removals
 and moves; with a signal of an array, sizes stay with positions.
 

@@ -5,15 +5,22 @@ import { DEV } from '../../../../../../dev/flag.js';
 
 const TABLE_SECTIONS = new Set(['TBODY', 'THEAD', 'TFOOT']);
 
-/** Width of the widest row of the table around `section`, from the rows already in it (the header). */
+/**
+ * Column count of the table around `section`: the widest row already in it (normally the header), or the `<col>`s of
+ * its `<colgroup>` when no row can say, such as a table that holds only the virtualized rows.
+ */
 function tableColumns(section: Element): number {
+	const table = section.closest('table');
 	let widest = 0;
-	for (const r of section.closest('table')?.rows ?? []) {
+	for (const r of table?.rows ?? []) {
 		let n = 0;
 		for (const c of r.cells) n += c.colSpan;
 		widest = Math.max(widest, n);
 	}
-	return widest;
+	if (widest) return widest;
+	let cols = 0;
+	for (const c of table?.querySelectorAll('colgroup > col') ?? []) cols += (c as HTMLTableColElement).span;
+	return cols;
 }
 
 const cache = new WeakMap<Virtualizer<any>, Spacers>();
@@ -72,7 +79,7 @@ export class Spacers {
 		if (!parent || !(TABLE_SECTIONS.has(parent.tagName) || parent.tagName === 'TABLE')) return 0;
 		const columns = TABLE_SECTIONS.has(parent.tagName) && !this.#v.horizontal ? tableColumns(parent) : 0;
 		// Without a count the spacer would be one narrow cell, which skews the column widths.
-		if (DEV && !columns) throw new Error('std-ui virtualize(): in a table, put the list in a <tbody> (vertical only) of a table that already has a header row to count the columns from; otherwise use the headless virtualizer with your own spacer rows.');
+		if (DEV && !columns) throw new Error('std-ui virtualize(): in a table, put the list in a <tbody> (vertical only) of a table that already has a header row or a <colgroup> to count the columns from; otherwise use the headless virtualizer with your own spacer rows.');
 		return columns || 1;
 	}
 

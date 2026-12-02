@@ -3,6 +3,11 @@ import type { SlicedRows } from '../slice.js';
 import { Spacers } from './spacers.js';
 import type { Virtualizer } from '../virtualizer.js';
 
+/**
+ * Renders one row. Must return exactly one root element when the virtualizer measures (no `itemSize`).
+ * `item` is the list item; `getIndex()` is its index in the whole list, read lazily because rows move on edits.
+ * The public overloads of `virtualize` type `item`; this is the shared, loose form.
+ */
 type Row = (item: any, getIndex: () => number) => unknown;
 
 function build(v: Virtualizer<any>, row: Row, parent: Element | null): unknown {
