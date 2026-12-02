@@ -23,7 +23,7 @@
 //     `.`/ `?` bindings, string equality on composed attributes, renderer reuse in child positions).
 //
 // What's intentionally left out, as a deliberate scope choice: most directives (built-ins include `bind`,
-// `classMap`, `styleMap`, `map`, `virtualize`, `html` (raw markup child directive) - see `./directives/` and
+// `classMap`, `styleMap`, `map`, `html` (raw markup child directive) - see `./directives/` and
 // `./index.js` exports, though `directives/directive.ts`'s `Directive`/`directive()`/`PartType` - modeled on
 // the base class - is the generic extension point for more), and MathML template handling. Plain attributes (no
 // `?`/`.`/`@` sigil) do support multi-expression/mixed-static values like `class="${a} ${b}"` or `class="static-${x}"`; the

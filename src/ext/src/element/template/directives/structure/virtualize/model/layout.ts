@@ -40,6 +40,62 @@ export class RowModel {
 		}
 	}
 
+	/** Forgets every measured height (rows fall back to the estimate). */
+	clear(): void {
+		this.#heights = undefined;
+		this.#sum = 0;
+		this.#count = 0;
+		this.#invalidate(0);
+	}
+
+	/** `n` unmeasured rows appear at `at`; heights after it keep their rows, so nothing is re-measured. */
+	insertRows(at: number, n: number): void {
+		if (n <= 0) return;
+		const a = Math.min(Math.max(0, at), this.#rows);
+		const old = this.#heights;
+		if (old) {
+			const next = new Float64Array(this.#rows + n);
+			next.set(old.subarray(0, a));
+			next.set(old.subarray(a), a + n);
+			this.#heights = next;
+		}
+		this.#rows += n;
+		this.#resizePrefix(a);
+	}
+
+	/** Rows `[at, at + n)` go away together with their heights. */
+	removeRows(at: number, n: number): void {
+		const a = Math.min(Math.max(0, at), this.#rows);
+		const gone = Math.min(n, this.#rows - a);
+		if (gone <= 0) return;
+		const old = this.#heights;
+		if (old) {
+			for (let r = a; r < a + gone; r++) {
+				if (old[r]) {
+					this.#sum -= old[r];
+					this.#count--;
+				}
+			}
+			const next = new Float64Array(this.#rows - gone);
+			next.set(old.subarray(0, a));
+			next.set(old.subarray(a + gone), a);
+			this.#heights = next;
+		}
+		this.#rows -= gone;
+		this.#resizePrefix(a);
+	}
+
+	/** Keeps the prefix sums before row `from`, which an edit at `from` does not move. */
+	#resizePrefix(from: number): void {
+		const keep = Math.min(this.#valid, from);
+		if (this.#prefix) {
+			const next = new Float64Array(this.#rows + 1);
+			next.set(this.#prefix.subarray(0, keep + 1));
+			this.#prefix = next;
+		}
+		this.#valid = keep;
+	}
+
 	/** Record a measured height. Returns true if it changed the layout. */
 	setHeight(row: number, height: number): boolean {
 		if (row < 0 || row >= this.#rows) return false;
@@ -137,22 +193,22 @@ export interface Window {
 export const rowCount = (count: number, lanes: number): number => Math.ceil(count / lanes);
 
 /** Items to render for a viewport covering `[offset, offset + viewport)` (relative to list top),
- *  widened by `overscan` rows on each side. */
+ *  widened by `extraRows` on each side. */
 export function computeWindow(
 	model: RowModel,
 	count: number,
 	lanes: number,
 	offset: number,
 	viewport: number,
-	overscan: number,
+	extraRows: number,
 ): Window {
 	const rows = model.rows;
 	if (rows === 0) return { start: 0, end: 0, startRow: 0, endRow: 0 };
 	const off = Math.max(0, offset);
 	const first = model.rowAt(off);
 	const last = model.rowAt(off + Math.max(0, viewport - 1e-6)); // inclusive; viewport end is exclusive
-	const startRow = Math.min(rows - 1, Math.max(0, first - overscan));
-	const endRow = Math.min(rows, Math.max(startRow + 1, last + 1 + overscan));
+	const startRow = Math.min(rows - 1, Math.max(0, first - extraRows));
+	const endRow = Math.min(rows, Math.max(startRow + 1, last + 1 + extraRows));
 	return { start: startRow * lanes, end: Math.min(count, endRow * lanes), startRow, endRow };
 }
 

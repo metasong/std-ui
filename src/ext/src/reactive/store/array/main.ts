@@ -79,27 +79,73 @@ export interface ReadonlyStateArray<T, N extends ReadNode<T> = ReadNode<T>> exte
 }
 
 export interface StateArray<T, N extends ItemNode<T> = ItemNode<T>> extends Extendable, ReadonlyStateArray<T, N> {
-	/** Replaces the contents; existing nodes are reused by index, extras are created/dropped. */
+	/**
+	 * Replaces the contents. Without a `key`, existing nodes are reused by index and extras are created or dropped; with
+	 * one, a value goes to the node with the same key, so nodes follow their items through a sort or a refetch (see
+	 * `StateArrayOptions.key`). Map readers see it as a reset and diff the whole list.
+	 * @param values The new contents. With a `key`, a key that repeats throws and nothing changes.
+	 */
 	set(values: T[]): void;
+	/**
+	 * Replaces the contents with what `fn` returns, as `set()` does.
+	 * @param fn Gets the current plain values (read untracked) and returns the new contents.
+	 * @returns The new plain values.
+	 */
 	update(fn: (prev: T[]) => T[]): T[];
 
+	// Array-like mutators. `mutate` reads `nodes.peek()` so these do not subscribe; `nodes.set` still notifies `deep()`,
+	// `length`, `at`, and `shallow()`. `pop` / `shift` / `splice` return untracked value snapshots (`node.peek()`), not
+	// tracked `node.get()` reads. Each records its edit for the `map` directives that follow the array.
+
 	/**
-	 * Array-like mutators. `mutate` reads `nodes.peek()` so these do not subscribe; `nodes.set`
-	 * still notifies `deep()`, `length`, `at`, and `shallow()`. `pop` / `shift` / `splice` return untracked
-	 * value snapshots (`node.peek()`), not tracked `node.get()` reads.
+	 * Adds `values` at the end, each in a new node.
+	 * @param values Items to add. With a `key`, a key that repeats, or is already in the list, throws and nothing is added.
+	 * @returns The new length.
 	 */
 	push(...values: T[]): number;
+	/**
+	 * Removes the last item and drops its node.
+	 * @returns Its value, read untracked, or `undefined` when the list is empty.
+	 */
 	pop(): T | undefined;
+	/**
+	 * Removes the first item and drops its node; the rest move up by one.
+	 * @returns Its value, read untracked, or `undefined` when the list is empty.
+	 */
 	shift(): T | undefined;
+	/**
+	 * Adds `values` at the start, each in a new node; the existing items move down. A `map` over the array reports it as
+	 * one insert, so the other rows keep their DOM.
+	 * @param values Items to add, in order. With a `key`, a key that repeats, or is already in the list, throws and
+	 * nothing is added.
+	 * @returns The new length.
+	 */
 	unshift(...values: T[]): number;
+	/**
+	 * Removes `deleteCount` items at `start` and puts `values` in their place, like `Array.prototype.splice`.
+	 * @param start Index to start at; negative counts from the end, and it is clamped to the list.
+	 * @param deleteCount Items to remove; all the rest when left out.
+	 * @param values Items to insert at `start`, each in a new node. With a `key`, a key that repeats, or is already in
+	 * the items that stay, throws and nothing changes.
+	 * @returns The removed values, read untracked.
+	 */
 	splice(start: number, deleteCount?: number, ...values: T[]): T[];
-	/** Removes the item at `index`; returns whether anything was removed. */
+	/**
+	 * Removes the item at `index` and drops its node.
+	 * @param index Position of the item; not counted from the end.
+	 * @returns Whether anything was removed: false when `index` is out of range.
+	 */
 	remove(index: number): boolean;
 	/**
 	 * Moves `count` items (default 1) from `from` to `to`, an index into the list once they are taken out. Returns false
 	 * when the range or target is out of bounds. A `map` over this array moves the rows' DOM instead of rewriting it.
+	 * @param from Index of the first item to move.
+	 * @param to Where the moved items start, in the list without them: `0` to `length - count`.
+	 * @param count How many consecutive items to move. Default 1.
+	 * @returns True when moved, or when `from === to` and nothing needed to move; false when out of bounds.
 	 */
 	move(from: number, to: number, count?: number): boolean;
+	/** Removes every item and drops their nodes. A `map` over the array sees one remove of the whole list. */
 	clear(): void;
 }
 
@@ -233,10 +279,10 @@ export function stateArray<T, N extends ItemNode<T> = ItemNode<T>>(
 	const read = readSide<T, N>(nodes);
 	const self = read.self as unknown as StateArray<T, N>;
 	// Made by the first reader, so an array no `map` follows never builds a log, nor the op objects `log?.record(...)` takes.
-	let log: ChangeLog<N> | undefined;
+	let changeLog: ChangeLog<N> | undefined;
 	// The tracked read is `nodes`, which notifies on every edit, so the log needs no signal of its own.
 	(self as { [CHANGES]?: () => RowChangeReader<N> })[CHANGES] = () =>
-		(log ??= new ChangeLog<N>(() => nodes.peek().length)).reader(() => void nodes.get());
+		(changeLog ??= new ChangeLog<N>(() => nodes.peek().length)).reader(() => void nodes.get());
 
 	/** In-place structural edit; `peek` avoids tracking when mutators run inside effects. */
 	const mutate = <R>(fn: (list: N[]) => R): R => {
@@ -248,7 +294,7 @@ export function stateArray<T, N extends ItemNode<T> = ItemNode<T>>(
 
 	self.set = (values) => {
 		const prev = nodes.peek();
-		log?.record({ type: RowOpType.Reset });
+		changeLog?.record({ type: RowOpType.Reset });
 		if (keyOf) {
 			assertUnique(values);
 			const byKey = new Map<unknown, N>();
@@ -280,23 +326,23 @@ export function stateArray<T, N extends ItemNode<T> = ItemNode<T>>(
 		if (keyOf) assertUnique(values, keysKept(l));
 		const made = values.map(make);
 		const index = l.length;
-		if (made.length) log?.record({ type: RowOpType.Insert, index, items: made });
+		if (made.length) changeLog?.record({ type: RowOpType.Insert, index, items: made });
 		return l.push(...made);
 	});
 	self.unshift = (...values) => mutate((l) => {
 		if (keyOf) assertUnique(values, keysKept(l));
 		const made = values.map(make);
-		if (made.length) log?.record({ type: RowOpType.Insert, index: 0, items: made });
+		if (made.length) changeLog?.record({ type: RowOpType.Insert, index: 0, items: made });
 		return l.unshift(...made);
 	});
 	self.pop = () => mutate((l) => {
 		const node = l.pop();
-		if (node) log?.record({ type: RowOpType.Remove, index: l.length, items: [node] });
+		if (node) changeLog?.record({ type: RowOpType.Remove, index: l.length, items: [node] });
 		return node?.peek();
 	});
 	self.shift = () => mutate((l) => {
 		const node = l.shift();
-		if (node) log?.record({ type: RowOpType.Remove, index: 0, items: [node] });
+		if (node) changeLog?.record({ type: RowOpType.Remove, index: 0, items: [node] });
 		return node?.peek();
 	});
 	self.splice = (start, deleteCount, ...values) =>
@@ -308,15 +354,15 @@ export function stateArray<T, N extends ItemNode<T> = ItemNode<T>>(
 			}
 			const made = values.map(make);
 			const removed = l.splice(start, deleteCount ?? l.length, ...made);
-			if (removed.length) log?.record({ type: RowOpType.Remove, index: from, items: removed });
-			if (made.length) log?.record({ type: RowOpType.Insert, index: from, items: made });
+			if (removed.length) changeLog?.record({ type: RowOpType.Remove, index: from, items: removed });
+			if (made.length) changeLog?.record({ type: RowOpType.Insert, index: from, items: made });
 			return removed.map((n) => n.peek());
 		});
 	self.remove = (index) => {
 		if (index < 0 || index >= nodes.peek().length) return false;
 		mutate((l) => {
 			const removed = l.splice(index, 1);
-			log?.record({ type: RowOpType.Remove, index, items: removed });
+			changeLog?.record({ type: RowOpType.Remove, index, items: removed });
 		});
 		return true;
 	};
@@ -326,7 +372,7 @@ export function stateArray<T, N extends ItemNode<T> = ItemNode<T>>(
 		if (from === to) return true;
 		mutate((l) => {
 			l.splice(to, 0, ...l.splice(from, count));
-			log?.record({ type: RowOpType.Move, from, to, count });
+			changeLog?.record({ type: RowOpType.Move, from, to, count });
 		});
 		return true;
 	};
@@ -335,7 +381,7 @@ export function stateArray<T, N extends ItemNode<T> = ItemNode<T>>(
 			mutate((l) => {
 				const removed = l.slice();
 				l.length = 0;
-				log?.record({ type: RowOpType.Remove, index: 0, items: removed });
+				changeLog?.record({ type: RowOpType.Remove, index: 0, items: removed });
 			});
 		}
 	};

@@ -1,11 +1,11 @@
 // Integration: a people directory combining several features at once.
 //   - `state` + validators      → the "add person" form model
 //   - `bind()` / `formBind()`   → two-way search box; form fields with validation + touched mirrored onto the inputs
-//   - `virtualize()`                  → the (filtered) list stays windowed however many people exist
+//   - `virtualizer()` + `virtualize()` → the (filtered) list stays windowed however many people exist
 //   - `state` + `UIElement`/`t` → the list itself and re-rendering
 import { bind, t, tag, UIElement } from '@std-ui/core';
 import { store } from '@std-ui/ext';
-import { check, flags, formBind, formUi, virtualize } from '@std-ui/ext';
+import { check, flags, formBind, formUi, virtualize, virtualizer } from '@std-ui/ext';
 import { virtualizeListStyles } from '../../../shared/virtualize-list-styles.js';
 
 type Person = { id: number; name: string; age: number };
@@ -27,15 +27,12 @@ draft.age.check.validators.set([
 export class DemoIntegrationDirectory extends UIElement {
 	static override styles = virtualizeListStyles;
 
-	readonly people = store<Person[]>(seed());
+	readonly people = store<Person[]>(seed(), { key: p => p.id });
 	readonly search = store('');
+	// A derived keyed list: it follows `people` and `search`, and keeps each person's row while filtering.
+	readonly visible = this.people.filter(p => p.name.toLowerCase().includes(this.search.get().trim().toLowerCase()));
+	readonly #v = virtualizer(this.visible, { itemSize: 36, extraRows: 4 });
 	#nextId = 5_000;
-
-	#visible(): Person[] {
-		const q = this.search.get().trim().toLowerCase();
-		const all = this.people.get();
-		return q ? all.filter(p => p.name.toLowerCase().includes(q)) : all;
-	}
 
 	#add(): void {
 		draft.formUi.touchAll();
@@ -51,7 +48,6 @@ export class DemoIntegrationDirectory extends UIElement {
 
 	protected override template() {
 		return () => {
-			const visible = this.#visible();
 			return t`
 				<section class="demo-bind-block" id="directory">
 					<h2>People directory</h2>
@@ -64,21 +60,18 @@ export class DemoIntegrationDirectory extends UIElement {
 						Search
 						<input type="search" placeholder="filter by name" .value=${bind(this.search)} />
 					</label>
-					<p class="demo-bind-mirror">Showing <code>${visible.length}</code> of <code>${this.people.get().length}</code></p>
+					<p class="demo-bind-mirror">Showing <code>${this.visible.length}</code> of <code>${this.people.length}</code></p>
 	
 					<div class="demo-v-scroller demo-v-scroller-y">
 						<div>
-							${virtualize(visible, {
-								itemSize: 36,
-								gap: 0,
-								overscan: 4,
-								keyFn: (p: Person) => p.id,
-								renderItem: (p: Person) => t`
-									<div class="demo-v-row ${p.id % 2 === 0 ? 'demo-v-row-even' : ''}" style="height: 36px; box-sizing: border-box">
+							${virtualize(
+								this.#v,
+								p => t`
+									<div class="demo-v-row ${p.id.peek() % 2 === 0 ? 'demo-v-row-even' : ''}" style="height: 36px; box-sizing: border-box">
 										<span>${p.name} · ${p.age}</span>
 									</div>
 								`,
-							})}
+							)}
 						</div>
 					</div>
 	

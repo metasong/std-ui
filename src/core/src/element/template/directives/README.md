@@ -9,7 +9,7 @@ Index of built-in template directives. Each folder has its own README (and usual
 | `html` | [`html/`](./html/) |
 | `ref` | [`ref/README.md`](./ref/README.md) |
 | `bind` | [`bind/README.md`](./bind/README.md) · [design](./bind/design.md) |
-| `virtualize` | [`virtualize/README.md`](./virtualize/README.md) · [design](./virtualize/design.md) |
+| `virtualizer` (ext) | [`README.md`](../../../../../ext/src/element/template/directives/structure/virtualize/README.md) · [design](../../../../../ext/src/element/template/directives/structure/virtualize/design.md) |
 | `cache` | [`cache/README.md`](./cache/README.md) · [design](./cache/design.md) |
 | `ifElse`, `switchCase`, `match`, `map` | [`structure/README.md`](./structure/README.md) · [`ifElse`](./structure/if-else/README.md) · [`switchCase`](./structure/switch-case/README.md) · [`match`](./structure/match/README.md) · [`map`](./structure/map/README.md) |
 

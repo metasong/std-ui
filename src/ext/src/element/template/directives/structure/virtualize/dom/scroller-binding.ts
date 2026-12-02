@@ -24,6 +24,10 @@ export interface BindingHooks {
 	resize(): void;
 	/** A rendered row element resized. */
 	rowResize(): void;
+	/** The scrollbar was pressed. */
+	dragStart(): void;
+	/** The scrollbar was released. */
+	dragEnd(): void;
 }
 
 /**
@@ -40,11 +44,30 @@ export class ScrollerBinding {
 	constructor(
 		private readonly anchor: Node,
 		private readonly hooks: BindingHooks,
+		/** Element observed for size changes; defaults to the anchor's parent. */
+		private readonly container?: Element,
 	) {}
 
 	get scroller(): Scroller | undefined {
 		return this.#scroller;
 	}
+
+	readonly #onDown = (e: PointerEvent) => {
+		const el = this.#scroller;
+		if (!(el instanceof Element) || e.target !== el) return;
+		const r = el.getBoundingClientRect();
+		// A press inside the border box but past the client box can only be on a scrollbar.
+		const onBar = e.clientX - r.left >= el.clientWidth + el.clientLeft || e.clientY - r.top >= el.clientHeight + el.clientTop;
+		if (!onBar) return;
+		this.hooks.dragStart();
+		const end = () => {
+			this.hooks.dragEnd();
+			removeEventListener('pointerup', end, true);
+			removeEventListener('pointercancel', end, true);
+		};
+		addEventListener('pointerup', end, true);
+		addEventListener('pointercancel', end, true);
+	};
 
 	readonly #onScroll = () => {
 		if (this.#raf !== undefined) return;
@@ -61,11 +84,12 @@ export class ScrollerBinding {
 		const scroller = explicit ?? findScroller(this.anchor);
 		this.#scroller = scroller;
 		scroller.addEventListener('scroll', this.#onScroll, { passive: true });
+		scroller.addEventListener('pointerdown', this.#onDown as EventListener, { passive: true });
 		if (typeof ResizeObserver !== 'undefined') {
 			this.#resizeObserver = new ResizeObserver(() => this.hooks.resize());
 			this.#rowObserver = new ResizeObserver(() => this.hooks.rowResize());
 			this.#resizeObserver.observe(scroller instanceof Element ? scroller : document.documentElement);
-			const parent = this.anchor.parentElement;
+			const parent = this.container ?? this.anchor.parentElement;
 			if (parent && parent !== scroller) this.#resizeObserver.observe(parent);
 		}
 		return true;
@@ -73,6 +97,7 @@ export class ScrollerBinding {
 
 	detach(): void {
 		this.#scroller?.removeEventListener('scroll', this.#onScroll);
+		this.#scroller?.removeEventListener('pointerdown', this.#onDown as EventListener);
 		this.#scroller = undefined;
 		this.#resizeObserver?.disconnect();
 		this.#resizeObserver = undefined;

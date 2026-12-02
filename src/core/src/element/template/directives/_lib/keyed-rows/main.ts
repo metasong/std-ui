@@ -24,7 +24,7 @@ function moveRange(row: KeyedRow, ref: Node): void {
 }
 
 /**
- * Keyed DOM reconciliation shared by `map` and `virtualize`. Rows are inserted before
+ * Keyed DOM reconciliation used by `map`. Rows are inserted before
  * `anchor` (any node with a parent), each wrapped in a comment-delimited range with its own
  * `ChildPart`.
  */
@@ -55,7 +55,7 @@ export class KeyedRows {
 
 	/**
 	 * Reconcile to `entries` (in order). If `shouldUpdate` is given, rows for which it returns false
-	 * are placed but their value is not re-applied (used by `virtualize` on scroll).
+	 * are placed but their value is not re-applied (used by `map` for rows that are kept).
 	 */
 	update(entries: KeyedEntries, shouldUpdate?: (key: unknown) => boolean): void {
 		const old = this.#rows;

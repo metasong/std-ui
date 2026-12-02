@@ -41,6 +41,7 @@ export {
 	type AttributeValue,
 	type Modifier,
 	type PartInfo,
+	type ElementPartInfo,
 	type CSSResultGroup,
 } from './element/template/index.js';
 export { raw } from './element/template/custom-attributes/property/index.js';
@@ -67,6 +68,6 @@ export { ChildRenderer, TemplateRenderer, renderWith } from './element/template/
 export { AttributePart, ChildPart, EventPart, EVENT_OPTIONS, withEventOptions } from './element/template/parts/index.js';
 export { DEV } from './dev/flag.js';
 export { once } from './dev/once.js';
-export { assertChildPart } from './element/template/directives/assert-child-part.js';
-/** @internal Keyed row reconciler: used by ext's `virtualize` and by `map`. */
+export { assertChildPart, assertPosition } from './element/template/directives/assert-child-part.js';
+/** @internal Keyed row reconciler: used by `map`. */
 export { KeyedRows, type KeyedEntries } from './element/template/directives/_lib/keyed-rows/index.js';

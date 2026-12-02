@@ -68,7 +68,7 @@ on each `update()`, disposed in `disconnect` and `dispose`.
 - **Source effect:** reads the source (`src.get()` or `src[ROWS]()`), diffs, reconciles rows, then renders rows
   with `untrack` around the inner part updates so the list effect does not subscribe to row templates.
 - **Row engine:** [`KeyedRows`](../../_lib/keyed-rows/main.ts), moved from ext to core (done, step 1) and exported
-  `@internal`; ext's `virtualize` imports it from `@std-ui/core`. Index mode uses it with the position as key.
+  `@internal`; ext's `virtualizer` no longer uses it (the rows are `map`'s). Index mode uses it with the position as key.
 - **Copy the node array** in ref mode before diffing (rule 4).
 
 ## Row reads (the effect decision)

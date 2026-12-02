@@ -39,7 +39,7 @@ export const PAGES: readonly Page[] = [
 	{
 		path: '/virtualize', label: 'virtualize', element: 'demo-virtualize-page', load: () => import('../pages/virtualize/index.js'),
 		heading: 'virtualize', lead: 'Windowed lists and grids - large collections with a tiny DOM. Each block is its own custom element.',
-		sections: [['vertical', 'Vertical'], ['headers', 'Headers'], ['grid', 'Grid'], ['horizontal', 'Horizontal']],
+		sections: [['vertical', 'Vertical'], ['headers', 'Headers'], ['grid', 'Grid'], ['horizontal', 'Horizontal'], ['table', 'Table'], ['headless-list', 'Headless list'], ['headless-table', 'Headless table']],
 	},
 	{
 		path: '/slot', label: 'slot', element: 'demo-slot-page', load: () => import('../pages/slot/index.js'),

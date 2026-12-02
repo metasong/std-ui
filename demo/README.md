@@ -1,6 +1,6 @@
 # std-ui demos
 
-One routed app (`app/`) with one folder per page under [`pages/`](./pages/): `tour`, `bind`, `slot`, `virtualize`, `structure`, `router` (one feature per page, nothing mixed) and `integration` (several features working together, e.g. the people directory: `bind()` + validation + `virtualize()`). Each page folder has `index.ts` (imports its sections), `page.ts` (the `<code-preview>` layout) and `sections/`.
+One routed app (`app/`) with one folder per page under [`pages/`](./pages/): `tour`, `bind`, `slot`, `virtualize`, `structure`, `router` (one feature per page, nothing mixed) and `integration` (several features working together, e.g. the people directory: `bind()` + validation + `virtualizer()`). Each page folder has `index.ts` (imports its sections), `page.ts` (the `<code-preview>` layout) and `sections/`.
 
 Shared styles (`std-theme.css`, `demo-components.css`) live in [`styles/`](./styles/); `index.html` is the single entry: `app/` (`main.ts`, `pages.ts`) routes `/tour`, `/bind`, `/virtualize`, `/slot`, `/structure`, `/router` and `/integration` with `<std-router>`, loading each page on demand.
 
@@ -60,12 +60,14 @@ Then open [http://localhost:5174/virtualize](http://localhost:5174/virtualize). 
 
 | Block | Module | What it shows |
 |-------|--------|----------------|
-| Vertical | [`pages/virtualize/sections/vertical-section.ts`](./pages/virtualize/sections/vertical-section.ts) | 10k fixed-height rows, `VirtualizeController` / `scrollToIndex` |
+| Vertical | [`pages/virtualize/sections/vertical-section.ts`](./pages/virtualize/sections/vertical-section.ts) | 10k fixed-height rows, `virtualizer` + `virtualize`, `scrollTo` |
 | Headers | [`pages/virtualize/sections/headers-section.ts`](./pages/virtualize/sections/headers-section.ts) | Variable heights, `isHeader` sticky sections |
 | Grid | [`pages/virtualize/sections/grid-section.ts`](./pages/virtualize/sections/grid-section.ts) | `lanes: 4` grid |
 | Horizontal | [`pages/virtualize/sections/horizontal-section.ts`](./pages/virtualize/sections/horizontal-section.ts) | `direction: 'horizontal'` |
+| Headless list | [`pages/virtualize/sections/headless-list-section.ts`](./pages/virtualize/sections/headless-list-section.ts) | Variable heights with your own spacers and `map(v.slice, ...)`, `measure` |
+| Headless table | [`pages/virtualize/sections/headless-table-section.ts`](./pages/virtualize/sections/headless-table-section.ts) | A real `<table>` with `<tr>` padding rows |
 
-API notes: [`../ext/src/element/template/directives/virtualize/README.md`](../ext/src/element/template/directives/virtualize/README.md).
+API notes: [`../ext/src/element/template/directives/structure/virtualize/README.md`](../ext/src/element/template/directives/structure/virtualize/README.md).
 
 ## Sections
 

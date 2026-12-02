@@ -90,7 +90,7 @@ class Slot implements Rendered {
 	#teardown(): void {
 		this.disconnect();
 		// `disconnect()` only releases directives; `dispose()` also lets renderers release what they own beyond
-		// the DOM that is removed below (list/keyed rows, `virtualize` controllers and observers, `cache()` entries).
+		// the DOM that is removed below (list/keyed rows, virtualizer observers, `cache()` entries).
 		for (const part of this.#parts) part.dispose?.();
 		for (const node of this.#nodes) node.remove();
 		this.#strings = undefined;
