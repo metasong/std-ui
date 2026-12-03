@@ -18,21 +18,13 @@ import { registerBuiltinCustomAttributes } from '../custom-attributes/register-b
 import { createBuilder, type BuilderHooks, type SlotDescriptor, type Template as BuilderTemplate } from './builder/index.js';
 // Parts import `instantiate` for nested templates; they are only touched lazily inside hooks, so
 // the module cycle is harmless.
-import { ElementPart, ChildPart, RawTextPart, PartType, type Modifier, type Part } from '../parts/index.js';
+import { ElementPart, ChildPart, PartType, type Modifier, type Part } from '../parts/index.js';
 import { SignalFollowingPart } from '../parts/signal-following-part.js';
 import { usageError } from '../../../util.js';
 
-/** Descriptor `kind` of a `<title>`/`<textarea>`/`<style>`/`<script>` body bound as one string. Not a
- *  `PartType`: directives can't be bound there, so it is never exposed through `PartInfo.type`. */
-export const RAW_TEXT_KIND = 3 as const;
-
-/** What a descriptor builds: a `PartType` position, or `RAW_TEXT_KIND`. */
-export type DescriptorKind = PartType | typeof RAW_TEXT_KIND;
-
 export interface PartDescriptor extends SlotDescriptor {
-	/** Slots are `CHILD`/`ELEMENT`; every attribute-like binding is `ATTRIBUTE` (its extension builds the part);
-	 *  `RAW_TEXT_KIND` is a text-only element body (`literals` are its raw static text). */
-	kind: DescriptorKind;
+	/** Slots are `CHILD`/`ELEMENT`; every attribute-like binding is `ATTRIBUTE` (its extension builds the part). */
+	kind: PartType;
 	/** Attribute/property/event name, sans its `.`/`?`/`@` sigil, `:arg` and any `.modifier`s. Unused for `kind: PartType.CHILD`. */
 	name: string;
 	/** The `:arg` of `name:arg`. Reserved: unused by the built-in kinds, only extensions may consume it. */
@@ -125,7 +117,6 @@ function describeBinding(open: OpenBinding, literals: readonly string[], valueCo
 // --- Part creation ------------------------------------------------------------------------------
 
 function createPart(descriptor: PartDescriptor, target: Node, host?: unknown): Part {
-	if (descriptor.kind === RAW_TEXT_KIND) return new RawTextPart(target as Element, descriptor.literals!, descriptor.valueCount);
 	if (descriptor.extension) {
 		const { extension, attributeInfo } = descriptor.extension;
 		const part = extension.createPart(
@@ -163,7 +154,6 @@ const foreignSupport = {
 const hooks: BuilderHooks<PartDescriptor, Part, TemplateType, OpenBinding> = {
 	onTextSlot: () => ({ kind: PartType.CHILD, name: '', valueCount: 1 }),
 	onTagSlot: () => ({ kind: PartType.ELEMENT, name: '', valueCount: 1 }),
-	onRawTextBody: ({ literals, valueCount }) => ({ kind: RAW_TEXT_KIND, name: '', valueCount, literals }),
 	onAttributeOpen: ({ rawName, markup }) => parseBinding(rawName, markup),
 	onAttributeClose: (open, { literals, valueCount }) => describeBinding(open, literals, valueCount),
 

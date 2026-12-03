@@ -8,6 +8,7 @@
 // markup. So parents can freely compose child tags without any manual connect ordering/registration
 // anywhere.
 
+import { DEV } from '../dev/flag.js';
 import { ElementStyles } from './element-styles.js';
 import { getClassHooks, HookPhase, type UIElementHooks } from './ui-element-hooks.js';
 import {
@@ -198,7 +199,7 @@ export abstract class UIElement extends HTMLElement {
 		const setup = this.template;
 		const result = setup ? subtle.untrack(() => setup.call(this)) : undefined;
 		if (result !== undefined && typeof result !== 'function') {
-			throw new TypeError(`<${this.localName}>.template() must return a render function (() => TemplateResult | void), not a value.`);
+			throw new TypeError(DEV ? `<${this.localName}>.template() must return a render function (() => TemplateResult | void), not a value.` : `<${this.localName}>.template() must return a function`);
 		}
 		this.#renderFn = result as (() => TemplateResult | void) | undefined;
 		// effect is a member function we use createEffect as an alias for signal's effect function

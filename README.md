@@ -45,7 +45,7 @@ The core is small on purpose, and almost everything else is an add-on built on t
 
 ## Why std-ui?
 
-- **Tiny and tree-shakable.** The whole core is about **16.5 kB gzip** as a drop-in `<script>` (release build), and a bundled counter component is about **9 kB gzip** (minified with terser, `production` condition), because you only pay for what you import. The add-ons add up to about 17 kB if you import all of them.
+- **Tiny and tree-shakable.** The whole core is about **16 kB gzip** as a drop-in `<script>` (release build), and a bundled counter component is about **8 kB gzip** (minified with terser, `production` condition), because you only pay for what you import. The add-ons add up to about 17 kB if you import all of them.
 - **Fine-grained reactivity.** `signal`, `computed` and `effect` update exactly the DOM that changed. There is no diffing and no re-render of whole trees.
 - **Real Web Components.** Extend `UIElement`, and it works anywhere HTML works.
 - **Reactive stores.** Wrap plain objects and arrays in `store(...)` to get deeply reactive, typed stores.
@@ -174,10 +174,10 @@ Every node in the tree, including members added later, gets `dirty`, `initial` a
 <!-- SIZE:README:START -->
 | File | Minified | Gzip | Brotli |
 |---|---|---|---|
-| `std-ui-core.iife.min.js` | 62.28 kB | 20.62 kB | 18.60 kB |
-| `std-ui-core.release.iife.min.js` | 52.23 kB | 16.54 kB | 15.00 kB |
-| `std-ui-ext.iife.min.js` | 51.87 kB | 17.70 kB | 16.01 kB |
-| `std-ui-ext.release.iife.min.js` | 49.16 kB | 16.68 kB | 15.17 kB |
+| `std-ui-core.iife.min.js` | 61.46 kB | 20.54 kB | 18.52 kB |
+| `std-ui-core.release.iife.min.js` | 50.79 kB | 16.13 kB | 14.64 kB |
+| `std-ui-ext.iife.min.js` | 51.87 kB | 17.70 kB | 16.02 kB |
+| `std-ui-ext.release.iife.min.js` | 48.88 kB | 16.54 kB | 15.00 kB |
 <!-- SIZE:README:END -->
 
 ## Get started

@@ -1,4 +1,5 @@
-import { assertPosition, DEV, Directive, directive, noChange, peekSignal, PartType, ROWS, type ElementPartInfo, type PartInfo, type ReadableSignal, type RowSource } from '@std-ui/core';
+import { DEV } from '../../../../../../dev/flag.js';
+import { assertPosition, Directive, directive, noChange, peekSignal, PartType, ROWS, type ElementPartInfo, type PartInfo, type ReadableSignal, type RowSource } from '@std-ui/core';
 import type { Virtualizer } from '../virtualizer.js';
 
 const noop = () => {};
@@ -16,7 +17,7 @@ class MeasureDirective extends Directive {
 
 	constructor(partInfo: PartInfo) {
 		super(partInfo);
-		assertPosition(partInfo.type === PartType.ELEMENT, 'measure', 'an element, e.g. <div ${measure(v, getIndex)}>');
+		assertPosition(partInfo.type === PartType.ELEMENT, 'measure', DEV && 'an element, e.g. <div ${measure(v, getIndex)}>');
 	}
 
 	// A host re-render hands in a new `getIndex` closure; swapping it keeps the observation, which is why the state lives

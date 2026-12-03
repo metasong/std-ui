@@ -24,7 +24,7 @@ It has two layers:
 
 - Unquoted attribute values (`a=${x}`, `.prop=${x}`, `@click=${h}`) are supported: exactly one interpolation, no static text.
 - Interpolation inside tag names or HTML comments is not supported.
-- `<title>`/`<textarea>`/`<style>`/`<script>` bodies are text, not markup: they are bound as one string (see "Raw-text bodies").
+- Interpolation inside `<title>`/`<textarea>`/`<style>`/`<script>` bodies is not supported: the parser reads them as text, so a marker comment cannot live there. Bind a property instead (see "Raw-text bodies").
 - The Builder does not render or update. That is the job of parts.
 
 ## Pipeline
@@ -56,11 +56,9 @@ A small state machine over `strings`, in the style of an HTML tokenizer's named 
 
 - `TEXT`: between tags. The next `${}` is a text slot, or opens an attribute if the markup so far ends inside an unclosed tag.
 - `ATTR_VALUE`: inside an unclosed quoted attribute value. Each further `${}` extends the same attribute, so `class="${a} ${b}"` can span any number of interpolations.
-- `RAW_BODY`: inside a `<title>`/`<textarea>`/`<style>`/`<script>` body of HTML content. Each further `${}` extends the same body until the closing tag.
 
 Transitions:
 
-- `TEXT -> RAW_BODY` on the first `${}` after such an opening tag; `RAW_BODY -> TEXT` at `</tag`.
 - `TEXT -> ATTR_VALUE` on seeing `name="`.
 - `ATTR_VALUE -> TEXT` on the matching closing quote. The interpolation that followed the closing quote is then re-evaluated as `TEXT`.
 
@@ -77,63 +75,23 @@ The Builder tracks `quote`, `literals` and `valueCount` itself. The hooks only s
 
 **Problem.** The HTML parser turns the body of `<title>`, `<textarea>`, `<style>` and `<script>` into a single text node. A marker comment (`<!--std-ui-part-->`) placed there would become literal text, so a `ChildPart` could never find its anchor.
 
-**Idea.** The body is only text, so all its interpolations are joined with the static text into one string and set as the element's `textContent`. That is one part for the whole body, found through the element itself, not through a comment.
+**Decision.** These bodies are not bindable. The same result is available through the normal property binding, so a second mechanism would only add code (about 0.55 kB gzip) and edge cases:
 
-**Where it lives.** Detection and body collection are in `raw-text.ts` (pure functions, unit-tested directly). The scanner only switches state and calls a hook. `factory.ts` builds the descriptor and part. The generic Builder stays unaware of `title` or `textarea`.
+| Instead of | Write |
+|---|---|
+| `<textarea>${v}</textarea>` | `<textarea .value=${v}></textarea>` (live value) or `.defaultValue=${v}` (initial value) |
+| `<style>${css}</style>` | `static styles = css\`...\`` in a component, or `<style .textContent=${css}></style>` |
+| `<title>${t}</title>` | `<title .textContent=${t}></title>`, or `document.title = t` |
+| `<script type="application/json">${j}</script>` | `<script type="application/json" .textContent=${j}></script>` |
 
-#### Walkthrough
+**Detection is DEV only.** `stepText` calls `openRawTextElement(markup, foreignRoot)` under `if (DEV)`, so release bundles drop the check and its regexes. In DEV it throws `rawTextBodyError`, which names the element and the binding to use (`unsupported-context.ts`). In a release build the interpolation is not detected: the marker lands in the text node, and the template fails later with a less helpful error. Run the template once in DEV to see the real message.
 
-```ts
-t`<title>abc ${a} dsd ${b}sdd</title><p>${c}</p>`
-// strings: ['<title>abc ', ' dsd ', 'sdd</title><p>', '</p>']
-```
+Rules:
 
-| Step | Scanner state | What happens |
-|---|---|---|
-| 1. `${a}` | `TEXT` | `stepText` sees `openRawTextElement(markup)` = `<title>` (not in a comment, not in `<svg>`/`<math>`, template not foreign). `beginRawBody` makes `literals = ['abc ']`. The markup is rewound to before the tag's `>`, and ` std-ui-part-tag-0="std-ui-part">` is appended: `<title std-ui-part-tag-0="std-ui-part">`. State becomes `RAW_BODY`. |
-| 2. `${b}` | `RAW_BODY` | `feedRawBody` gets `' dsd '`. There is no closing `</title`, so it is added to `literals` and `valueCount` becomes 2. Nothing is appended to the markup. |
-| 3. chunk `'sdd</title><p>'` | `RAW_BODY` -> `TEXT` | `feedRawBody` finds `</title`, so `literals = ['abc ', ' dsd ', 'sdd']`. `stepRawBody` calls `onRawTextBody` and pushes the descriptor. The rest of the chunk (`</title><p>`) is appended and scanning continues as `TEXT`. `${c}` becomes a normal text slot. |
-
-Result of the example:
-
-```ts
-// Scanner output
-markup:
-  `<title std-ui-part-tag-0="std-ui-part"></title><p><!--std-ui-part--></p>`
-  //  ^ placeholder attribute marks the element; the body text is gone (rebuilt at render)
-
-descriptors: [
-  { kind: RAW_TEXT_KIND,            // 3: one descriptor for the whole body
-    name: '',
-    valueCount: 2,                  // consumes values[0] (a) and values[1] (b)
-    literals: ['abc ', ' dsd ', 'sdd'], // valueCount + 1 static segments, raw HTML text
-    nodeIndex: -1 },                // set by resolveIndices (see below)
-  { kind: PartType.CHILD,           // `${c}` is an ordinary text slot
-    name: '',
-    valueCount: 1,
-    nodeIndex: -1 },
-]
-
-// After resolveIndices (elements and comments in document order: <title>=0, <p>=1, comment=2)
-descriptors[0].nodeIndex === 0      // the <title> element itself; placeholder attribute removed
-descriptors[1].nodeIndex === 2      // the comment anchor inside <p>
-
-// At render, with values (a, b, c) = ('A', 2, 'C'): RawTextPart consumes 2 values, ChildPart 1
-title.textContent === 'abc A dsd 2sdd'   // literals[0] + 'A' + literals[1] + '2' + literals[2]
-```
-
-After parsing, `resolveIndices` finds the placeholder attribute and records the element's `nodeIndex`, like for a tag slot. Descriptors stay in document order because nothing else can start inside the body.
-
-**At render.** `createPart` sees `kind === RAW_TEXT_KIND` and builds a `RawTextPart(el, literals, valueCount)`. On `update(values)` it joins `literals[0] + str(v0) + literals[1] + str(v1) + ...`, where `null`/`undefined` become `''`. It skips the DOM write when the string is unchanged, otherwise it sets `textContent`. For `title`/`textarea` the part decodes character references (`&amp;`) in the static text once, in its constructor, because those bodies are RCDATA. `style`/`script` text is verbatim.
-
-#### Rules and limits
-
-- **Foreign content is excluded.** In `svg`/`math` templates (`foreignTypes`) and inside an unclosed `<svg>`/`<math>` these tags hold normal markup, so `openRawTextElement` returns `null` and slots work as usual. Inside `<foreignObject>` the content is HTML again, but this is not detected.
-- **Values are plain text.** They are set through `textContent`, never parsed. Directives throw (`RawTextPart` checks `isDirectiveResult`).
-- **`<script>` stays inert.** A script cloned from a template never runs, so use it for data (`application/json`).
-- **Comments are not bindable.** `insideComment` makes the scanner throw a clear error.
-- **No hook, no support.** Without `onRawTextBody`, the scanner throws `unsupportedContextError` for these elements, as for comments.
-- **Unterminated body.** If the template ends before the closing tag, the scanner throws `unterminated <tag>`.
+- **Foreign content is excluded.** In `svg`/`math` templates (`foreignTypes`) and inside an unclosed `<svg>`/`<math>` these tags hold normal markup, so slots work as usual. Inside `<foreignObject>` the content is HTML again, but this is not detected.
+- **Static bodies are fine.** `<style>p { color: red }</style>` has no interpolation and is parsed normally.
+- **Comments are not bindable either.** `insideComment` makes the scanner throw in every build (`commentSlotError`).
+- **The check only looks at the end of the markup so far.** An attribute slot in the opening tag (`<textarea class="${x}">`) is fine; only an interpolation after the tag's `>` is rejected.
 
 ### Node indexing
 
@@ -147,7 +105,6 @@ interface BuilderHooks<D, Part, Type, Open> {
   onTagSlot?(ctx): DescriptorInit<D>
   onAttributeOpen(ctx): Open
   onAttributeClose(open, ctx): DescriptorInit<D>
-  onRawTextBody?(ctx): DescriptorInit<D>
 
   wrapMarkup?(markup, type): string
   unwrapContent?(content, type): void
@@ -170,7 +127,6 @@ interface BuilderHooks<D, Part, Type, Open> {
 | Binding syntax | `onAttributeOpen` parses `[sigil]name[.modifiers]`; `onAttributeClose` enforces that `.`/`?`/`@` bindings take exactly one interpolation and no static text |
 | Child content | `onTextSlot` returns a `child` descriptor |
 | Element slot | `onTagSlot` returns an `element` descriptor; `ElementPart` only accepts directives (e.g. `ref`) |
-| Text-only bodies | `onRawTextBody` returns a `RAW_TEXT_KIND` descriptor; `createPart` builds a `RawTextPart` |
 | Part creation | `createPart` maps descriptor `kind` to `ChildPart`, `AttributePart`, `BooleanAttributePart`, `PropertyPart` or `EventPart` |
 | SVG | `wrapMarkup` wraps in `<svg>`, `unwrapContent` hoists the children back so indices match the HTML path |
 | Dev diagnostics | `onBuilt` calls `warnOnUndefinedElements` in DEV |

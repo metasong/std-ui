@@ -1,3 +1,4 @@
+import { DEV } from '../../../../dev/flag.js';
 import { Directive, directive, noChange, type ElementPartInfo, type PartInfo } from '../directive.js';
 import { PartType } from '../../parts/part.js';
 import { state, type State } from '../../../../reactive/signal/index.js';
@@ -40,7 +41,7 @@ class RefDirective extends Directive {
 
 	constructor(partInfo: PartInfo) {
 		super(partInfo);
-		assertPosition(partInfo.type === PartType.ELEMENT, 'ref', 'an element, e.g. <input ${ref(r)}>');
+		assertPosition(partInfo.type === PartType.ELEMENT, 'ref', DEV && 'an element, e.g. <input ${ref(r)}>');
 	}
 
 	override update(part: ElementPartInfo, ref: RefOrCallback): typeof noChange {

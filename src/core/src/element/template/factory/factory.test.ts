@@ -102,69 +102,45 @@ describe('getTemplate/instantiate', () => {
 			expect(fromSvgTag.querySelector('title')!.textContent).toBe('Direct');
 		});
 
-		it('binds <title> body with several interpolations and static text', () => {
-			const container = document.createElement('div');
-			const make = (a: unknown, b: unknown) => t`<title>abc ${a} dsd ${b}sdd &amp; end</title><p>${'p'}</p>`;
-			render(make('A', 2), container);
-			const title = container.querySelector('title')!;
-			expect(title.textContent).toBe('abc A dsd 2sdd & end');
-			expect(container.querySelector('p')!.textContent).toBe('p');
-
-			render(make(null, undefined), container);
-			expect(title.textContent).toBe('abc  dsd sdd & end');
-			expect(container.querySelector('title')).toBe(title);
-		});
-
-		it('binds <textarea> body, after attributes, and a <title> after a closed <svg>', () => {
-			const container = document.createElement('div');
-			render(t`<svg></svg><textarea class="x ${'c'}" rows="2">${'hello'}</textarea><title>${'T'}</title>`, container);
-			const area = container.querySelector('textarea')!;
-			expect(area.value).toBe('hello');
-			expect(area.className).toBe('x c');
-			expect(container.querySelector('title')!.textContent).toBe('T');
-		});
-
-		it('binds <style> and <script> bodies verbatim (no entity decoding, script stays inert)', () => {
-			const container = document.createElement('div');
-			const make = (c: string, json: string) =>
-				t`<STYLE>p { color: ${c}; content: "&amp;"; }</STYLE><script type="application/json">${json}</script>`;
-			render(make('red', '{"a":1}'), container);
-			expect(container.querySelector('style')!.textContent).toBe('p { color: red; content: "&amp;"; }');
-			const script = container.querySelector('script')!;
-			expect(script.textContent).toBe('{"a":1}');
-			render(make('blue', '{"a":2}'), container);
-			expect(container.querySelector('style')!.textContent).toContain('blue');
-			expect(container.querySelector('script')).toBe(script);
-			expect(script.textContent).toBe('{"a":2}');
-		});
-
-		it('handles a slot at the very start/end of the body and adjacent slots', () => {
-			const container = document.createElement('div');
-			render(t`<title>${'a'}${'b'}</title><textarea>x${'c'}</textarea>`, container);
-			expect(container.querySelector('title')!.textContent).toBe('ab');
-			expect(container.querySelector('textarea')!.value).toBe('xc');
+		it.each([
+			['textarea', () => t`<textarea>${'x'}</textarea>`, /inside <textarea>.*\.value=\$\{text\}/s],
+			['textarea after attributes', () => t`<textarea class="x ${'c'}" rows="2">a ${'x'}</textarea>`, /inside <textarea>/],
+			['style', () => t`<STYLE>p { color: ${'red'}; }</STYLE>`, /inside <style>.*static styles = css.*\.textContent=\$\{css\}/s],
+			['title', () => t`<title>a ${'x'} b</title>`, /inside <title>.*\.textContent=\$\{text\}.*document\.title/s],
+			['script', () => t`<script type="application/json">${'{}'}</script>`, /inside <script>.*type="application\/json" \.textContent/s],
+			['a title after a closed svg', () => t`<svg></svg><title>${'x'}</title>`, /inside <title>/],
+		])('rejects one inside a <%s> body and names the property binding (DEV)', (_name, make, message) => {
+			const { strings } = make();
+			expect(() => getTemplate(strings)).toThrow(message);
 		});
 
 		it('keeps svg/math <title> as normal child slots next to an HTML <title>', () => {
 			const container = document.createElement('div');
-			render(t`<title>${'html'}</title><svg><title>${'svg'}</title></svg>`, container);
+			render(t`<title>html</title><svg><title>${'svg'}</title></svg>`, container);
 			expect(container.querySelector('svg title')!.textContent).toBe('svg');
 			expect(container.querySelector(':scope > title')!.textContent).toBe('html');
 		});
 
-		it('rejects a directive in a text-only body (DEV)', () => {
+		it('binds the same elements through property bindings', () => {
 			const container = document.createElement('div');
-			expect(() => render(t`<title>${ref(() => {})}</title>`, container)).toThrow(/plain text/);
+			const make = (text: string, css: string, json: string) =>
+				t`<textarea .value=${text}></textarea><title .textContent=${text}></title><style .textContent=${css}></style><script type="application/json" .textContent=${json}></script>`;
+			render(make('hello', 'p { color: red; }', '{"a":1}'), container);
+			expect(container.querySelector('textarea')!.value).toBe('hello');
+			expect(container.querySelector('title')!.textContent).toBe('hello');
+			expect(container.querySelector('style')!.textContent).toBe('p { color: red; }');
+			const script = container.querySelector('script')!;
+			expect(script.textContent).toBe('{"a":1}');
+
+			render(make('bye', 'p { color: blue; }', '{"a":2}'), container);
+			expect(container.querySelector('textarea')!.value).toBe('bye');
+			expect(container.querySelector('script')).toBe(script);
+			expect(script.textContent).toBe('{"a":2}');
 		});
 
-		it('throws for an unterminated body', () => {
-			const { strings } = t`<title>${'x'} never closed`;
-			expect(() => getTemplate(strings)).toThrow(/unterminated <title>/);
-		});
-
-		it('treats interpolated markup in a <title> as plain text', () => {
+		it('treats a value bound to .textContent as plain text, not markup', () => {
 			const container = document.createElement('div');
-			render(t`<title>${'<b>x</b>'}</title>`, container);
+			render(t`<title .textContent=${'<b>x</b>'}></title>`, container);
 			const title = container.querySelector('title')!;
 			expect(title.textContent).toBe('<b>x</b>');
 			expect(title.children.length).toBe(0);

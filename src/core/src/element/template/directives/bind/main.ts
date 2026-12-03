@@ -40,7 +40,7 @@ function defineBindDirective(plugins: readonly BindPlugin[]) {
 
 		constructor(partInfo: PartInfo) {
 			super(partInfo);
-			assertPosition(isPropertyPartInfo(partInfo), 'bind', 'a property binding, e.g. `.value=${bind(...)}`');
+			assertPosition(isPropertyPartInfo(partInfo), 'bind', DEV && 'a property binding, e.g. `.value=${bind(...)}`');
 			if (DEV) assertBindableTarget(partInfo.element, partInfo.name);
 		}
 

@@ -1,3 +1,4 @@
+import { DEV } from '../../../../dev/flag.js';
 import { ResolvingDirective, directive, noChange, type AttributePartInfo, type PartInfo } from '../directive.js';
 import { PartType } from '../../parts/part.js';
 import { assertPosition } from '../assert-child-part.js';
@@ -65,7 +66,7 @@ class StyleMapDirective extends ResolvingDirective {
 
 	constructor(partInfo: PartInfo) {
 		super(partInfo);
-		assertPosition(partInfo.type === PartType.ATTRIBUTE && partInfo.name === 'style', 'styleMap', 'a "style" attribute');
+		assertPosition(partInfo.type === PartType.ATTRIBUTE && partInfo.name === 'style', 'styleMap', DEV && 'a "style" attribute');
 	}
 
 	/**
