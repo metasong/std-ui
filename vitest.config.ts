@@ -12,4 +12,5 @@ export default defineConfig({
 		environment: 'jsdom',
 		include: ['src/core/**/*.test.ts', 'src/ext/**/*.test.ts', 'src/router/**/*.test.ts', 'demo/**/*.test.ts'],
 	},
+	benchmark: { include: ['src/core/**/*.bench.ts'] },
 });

@@ -1,4 +1,5 @@
-import { DirectiveSlot, isDirectiveResult, noChange, type AttributePartInfo } from '../../directives/directive.js';
+import type { AttributePartInfo, DirectiveSlot } from '../../directives/directive.js';
+import { createDirectiveSlot, isDirectiveResult, noChange } from '../../directives/directive-runtime.js';
 import { PartType, type Modifier, type Part, warnIgnoredModifiers } from '../../parts/part.js';
 import { hasSignal, SignalBinding } from '../../parts/signal-binding.js';
 import { warnMisplacedValue } from '../../parts/misplaced-value.js';
@@ -142,7 +143,7 @@ export class AttributePart implements Part {
 	}
 
 	#slot(index: number): DirectiveSlot {
-		return (this.#slots[index] ??= new DirectiveSlot(value => this.#commitDirectiveValue(value)));
+		return (this.#slots[index] ??= createDirectiveSlot(value => this.#commitDirectiveValue(value)));
 	}
 
 	/** What a directive's `update()` returned, on a render or later when one of its signal arguments changed. */

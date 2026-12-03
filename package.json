@@ -16,6 +16,7 @@
 		"demo:publish": "node scripts/publish-demo.mjs",
 		"demo:preview": "vite preview --config demo/vite.config.ts",
 		"test": "vitest run",
+		"bench": "vitest bench --run",
 		"typecheck": "tsc --noEmit -p tsconfig.json"
 	},
 	"devDependencies": {

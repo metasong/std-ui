@@ -1,4 +1,5 @@
-import { DirectiveSlot, isDirectiveResult, noChange, type PropertyPartInfo } from '../../directives/directive.js';
+import type { DirectiveSlot, PropertyPartInfo } from '../../directives/directive.js';
+import { createDirectiveSlot, isDirectiveResult, noChange } from '../../directives/directive-runtime.js';
 import { PartType, type Modifier, type Part, warnIgnoredModifiers } from '../../parts/part.js';
 import { writeProperty } from './write-property.js';
 import { hasSignal, SignalBinding } from '../../parts/signal-binding.js';
@@ -7,7 +8,7 @@ import { RawValue } from '../../parts/raw-value.js';
 export class PropertyPart implements Part {
 	readonly valueCount = 1;
 	#value: unknown;
-	readonly #slot = new DirectiveSlot(result => this.#writeDirectiveResult(result));
+	#slot: DirectiveSlot | undefined; // created on the first directive value
 	readonly #partInfo: PropertyPartInfo;
 	readonly #el: Element;
 	readonly #name: string;
@@ -23,7 +24,7 @@ export class PropertyPart implements Part {
 
 	disconnect(): void {
 		this.#signal?.release();
-		this.#slot.disconnect();
+		this.#slot?.disconnect();
 	}
 
 	dispose(): void {
@@ -49,10 +50,10 @@ export class PropertyPart implements Part {
 		// `raw(x)` only stops signal following (see `update()`); once unwrapped, `x` is a plain value.
 		if (value instanceof RawValue) value = value.value;
 		else if (isDirectiveResult(value)) {
-			this.#writeDirectiveResult(this.#slot.apply(this.#partInfo, value));
+			this.#writeDirectiveResult((this.#slot ??= createDirectiveSlot(result => this.#writeDirectiveResult(result))).apply(this.#partInfo, value));
 			return;
 		}
-		this.#slot.disconnect();
+		this.#slot?.disconnect();
 		this.#write(value);
 	}
 

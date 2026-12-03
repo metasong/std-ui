@@ -1,4 +1,5 @@
-import { DirectiveSlot, isDirectiveResult, noChange, type ChildPartInfo } from '../directives/directive.js';
+import type { ChildPartInfo, DirectiveSlot } from '../directives/directive.js';
+import { createDirectiveSlot, isDirectiveResult, noChange } from '../directives/directive-runtime.js';
 import { PartType } from './part.js';
 import type { Part } from './part.js';
 import { hasSignal, SignalBinding } from './signal-binding.js';
@@ -30,7 +31,7 @@ export class ChildPart implements Part {
 	#renderer: ChildRenderer<any> | undefined;
 	/** The `Directive` instance bound here, if a `directive()`-made value (e.g. `unsafeHtml()`) was
 	 *  ever applied to this position; reused across renders - see `directives/directive.ts`. */
-	readonly #slot = new DirectiveSlot(value => this.#render(value));
+	#slot: DirectiveSlot | undefined; // created on the first directive value
 	/** This position's `ChildPartInfo`, built once and handed to directives - see `directives/directive.ts`. */
 	#partInfo: ChildPartInfo;
 	readonly #anchor: Comment;
@@ -66,9 +67,9 @@ export class ChildPart implements Part {
 
 	#apply(value: unknown): void {
 		if (DEV) warnMisplacedValue(value, 'child');
-		if (isDirectiveResult(value)) this.#render(this.#slot.apply(this.#partInfo, value));
+		if (isDirectiveResult(value)) this.#render((this.#slot ??= createDirectiveSlot(v => this.#render(v))).apply(this.#partInfo, value));
 		else {
-			this.#slot.disconnect();
+			this.#slot?.disconnect();
 			this.#render(value);
 		}
 	}
@@ -97,14 +98,14 @@ export class ChildPart implements Part {
 	 *  leaving the DOM untouched (so a detached element keeps its last rendered output). */
 	disconnect(): void {
 		this.#signal?.release();
-		this.#slot.disconnect();
+		this.#slot?.disconnect();
 		this.#renderer?.disconnect();
 	}
 
 	/** Removes this part's content and its anchor. @internal */
 	dispose(): void {
 		this.#signal?.release();
-		this.#slot.disconnect();
+		this.#slot?.disconnect();
 		this.#clear();
 		this.#anchor.remove();
 	}

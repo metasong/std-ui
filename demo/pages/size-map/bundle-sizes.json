@@ -1,17 +1,17 @@
 {
-	"generatedAt": "2026-12-03T20:40:32.752Z",
+	"generatedAt": "2026-12-03T20:46:20.195Z",
 	"bundles": [
 		{
 			"file": "std-ui-core.release.min.js",
-			"raw": 51801,
-			"gzip": 16519,
-			"brotli": 15087
+			"raw": 51861,
+			"gzip": 16531,
+			"brotli": 15080
 		},
 		{
 			"file": "std-ui-core.release.iife.min.js",
-			"raw": 50860,
-			"gzip": 16073,
-			"brotli": 14618
+			"raw": 50903,
+			"gzip": 16086,
+			"brotli": 14627
 		},
 		{
 			"file": "std-ui-ext.release.min.js",
@@ -30,26 +30,26 @@
 		{
 			"name": "core",
 			"path": "core",
-			"size": 113719,
-			"raw": 279747,
+			"size": 114370,
+			"raw": 280940,
 			"children": [
 				{
 					"name": "element",
 					"path": "core/element",
-					"size": 97797,
-					"raw": 241732,
+					"size": 98448,
+					"raw": 242925,
 					"children": [
 						{
 							"name": "template",
 							"path": "core/element/template",
-							"size": 74556,
-							"raw": 185164,
+							"size": 75207,
+							"raw": 186357,
 							"children": [
 								{
 									"name": "directives",
 									"path": "core/element/template/directives",
-									"size": 31689,
-									"raw": 78582,
+									"size": 32261,
+									"raw": 79581,
 									"children": [
 										{
 											"name": "structure",
@@ -262,8 +262,8 @@
 										{
 											"name": "directive.js",
 											"path": "core/element/template/directives/directive.js",
-											"size": 3701,
-											"raw": 10054
+											"size": 3479,
+											"raw": 9467
 										},
 										{
 											"name": "ref",
@@ -400,6 +400,12 @@
 											]
 										},
 										{
+											"name": "directive-runtime.js",
+											"path": "core/element/template/directives/directive-runtime.js",
+											"size": 794,
+											"raw": 1586
+										},
+										{
 											"name": "assert-child-part.js",
 											"path": "core/element/template/directives/assert-child-part.js",
 											"size": 451,
@@ -506,8 +512,8 @@
 								{
 									"name": "parts",
 									"path": "core/element/template/parts",
-									"size": 12301,
-									"raw": 30063,
+									"size": 12355,
+									"raw": 30179,
 									"children": [
 										{
 											"name": "signal-binding.js",
@@ -562,8 +568,8 @@
 										{
 											"name": "child-part.js",
 											"path": "core/element/template/parts/child-part.js",
-											"size": 1660,
-											"raw": 4503
+											"size": 1680,
+											"raw": 4558
 										},
 										{
 											"name": "part.js",
@@ -586,8 +592,8 @@
 										{
 											"name": "element-part.js",
 											"path": "core/element/template/parts/element-part.js",
-											"size": 536,
-											"raw": 1099
+											"size": 570,
+											"raw": 1160
 										},
 										{
 											"name": "signal-following-part.js",
@@ -606,20 +612,20 @@
 								{
 									"name": "custom-attributes",
 									"path": "core/element/template/custom-attributes",
-									"size": 10187,
-									"raw": 24880,
+									"size": 10212,
+									"raw": 24958,
 									"children": [
 										{
 											"name": "attribute",
 											"path": "core/element/template/custom-attributes/attribute",
-											"size": 3594,
-											"raw": 9747,
+											"size": 3605,
+											"raw": 9763,
 											"children": [
 												{
 													"name": "attribute-part.js",
 													"path": "core/element/template/custom-attributes/attribute/attribute-part.js",
-													"size": 3125,
-													"raw": 8955
+													"size": 3136,
+													"raw": 8971
 												},
 												{
 													"name": "attribute.custom-attribute.js",
@@ -664,14 +670,14 @@
 										{
 											"name": "property",
 											"path": "core/element/template/custom-attributes/property",
-											"size": 1828,
-											"raw": 3970,
+											"size": 1842,
+											"raw": 4032,
 											"children": [
 												{
 													"name": "property-part.js",
 													"path": "core/element/template/custom-attributes/property/property-part.js",
-													"size": 1134,
-													"raw": 2831
+													"size": 1148,
+													"raw": 2893
 												},
 												{
 													"name": "write-property.js",

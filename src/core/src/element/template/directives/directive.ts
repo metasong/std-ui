@@ -7,12 +7,10 @@
 // trimmed to the two binding kinds this engine
 // actually produces (no async/`ElementPart`/boolean-attribute/property/event directives).
 
-const directiveTag = Symbol('directiveResult');
+import { directiveTag, isDirectiveResult, noChange, provideDirectiveSlot } from './directive-runtime.js';
 
-/** Returned from `update()` to mean "I already applied my update (or there's nothing
- *  new to apply) - leave whatever's currently on the element alone". Distinct from returning
- *  `null`/`undefined`, which still means "remove this attribute". */
-export const noChange: unique symbol = Symbol('noChange');
+// Parts import these from `directive-runtime.ts` (not this module), so they stay out of a bundle without directives.
+export { isDirectiveResult, noChange };
 
 /**
  * What `update()` may return. Deliberately `unknown`, not a fixed union: what's
@@ -193,17 +191,6 @@ export interface DirectiveResult {
 }
 
 /**
- * @param value - Anything a template interpolation produced - a plain string/number, `null`, a
- *   `classMap()`/`styleMap()`/custom `directive()`-made call, etc.
- * @returns `true` only for values made by a `directive()`-made function (tagged with the private
- *   `directiveTag` symbol); `AttributePart` uses this to decide whether to dispatch to
- *   `applyDirective()` or just stringify the value as usual.
- */
-export function isDirectiveResult(value: unknown): value is DirectiveResult {
-	return typeof value === 'object' && value !== null && directiveTag in value;
-}
-
-/**
  * Turns a `Directive` subclass into the callable directive function consumers actually use in a
  * template, e.g. `directive(HelloDirective)` -> `hello`, used as `` t`...${hello('Ada')}...` ``.
  * The returned function's parameters are inferred from `update()`'s trailing parameters (see
@@ -332,3 +319,5 @@ export class DirectiveSlot {
 		return applied.value;
 	}
 }
+
+provideDirectiveSlot(DirectiveSlot);

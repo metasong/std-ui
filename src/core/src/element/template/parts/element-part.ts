@@ -1,4 +1,5 @@
-import { DirectiveSlot, isDirectiveResult, type ElementPartInfo } from '../directives/directive.js';
+import type { DirectiveSlot, ElementPartInfo } from '../directives/directive.js';
+import { createDirectiveSlot, isDirectiveResult } from '../directives/directive-runtime.js';
 import { PartType, type Part } from './part.js';
 import { DEV } from '../../../dev/flag.js';
 import { usageError } from '../../../util.js';
@@ -7,20 +8,20 @@ import { usageError } from '../../../util.js';
  *  directives (e.g. ref) make sense here; falsy values (cond && ref(r)) are ignored. */
 export class ElementPart implements Part {
 	readonly valueCount = 1;
-	readonly #slot = new DirectiveSlot();
+	#slot: DirectiveSlot | undefined; // created on the first directive value
 	readonly #partInfo: ElementPartInfo;
 	constructor(el: Element, host?: unknown) {
 		this.#partInfo = { type: PartType.ELEMENT, element: el, host };
 	}
 
 	disconnect(): void {
-		this.#slot.disconnect();
+		this.#slot?.disconnect();
 	}
 
 	update(values: readonly unknown[]): void {
 		const value = values[0];
 		if (isDirectiveResult(value)) {
-			this.#slot.apply(this.#partInfo, value);
+			(this.#slot ??= createDirectiveSlot()).apply(this.#partInfo, value);
 			return;
 		}
 		this.disconnect();
