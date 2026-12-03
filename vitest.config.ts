@@ -11,6 +11,7 @@ export default defineConfig({
 	test: {
 		environment: 'jsdom',
 		include: ['src/core/**/*.test.ts', 'src/ext/**/*.test.ts', 'src/router/**/*.test.ts', 'demo/**/*.test.ts'],
+		// Both sides of a comparison pay the same module-runner getter cost, so the warning only adds noise.
+		benchmark: { suppressExportGetterWarnings: true },
 	},
-	benchmark: { include: ['src/core/**/*.bench.ts'] },
 });

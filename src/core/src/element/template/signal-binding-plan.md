@@ -213,6 +213,9 @@ Done: `SignalBinding`; child, attribute, `?attr` and `.prop` positions; `raw()` 
 
 ## Perf profile
 
+For a generic before/after check of any render change (plain and directive rows), use `render.bench.ts`:
+`npm run bench:save` on the old code, `npm run bench` on the new code.
+
 Harness: `parts/signal-binding.perf.ts`. Run (PowerShell):
 
 ```

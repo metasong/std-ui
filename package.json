@@ -17,6 +17,7 @@
 		"demo:preview": "vite preview --config demo/vite.config.ts",
 		"test": "vitest run",
 		"bench": "vitest bench --run",
+		"bench:save": "node -e \"process.env.VITE_BENCH_SAVE='1';process.exitCode=require('child_process').spawnSync('npx',['vitest','bench','--run'],{stdio:'inherit',shell:true}).status\"",
 		"typecheck": "tsc --noEmit -p tsconfig.json"
 	},
 	"devDependencies": {
