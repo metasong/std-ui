@@ -29,7 +29,16 @@ export interface RowSource<R extends object> {
 }
 
 /** Kinds of `RowOp`. Numbers, so a hot loop compares integers; a const object rather than an `enum` to stay erasable. */
-export const RowOpType = { Insert: 0, Remove: 1, Move: 2, Reset: 3 } as const;
+export const RowOpType = {
+	/** Rows were added at `index`; the rows from there on move down. */
+	Insert: 0,
+	/** Rows were removed starting at `index`; their DOM and effects are dropped. */
+	Remove: 1,
+	/** `count` rows moved from `from` to `to`; their DOM is moved, not rebuilt. */
+	Move: 2,
+	/** The list was replaced wholesale. It has no payload, so a reader cannot replay it and `map` diffs the whole list. */
+	Reset: 3,
+} as const;
 
 /**
  * One structural edit. Ops are applied in order, so every index is into the list as it is after the previous ops.

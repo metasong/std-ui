@@ -13,16 +13,19 @@
 	"exports": {
 		".": {
 			"types": "./dist/esm/index.d.ts",
+			"production": "./dist/esm-prod/index.js",
 			"import": "./dist/esm/index.js",
 			"default": "./dist/esm/index.js"
 		},
 		"./context": {
-			"types": "./dist/esm/decorators/context/index.d.ts",
-			"import": "./dist/esm/decorators/context/index.js",
-			"default": "./dist/esm/decorators/context/index.js"
+			"types": "./dist/esm/element/decorators/context/index.d.ts",
+			"production": "./dist/esm-prod/element/decorators/context/index.js",
+			"import": "./dist/esm/element/decorators/context/index.js",
+			"default": "./dist/esm/element/decorators/context/index.js"
 		},
 		"./store": {
 			"types": "./dist/esm/reactive/store/index.d.ts",
+			"production": "./dist/esm-prod/reactive/store/index.js",
 			"import": "./dist/esm/reactive/store/index.js",
 			"default": "./dist/esm/reactive/store/index.js"
 		},
@@ -38,7 +41,8 @@
 	},
 	"scripts": {
 		"clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
-		"build": "npm run clean && tsc -p tsconfig.build.json && npm run build:bundle && npm run build:release",
+		"build": "npm run clean && tsc -p tsconfig.build.json && npm run build:prod-esm && npm run build:bundle && npm run build:release",
+		"build:prod-esm": "node ../../scripts/make-prod-esm.mjs .",
 		"build:bundle": "vite build --config vite.bundle.config.ts",
 		"build:release": "vite build --config vite.release.config.ts",
 		"prepublishOnly": "npm run build",

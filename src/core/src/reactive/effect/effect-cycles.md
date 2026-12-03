@@ -23,7 +23,7 @@ result. If you need that, split the write into a separate effect, or read with `
 ## 2. Cycle guard (`scheduler.ts`, `flush`)
 
 The self-write guard cannot see indirect cycles: effect A writes what B reads, and B writes what A
-reads. `CycleGuard` (`dev/effect-cycle-guard.ts`), used by `flush()`, counts re-runs per effect
+reads. `countRun()` in `scheduler.ts`, used by `flush()`, counts re-runs per effect
 across consecutive flushes (the count resets when a flush leaves nothing pending). After
 `MAX_RERUNS_PER_CHAIN` (100) it clears the queue and throws an error instead of freezing. The
 limit applies in all builds.

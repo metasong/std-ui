@@ -17,6 +17,7 @@
 	"exports": {
 		".": {
 			"types": "./dist/esm/index.d.ts",
+			"production": "./dist/esm-prod/index.js",
 			"import": "./dist/esm/index.js",
 			"default": "./dist/esm/index.js"
 		},
@@ -38,7 +39,8 @@
 	},
 	"scripts": {
 		"clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
-		"build": "npm run clean && tsc -p tsconfig.build.json && npm run build:bundle",
+		"build": "npm run clean && tsc -p tsconfig.build.json && npm run build:prod-esm && npm run build:bundle",
+		"build:prod-esm": "node ../../scripts/make-prod-esm.mjs .",
 		"build:bundle": "vite build --config vite.bundle.config.ts",
 		"prepublishOnly": "npm run build",
 		"test": "vitest run --root .. --config vitest.config.ts router",

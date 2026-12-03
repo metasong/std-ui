@@ -5,7 +5,7 @@ import { Signal } from 'signal-polyfill';
 import { computed, signalTarget, type ReadableSignal } from '../signal/index.js';
 import { isStandardSignal, type StandardSignal } from '../signal/signal-type.js';
 import { untrack, Watcher } from '../signal/tracking.js';
-import { cycleGuard, dequeue, enqueue, type Job } from './scheduler.js';
+import { trackOrigin, forgetJob, dequeue, enqueue, type Job } from './scheduler.js';
 
 /**
  * The one-signal case of `effect()`: a `Watcher` straight on `source`, no tracked body in between. Cheaper
@@ -62,7 +62,7 @@ class SignalWatch implements Job {
 		this.#watcher = new Watcher(() => {
 			if (!this.#disposed) enqueue(this);
 		});
-		cycleGuard.register(this, onValue, name, source, true);
+		trackOrigin(this, onValue, name, source, true);
 		this.#watcher.watch(source);
 		// First run is synchronous, like an effect's. Untracked here, once, so a watch created inside another
 		// effect (a part inside the host's template effect) does not make that effect depend on `source` or on
@@ -101,7 +101,7 @@ class SignalWatch implements Job {
 		if (this.#disposed) return;
 		this.#disposed = true;
 		dequeue(this);
-		cycleGuard.unregister(this);
+		forgetJob(this);
 		this.#watcher.unwatch(this.#source);
 		this.#last = undefined;
 	};

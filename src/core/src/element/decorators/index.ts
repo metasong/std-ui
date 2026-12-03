@@ -1,5 +1,7 @@
-export { tag, defineElement, type AttributesMap, type DefineElementOptions } from './tag/index.js';
+export { tag, defineElement } from './tag/index.js';
 export { attribute, type AttributeOptions } from './attribute/attribute.decorator.js';
+export { defineAttributes, type AttributesMap } from './attribute/define-attributes.js';
+export { addClassFinalizer, type ClassFinalizer } from './class-finalizers.js';
 export { type AttributeConverter, type AttributeType } from './attribute/converter.js';
 export { parseAttribute, serializeAttribute } from './attribute/converter.js';
 export {

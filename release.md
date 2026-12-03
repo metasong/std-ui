@@ -7,19 +7,19 @@
 
 | File | Minified | Gzip | Brotli |
 |---|---|---|---|
-| `std-ui-core.min.js` | 81.98 kB | 23.39 kB | 20.77 kB |
-| `std-ui-core.iife.min.js` | 62.56 kB | 20.55 kB | 18.55 kB |
-| `std-ui-core.release.min.js` | 53.74 kB | 16.95 kB | 15.44 kB |
-| `std-ui-core.release.iife.min.js` | 52.57 kB | 16.46 kB | 14.96 kB |
-| `std-ui-ext.min.js` | 65.72 kB | 19.80 kB | 17.59 kB |
-| `std-ui-ext.iife.min.js` | 50.68 kB | 17.43 kB | 15.80 kB |
-| `std-ui-ext.release.min.js` | 62.84 kB | 18.72 kB | 16.70 kB |
-| `std-ui-ext.release.iife.min.js` | 48.08 kB | 16.43 kB | 14.92 kB |
+| `std-ui-core.min.js` | 81.48 kB | 23.44 kB | 20.83 kB |
+| `std-ui-core.iife.min.js` | 62.28 kB | 20.62 kB | 18.60 kB |
+| `std-ui-core.release.min.js` | 53.38 kB | 16.99 kB | 15.51 kB |
+| `std-ui-core.release.iife.min.js` | 52.23 kB | 16.54 kB | 15.00 kB |
+| `std-ui-ext.min.js` | 67.48 kB | 20.15 kB | 17.90 kB |
+| `std-ui-ext.iife.min.js` | 51.87 kB | 17.70 kB | 16.01 kB |
+| `std-ui-ext.release.min.js` | 64.50 kB | 19.06 kB | 16.98 kB |
+| `std-ui-ext.release.iife.min.js` | 49.16 kB | 16.68 kB | 15.17 kB |
 
 ### npm packages (compiled `.js`, unminified; excludes maps and `.d.ts`)
 
 | Package | Files | Raw | Gzip |
 |---|---|---|---|
-| `core` | 125 | 286.40 kB | 80.38 kB |
-| `ext` | 91 | 179.44 kB | 48.70 kB |
+| `core` | 122 | 284.18 kB | 80.02 kB |
+| `ext` | 97 | 186.16 kB | 50.33 kB |
 <!-- SIZE:END -->

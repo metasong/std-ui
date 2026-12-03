@@ -20,13 +20,13 @@ import { render, disconnectRendered, type CSSResultGroup, type TemplateResult } 
 
 export {
 	attribute,
+	defineAttributes,
 	defineElement,
 	tag,
 	type AttributeConverter,
 	type AttributeOptions,
 	type AttributeType,
 	type AttributesMap,
-	type DefineElementOptions,
 } from './decorators/index.js';
 
 export { addClassHooks, type Cleanup, type UIElementHooks } from './ui-element-hooks.js';

@@ -2,12 +2,12 @@ export {
 	tag,
 	attribute,
 	defineElement,
+	defineAttributes,
 	UIElement,
 	type AttributeConverter,
 	type AttributeOptions,
 	type AttributesMap,
 	type AttributeType,
-	type DefineElementOptions,
 } from './element/ui-element.js';
 export { addClassHooks, type UIElementHooks, type Cleanup } from './element/ui-element-hooks.js';
 export { UIFeat } from './element/feat/index.js';

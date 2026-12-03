@@ -28,9 +28,8 @@ class UserBadge extends UIElement {
 	readonly count = store(0);
 	readonly label = store('Guest');
 }
-defineElement('user-badge', UserBadge, {
-	attributes: { count: { type: Number, reflect: true }, label: {} }, // keys: any field of the class
-});
+// keys: any field of the class; call defineAttributes before defineElement
+defineElement('user-badge', defineAttributes(UserBadge, { count: { type: Number, reflect: true }, label: {} }));
 ```
 
 `@attribute()` works on a **`store()` store** or on a **plain field**; it registers the attribute and never touches the

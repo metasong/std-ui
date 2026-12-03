@@ -3,7 +3,7 @@
 
 import { Signal } from 'signal-polyfill';
 import { untrack, Watcher } from '../signal/tracking.js';
-import { cycleGuard, dequeue, enqueue, type Job } from './scheduler.js';
+import { trackOrigin, forgetJob, dequeue, enqueue, type Job } from './scheduler.js';
 
 /**
  * Call inside an `effect()` body to register cleanup that runs before the next re-run, and on dispose.
@@ -50,7 +50,7 @@ export class Effect implements Job {
 		this.#watcher = new Watcher(() => {
 			if (!this.#disposed) enqueue(this);
 		});
-		cycleGuard.register(this, action, name, this.#body as Signal.Computed<unknown>);
+		trackOrigin(this, action, name, this.#body as Signal.Computed<unknown>);
 		this.#watcher.watch(this.#body);
 		// First run is synchronous so initial DOM sync isn't deferred a tick. Untracked, once, so an effect created
 		// inside another effect or computed does not subscribe that one to this body (it would then carry an extra
@@ -79,7 +79,7 @@ export class Effect implements Job {
 		this.#watcher.unwatch(this.#body);
 		this.#action = action;
 		this.#body = this.#createBody();
-		cycleGuard.register(this, action, this.#name, this.#body as Signal.Computed<unknown>);
+		trackOrigin(this, action, this.#name, this.#body as Signal.Computed<unknown>);
 		this.#watcher.watch(this.#body);
 		// The old body's pending re-run (if any) is moot: the new body runs now, and a stale job would be counted as a re-run.
 		dequeue(this);
@@ -107,7 +107,7 @@ export class Effect implements Job {
 		if (this.#disposed) return;
 		this.#disposed = true;
 		dequeue(this);
-		cycleGuard.unregister(this);
+		forgetJob(this);
 		this.#watcher.unwatch(this.#body);
 		this.#runCleanup();
 	};

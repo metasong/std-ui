@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attribute, defineElement, tag, UIElement } from '../ui-element.js';
+import { attribute, defineAttributes, defineElement, tag, UIElement } from '../ui-element.js';
 import { state } from '../../reactive/index.js';
 
 // `@attribute()` only registers metadata about a field that already is a store, and the decorator-free
@@ -28,9 +28,7 @@ describe('defineElement() - the decorator-free path', () => {
 			readonly label = state('hi');
 			readonly internalOnly = state('x');
 		}
-		defineElement('define-el-basic', Foo, {
-			attributes: { count: { type: Number, reflect: true }, label: {} },
-		});
+		defineElement('define-el-basic', defineAttributes(Foo, { count: { type: Number, reflect: true }, label: {} }));
 
 		expect((Foo as unknown as { observedAttributes?: string[] }).observedAttributes).toEqual(['count', 'label']);
 
@@ -56,7 +54,7 @@ describe('defineElement() - the decorator-free path', () => {
 			readonly active = state(false);
 			readonly config = state({ a: 1 });
 		}
-		defineElement('define-el-infer', Foo, { attributes: { active: { reflect: true }, config: { reflect: true } } });
+		defineElement('define-el-infer', defineAttributes(Foo, { active: { reflect: true }, config: { reflect: true } }));
 
 		const el = document.createElement('define-el-infer') as Foo;
 		document.body.appendChild(el);
@@ -75,7 +73,7 @@ describe('defineElement() - the decorator-free path', () => {
 		class Foo extends UIElement {
 			readonly count = state(0);
 		}
-		defineElement('define-el-upgrade', Foo, { attributes: { count: { type: Number } } });
+		defineElement('define-el-upgrade', defineAttributes(Foo, { count: { type: Number } }));
 
 		const el = host.firstElementChild as Foo;
 		expect(el.count.get()).toBe(7);
@@ -86,11 +84,28 @@ describe('defineElement() - the decorator-free path', () => {
 		class Foo extends UIElement {
 			plain = 3;
 		}
-		defineElement('define-el-plain', Foo, { attributes: { plain: { type: Number } } });
+		defineElement('define-el-plain', defineAttributes(Foo, { plain: { type: Number } }));
 
 		const el = document.createElement('define-el-plain') as Foo;
 		el.setAttribute('plain', '8');
 		expect(el.plain).toBe(8);
+	});
+
+	it('defines a class without attributes (no observedAttributes)', () => {
+		class Foo extends UIElement {}
+		defineElement('define-el-none', Foo);
+
+		expect(Object.prototype.hasOwnProperty.call(Foo, 'observedAttributes')).toBe(false);
+		expect(document.createElement('define-el-none')).toBeInstanceOf(Foo);
+	});
+
+	it('sets observedAttributes for an @attribute() class defined with defineElement()', () => {
+		class Foo extends UIElement {
+			@attribute({ type: Number }) readonly count = state(0);
+		}
+		defineElement('define-el-decorated', Foo);
+
+		expect((Foo as unknown as { observedAttributes?: string[] }).observedAttributes).toEqual(['count']);
 	});
 
 	it('shares attribute defs with subclasses', () => {
@@ -100,7 +115,7 @@ describe('defineElement() - the decorator-free path', () => {
 		class Child extends Base {
 			readonly label = state('a');
 		}
-		defineElement('define-el-child', Child, { attributes: { count: { type: Number }, label: {} } });
+		defineElement('define-el-child', defineAttributes(Child, { count: { type: Number }, label: {} }));
 
 		const el = document.createElement('define-el-child') as Child;
 		el.setAttribute('count', '4');

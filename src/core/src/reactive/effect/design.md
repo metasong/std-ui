@@ -89,7 +89,7 @@ signal.set(...)
 
 microtask: flush()
   batch = pending; pending = new Set()           swap, no copy
-  for each effect: cycleGuard.count(fx); fx.run()
+  for each effect: countRun(fx); fx.run()
 
 effect.run()
   body.get()                     recomputes only if a source really changed
@@ -140,7 +140,7 @@ An effect is referenced by every signal it read, so nothing collects it automati
 
 ## Cycle guard
 
-[`dev/effect-cycle-guard.ts`](./dev/effect-cycle-guard.ts) counts re-runs per effect across a
+`countRun()` in [`scheduler.ts`](./scheduler.ts) counts re-runs per effect across a
 chain of consecutive flushes. Past 100 it clears `pending` and throws, so a cycle fails instead of
 freezing the page in an endless microtask loop. See [`effect-cycles.md`](./effect-cycles.md).
 

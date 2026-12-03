@@ -9,12 +9,12 @@ Everything else is **opt-in registration**, available in two equivalent forms:
 |---|---|---|
 | Reactive field | — | `readonly count = store(0)` |
 | Define the element | `@tag('my-el')` | `defineElement('my-el', MyEl)` |
-| Attribute ↔ store | `@attribute(opts)` on a store field | `defineElement(name, MyEl, { attributes: { count: opts } })` |
+| Attribute ↔ store | `@attribute(opts)` on a store field | `defineElement(name, defineAttributes(MyEl, { count: opts }))` |
 Both forms feed the same registries, so they can be mixed freely. Decorators need a TS/Babel build
 step (browsers don't run them); the decorator-free form works with none.
 
 ```ts
-import { UIElement, defineElement, store, t } from '../../index.js';
+import { UIElement, defineAttributes, defineElement, store, t } from '../../index.js';
 
 class UserBadge extends UIElement {
 	readonly count = store(0);                 // attribute-mirrored (see defineElement below)
@@ -24,9 +24,7 @@ class UserBadge extends UIElement {
 		return t`<span>${this.label.get()}: ${this.count.get()}</span><input />`;
 	}
 }
-defineElement('user-badge', UserBadge, {
-	attributes: { count: { type: Number, reflect: true }, label: {} },
-});
+defineElement('user-badge', defineAttributes(UserBadge, { count: { type: Number, reflect: true }, label: {} }));
 ```
 
 Same thing with decorators:

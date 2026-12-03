@@ -1,4 +1,4 @@
-import { defineObservedAttributes } from '../attribute/metadata.js';
+import { runClassFinalizers } from '../class-finalizers.js';
 import { metadataSymbol } from '../class-registry.js';
 
 // `metadataSymbol` is the shared `Symbol.metadata` polyfill (`../class-registry.ts`) -
@@ -7,8 +7,8 @@ import { metadataSymbol } from '../class-registry.js';
 /**
  * Class decorator that registers the decorated `UIElement` subclass as a custom element under
  * `name` (optional sugar - `defineElement()` in `./define-element.ts` is the decorator-free
- * equivalent). Also wires up `observedAttributes` from any `@attribute()`-decorated fields (see
- * `./attribute/`) so the browser calls `attributeChangedCallback` for them - must run before
+ * equivalent). Also runs the class finalizers (`../class-finalizers.ts`), e.g. the one `@attribute()` registers to
+ * set `observedAttributes` so the browser calls `attributeChangedCallback` - must run before
  * `customElements.define()`, which reads `observedAttributes` once, at definition time.
  *
  * Also eagerly copies `context.metadata` onto `ctor[Symbol.metadata]` *before* calling
@@ -28,7 +28,7 @@ import { metadataSymbol } from '../class-registry.js';
  */
 export function tag(name: string) {
 	return function <T extends CustomElementConstructor>(ctor: T, context: ClassDecoratorContext): T {
-		defineObservedAttributes(ctor, context);
+		runClassFinalizers(ctor, context);
 		// `context.metadata` is always populated for a class decorator (TC39 stage-3 decorators) -
 		// the `?? {}` only satisfies this lib's `DecoratorMetadata | undefined` typing.
 		(ctor as unknown as Record<symbol, object>)[metadataSymbol] = context.metadata ?? {};

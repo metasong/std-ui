@@ -27,7 +27,7 @@ branches on `type` - only `parseAttribute` / `serializeAttribute` with each def'
 `AttributeDef` (`{ key, attribute, reflect, converter, infer? }`). Both entry points use it:
 
 - `@attribute(opts)` -> `attributeDefs.register(context.metadata, def)`.
-- `defineElement(name, Class, { attributes: { count: opts } })` ->
+- `defineAttributes(Class, { count: opts })` ->
   `attributeDefs.register(ownMetadata(Class), def)`.
 
 The decorator accepts any plain class field (a `store()` store or a plain value) and never touches the field. `attributeDefs` is a

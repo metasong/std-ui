@@ -17,13 +17,10 @@ function captureStacks(): boolean {
 	return (globalThis as { __STD_UI_EFFECT_STACKS__?: boolean }).__STD_UI_EFFECT_STACKS__ !== false;
 }
 import { Signal } from 'signal-polyfill';
-import { DEV } from '../../../dev/flag.js';
 
 /**
- * Counts re-runs per effect across a chain of consecutive flushes. Once one effect exceeds `limit`
- * re-runs, `count()` calls `onTrip` (so the caller can drop its queue), resets itself, and throws.
- *
- * When `DEV` is on, each effect is remembered by where it came from, so the error can name it:
+ * DEV only (built in `scheduler.ts` only when `DEV` is on, so release builds drop it): remembers where each
+ * live effect came from, so the error for a cycle can name it:
  * - by default its creation site, captured as an `Error` (V8 formats `.stack` lazily; about 7us per effect);
  * - by its `name`, when `effect(fn, null, { name })` gave one (no stack captured; used by library internals);
  * - by the start of its body, when stack capture is switched off (`__STD_UI_EFFECT_STACKS__ = false`).
@@ -47,67 +44,35 @@ import { DEV } from '../../../dev/flag.js';
  *     reads: computed, state(100)
  * ```
  */
-export class CycleGuard {
-	/** Re-run counts for the current chain; cleared once a flush leaves nothing pending. */
-	readonly #runs = new Map<Watcher, number>();
-	/** Creation-site `Error` (or the effect body, when stack capture is off) of each live effect (dev only). */
-	readonly #origins = new Map<Watcher, Origin>();
-	/** Tracked body of each live effect, to list the signals it reads when a cycle is reported (dev only). */
-	readonly #bodies = new Map<Watcher, Signal.State<unknown> | Signal.Computed<unknown>>();
-	/** Watchers whose `#bodies` entry is the one signal they read, not a computed body to introspect (dev only). */
-	readonly #direct = new Set<Watcher>();
-	readonly #limit: number;
-	readonly #onTrip: () => void;
+export class EffectOrigins {
+	/** Creation-site `Error` (or the effect body, when stack capture is off) of each live effect. */
+	readonly origins = new Map<Watcher, Origin>();
+	/** Tracked body of each live effect, to list the signals it reads when a cycle is reported. */
+	readonly bodies = new Map<Watcher, Signal.State<unknown> | Signal.Computed<unknown>>();
+	/** Watchers whose `bodies` entry is the one signal they read, not a computed body to introspect. */
+	readonly direct = new Set<Watcher>();
 
-	/** `onTrip` is called right before throwing, e.g. to clear the caller's pending queue. */
-	constructor(limit: number, onTrip: () => void) {
-		this.#limit = limit;
-		this.#onTrip = onTrip;
-	}
-
-	/** Remembers where `watcher`'s effect was created. Call from `effect()`. `reads` is the effect's tracked body, or,
+	/** Remembers where `watcher`'s effect was created. `reads` is the effect's tracked body, or,
 	 *  with `direct`, the one signal it watches (`watchSignal()`). */
 	register(watcher: Watcher, action: (...args: never[]) => void, name: string | undefined, reads: Signal.State<unknown> | Signal.Computed<unknown>, direct = false): void {
-		if (!DEV) return;
-		this.#origins.set(watcher, name ?? (captureStacks() ? new Error() : action));
-		this.#bodies.set(watcher, reads);
-		if (direct) this.#direct.add(watcher);
+		this.origins.set(watcher, name ?? (captureStacks() ? new Error() : action));
+		this.bodies.set(watcher, reads);
+		if (direct) this.direct.add(watcher);
 	}
 
-	/** Forgets `watcher`. Call from the effect's dispose. */
 	unregister(watcher: Watcher): void {
-		this.#origins.delete(watcher);
-		this.#bodies.delete(watcher);
-		this.#direct.delete(watcher);
-		this.#runs.delete(watcher);
-	}
-
-	/** Counts one re-run of `watcher`; throws if it exceeded the limit. */
-	count(watcher: Watcher): void {
-		const n = (this.#runs.get(watcher) ?? 0) + 1;
-		if (n > this.#limit) {
-			const message = DEV ? describeCycle(this.#limit, this.#runs, this.#origins, this.#bodies, this.#direct, watcher) : `effect re-ran more than ${this.#limit} times (cycle?)`;
-			this.#onTrip();
-			this.#runs.clear();
-			throw new Error(message);
-		}
-		this.#runs.set(watcher, n);
-	}
-
-	/** Ends the chain (nothing pending any more). */
-	reset(): void {
-		this.#runs.clear();
+		this.origins.delete(watcher);
+		this.bodies.delete(watcher);
+		this.direct.delete(watcher);
 	}
 }
 
 /** DEV only. A module-level function, not a method: class methods survive minification even when
  *  unreachable, so the long message text would ship in release builds. */
-function describeCycle(
+export function describeCycle(
 	limit: number,
 	runs: ReadonlyMap<Watcher, number>,
-	origins: ReadonlyMap<Watcher, Origin>,
-	bodies: ReadonlyMap<Watcher, Signal.State<unknown> | Signal.Computed<unknown>>,
-	direct: ReadonlySet<Watcher>,
+	{ origins, bodies, direct }: EffectOrigins,
 	offender: Watcher,
 ): string {
 	const suspects = [...runs].filter(([w, n]) => w !== offender && n > 1);

@@ -1,7 +1,8 @@
 // The shared microtask flush behind `effect()` and `watchSignal()`: a queue of jobs, the cycle guard, and
 // `whenFlushed()`. A job is anything with `run()`; it enqueues itself when its `Watcher` is notified.
 
-import { CycleGuard } from './dev/effect-cycle-guard.js';
+import { DEV } from '../../dev/flag.js';
+import { describeCycle, EffectOrigins } from './dev/effect-cycle-guard.js';
 
 /** Something the flush can re-run: an `Effect`, or a `SignalWatch`. */
 export interface Job {
@@ -15,8 +16,34 @@ let flushScheduled = false;
 /** Max re-runs of one job within a single chain of consecutive flushes before we assume a cycle. */
 const MAX_RERUNS_PER_CHAIN = 100;
 
-/** Shared by every job: counts re-runs per chain, and (dev) remembers where each job came from. */
-export const cycleGuard = new CycleGuard(MAX_RERUNS_PER_CHAIN, () => pending.clear());
+/** Re-run counts for the current chain; cleared once a flush leaves nothing pending. */
+const runs = new Map<Job, number>();
+
+/** Built only in DEV (not `new` unconditionally) so release bundlers can drop the whole guard-diagnostics module. */
+const origins: EffectOrigins | undefined = DEV ? new EffectOrigins() : undefined;
+
+/** DEV only: remembers where `job` was created, so a cycle error can name it. */
+export function trackOrigin(...args: Parameters<EffectOrigins['register']>): void {
+	origins?.register(...args);
+}
+
+/** Forgets `job`'s re-run count and origin. Call from its dispose. */
+export function forgetJob(job: Job): void {
+	runs.delete(job);
+	origins?.unregister(job);
+}
+
+/** Counts one re-run of `job` in this chain; throws (after dropping the queue) once it exceeds the limit. */
+function countRun(job: Job): void {
+	const n = (runs.get(job) ?? 0) + 1;
+	if (n > MAX_RERUNS_PER_CHAIN) {
+		const message = DEV ? describeCycle(MAX_RERUNS_PER_CHAIN, runs, origins!, job) : `effect re-ran more than ${MAX_RERUNS_PER_CHAIN} times (cycle?)`;
+		pending.clear();
+		runs.clear();
+		throw new Error(message);
+	}
+	runs.set(job, n);
+}
 
 /** Queues `job` for the next flush (once, however many writes notified it). Call from a `Watcher` notify callback. */
 export function enqueue(job: Job): void {
@@ -67,13 +94,13 @@ function flush(): void {
 		let errors: unknown[] | undefined;
 		for (const fx of batch) {
 			try {
-				cycleGuard.count(fx);
+				countRun(fx);
 				fx.run();
 			} catch (err) {
 				(errors ??= []).push(err);
 			}
 		}
-		if (pending.size === 0) cycleGuard.reset();
+		if (pending.size === 0) runs.clear();
 		if (errors) {
 			if (errors.length === 1) throw errors[0];
 			throw new AggregateError(errors, `${errors.length} effects threw during one flush`);

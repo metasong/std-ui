@@ -9,11 +9,12 @@
 // The field is just the store (`count = store(0)`) - this decorator only *registers* an
 // `AttributeDef` (via `createAttributeDef()` in `./metadata.ts`), it never touches the field. It can
 // only be applied to a store-typed field. The decorator-free equivalent is
-// `defineElement(name, Class, { attributes: { count: options } })` (`../define-element.ts`), which
+// `defineAttributes(Class, { count: options })` (`./define-attributes.ts`), which
 // registers the very same def.
 
 import { type AttributeConverter, type AttributeType } from './converter.js';
-import { attributeDefs, createAttributeDef } from './metadata.js';
+import { attributeDefs, createAttributeDef, defineObservedAttributes } from './metadata.js';
+import { addClassFinalizer } from '../class-finalizers.js';
 import { addClassHooks } from '../../ui-element-hooks.js';
 import { attributeHooks } from './wire-reflect.js';
 import { DEV } from '../../../dev/flag.js';
@@ -96,5 +97,6 @@ export function attribute(options: AttributeOptions = {}) {
 		const def = createAttributeDef(context.name, options);
 		attributeDefs.register(context.metadata as object, def);
 		addClassHooks(context.metadata as object, attributeHooks);
+		addClassFinalizer(context.metadata as object, defineObservedAttributes);
 	};
 }
