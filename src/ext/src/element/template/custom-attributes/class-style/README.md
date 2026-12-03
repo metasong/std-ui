@@ -15,10 +15,12 @@ t`<div class.active=${this.isActive} style.color=${this.color}></div>`; // signa
 ## Rules
 
 - Exactly one modifier names the entry; `:arg` and valued modifiers throw.
-- One interpolation, no static text: `class.active="x${a}"` throws.
+- `class.name`: one interpolation, no static text; `class.active="x${a}"` throws, since the value is only a truthiness toggle.
+- `style.prop` also takes static text and several interpolations, `style.margin="${a}px ${b}px"`. They are joined into one
+  value, and `null` or `undefined` inside the text counts as `''`. Removal by `null` applies only to a bare `style.prop=${v}`.
 - Only matches when a modifier is present, so plain `class="..."` and `style="..."` are untouched.
 - Re-applies only when the value changes (`Object.is`).
-- A signal value is followed: a change patches only that entry and the host template does not re-render. This comes from `followSignals: true` on the extension.
+- A signal value, or any signal among several interpolations, is followed: a change patches only that entry and the host template does not re-render. This comes from `followSignals: true` on the extension.
 
 ## Files
 

@@ -14,7 +14,7 @@ export class DemoFeatCounter extends UIElement {
 
 	protected override template() {
 		return () => {
-			return t`<div tabindex="0">count: <b>${this.count.get()}</b> <small>focus, then ArrowUp / ArrowDown</small></div>`;
+			return t`<div tabindex="0">count: <b>${this.count}</b> <small>focus, then ArrowUp / ArrowDown</small></div>`;
 		};
 	}
 }

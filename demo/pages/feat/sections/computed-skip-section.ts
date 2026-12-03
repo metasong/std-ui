@@ -34,7 +34,7 @@ export class DemoFeatComputedSkip extends UIElement {
 				<div>
 					<button type="button" @click=${() => this.leaf.update((n) => n + 1)}>leaf +1 (parity flips)</button>
 					<button type="button" @click=${() => this.leaf.update((n) => n + 2)}>leaf +2 (parity same)</button>
-					<p>leaf: <b>${this.leaf.get()}</b> &rarr; parent: <b>${this.parent.get()}</b></p>
+					<p>leaf: <b>${this.leaf}</b> &rarr; parent: <b>${this.parent}</b></p>
 					<p>mid ran <b>${r.mid}</b>, parent ran <b>${r.parent}</b>, effect ran <b>${r.effect}</b></p>
 				</div>
 			`;

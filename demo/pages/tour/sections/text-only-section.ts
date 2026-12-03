@@ -30,10 +30,10 @@ export class DemoTextOnlySection extends UIElement {
 				</p>
 
 				<div class="demo-actions">
-					<label>name <input .value=${this.name.get()} @input=${(e: Event) => this.name.set((e.target as HTMLInputElement).value)} /></label>
+					<label>name <input .value=${this.name} @input=${(e: Event) => this.name.set((e.target as HTMLInputElement).value)} /></label>
 					<label>
 						hue
-						<input type="range" min="0" max="360" .value=${this.hue.get()}
+						<input type="range" min="0" max="360" .value=${this.hue}
 							@input=${(e: Event) => this.hue.set(Number((e.target as HTMLInputElement).value))} />
 					</label>
 				</div>

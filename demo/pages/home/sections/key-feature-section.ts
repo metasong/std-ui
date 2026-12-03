@@ -24,7 +24,7 @@ export class DemoHomeCounter extends UIElement {
 
 	protected override template() {
 		return () => {
-			return t`<button class=${this.theme.mode} @click=${() => this.count.set(this.count.get() + 1)}>Clicked ${this.count.get()} times</button>`;
+			return t`<button class=${this.theme.mode} @click=${() => this.count.set(this.count.get() + 1)}>Clicked ${this.count} times</button>`;
 		};
 	}
 }

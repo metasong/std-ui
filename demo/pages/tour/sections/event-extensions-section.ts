@@ -25,7 +25,7 @@ export class DemoEventExtensionsSection extends UIElement {
 						@input=${(e: Event) => this.typed.set((e.target as HTMLInputElement).value)}
 						@input.debounce:300=${(e: Event) => this.debounced.set((e.target as HTMLInputElement).value)}
 					/>
-					<span>live: ${this.typed.get()} | debounced: ${this.debounced.get()}</span>
+					<span>live: ${this.typed} | debounced: ${this.debounced}</span>
 				</div>
 	
 				<div class="demo-actions">

@@ -164,7 +164,7 @@ export class DemoTreemapMap extends UIElement {
 				</ul>
 				<div class="detail" aria-live="polite">
 					${sel
-						? t`<code>${labelPath(sel)}</code> - <strong>${formatKb(sel.size)}</strong> ${this.unit.get()}
+						? t`<code>${labelPath(sel)}</code> - <strong>${formatKb(sel.size)}</strong> ${this.unit}
 							(${((sel.size / tree.size) * 100).toFixed(1)}% of ${tree.name})${sel.raw ? t`, ${formatKb(sel.raw, 1)} raw` : ''}`
 						: 'Hover, tap or click a block - or focus the map and use the arrow keys - for its path and share.'}
 				</div>

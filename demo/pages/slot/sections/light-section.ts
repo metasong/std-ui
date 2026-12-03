@@ -19,7 +19,7 @@ export class DemoLightCard extends UIElement {
 					<button type="button" @click=${() => this.slotted.set(
 						`title: ${this.titleChildren.length}, default elements: ${this.defaultChildren.length}`,
 					)}>count slotted</button>
-					<small>${this.slotted.get()}</small>
+					<small>${this.slotted}</small>
 				</article>
 			`;
 		};

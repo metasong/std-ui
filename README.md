@@ -176,10 +176,10 @@ Every node in the tree, including members added later, gets `dirty`, `initial` a
 <!-- SIZE:README:START -->
 | File | Minified | Gzip | Brotli |
 |---|---|---|---|
-| `std-ui-core.iife.min.js` | 59.88 kB | 19.81 kB | 17.90 kB |
-| `std-ui-core.release.iife.min.js` | 49.86 kB | 15.77 kB | 14.31 kB |
-| `std-ui-ext.iife.min.js` | 48.70 kB | 16.81 kB | 15.23 kB |
-| `std-ui-ext.release.iife.min.js` | 46.37 kB | 15.94 kB | 14.44 kB |
+| `std-ui-core.iife.min.js` | 62.56 kB | 20.55 kB | 18.55 kB |
+| `std-ui-core.release.iife.min.js` | 52.57 kB | 16.46 kB | 14.96 kB |
+| `std-ui-ext.iife.min.js` | 50.68 kB | 17.43 kB | 15.80 kB |
+| `std-ui-ext.release.iife.min.js` | 48.08 kB | 16.43 kB | 14.92 kB |
 <!-- SIZE:README:END -->
 
 ## Get started

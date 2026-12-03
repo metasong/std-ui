@@ -43,7 +43,7 @@ export class DemoVirtualizeHorizontal extends UIElement {
 						${virtualize(
 							this.#v,
 							(c) => t`
-								<div class="demo-v-card" style="width: 148px; background: hsl(${c.hue.peek()} 55% 82%); color: #222; flex-direction: column; gap: 4px">
+								<div class="demo-v-card" style="width: 148px; background: hsl(${c.hue} 55% 82%); color: #222; flex-direction: column; gap: 4px">
 									<span>${c.title}</span>
 									<button type="button" class="tonal" @click=${() => c.starred.set(!c.starred.peek())}>${computed(() => (c.starred.get() ? '★ Starred' : '☆ Star'))}</button>
 								</div>

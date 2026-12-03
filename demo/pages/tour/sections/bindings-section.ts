@@ -99,10 +99,10 @@ export class DemoBindingsSection extends UIElement {
 				<div class="demo-actions">
 					<button
 						type="button"
-						class.active=${this.active.get()}
+						class.active=${this.active}
 						style.background=${this.active.get() ? `hsl(${this.hue.get()} 70% 45%)` : null}
 						style.color=${this.active.get() ? 'white' : null}
-						style.--hue=${this.hue.get()}
+						style.--hue=${this.hue}
 						@click=${() => this.active.set(!this.active.get())}
 					>
 						class.active + style.background
@@ -113,7 +113,7 @@ export class DemoBindingsSection extends UIElement {
 							type="range"
 							min="0"
 							max="360"
-							.value=${this.hue.get()}
+							.value=${this.hue}
 							@input=${(e: Event) => this.hue.set(Number((e.target as HTMLInputElement).value))}
 						/>
 					</label>

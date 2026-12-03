@@ -67,9 +67,9 @@ export class DemoMathmlSection extends UIElement {
 				</p>
 	
 				<div class="demo-actions">
-					<label>a = ${a} <input type="range" min="-5" max="5" step="1" .value=${String(a)} @input=${(e: Event) => this.a.set(+(e.target as HTMLInputElement).value)} /></label>
-					<label>b = ${b} <input type="range" min="-10" max="10" step="1" .value=${String(b)} @input=${(e: Event) => this.b.set(+(e.target as HTMLInputElement).value)} /></label>
-					<label>c = ${c} <input type="range" min="-10" max="10" step="1" .value=${String(c)} @input=${(e: Event) => this.c.set(+(e.target as HTMLInputElement).value)} /></label>
+					<label>a = ${this.a} <input type="range" min="-5" max="5" step="1" .value=${this.a} @input=${(e: Event) => this.a.set(+(e.target as HTMLInputElement).value)} /></label>
+					<label>b = ${this.b} <input type="range" min="-10" max="10" step="1" .value=${this.b} @input=${(e: Event) => this.b.set(+(e.target as HTMLInputElement).value)} /></label>
+					<label>c = ${this.c} <input type="range" min="-10" max="10" step="1" .value=${this.c} @input=${(e: Event) => this.c.set(+(e.target as HTMLInputElement).value)} /></label>
 				</div>
 	
 				<div style="background:#e6f4ea;border:1px solid #34a853;border-radius:12px;padding:0.5rem 1rem;margin:1rem 0">
@@ -115,7 +115,7 @@ export class DemoMathmlSection extends UIElement {
 						<small>&larr; a/b should render as a fraction, but renders nothing</small>
 					</div>
 				</div>
-				<pre style="white-space:pre-wrap;font-size:0.8rem">${this.report.get()}</pre>
+				<pre style="white-space:pre-wrap;font-size:0.8rem">${this.report}</pre>
 			`;
 		};
 	}

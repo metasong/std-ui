@@ -10,7 +10,7 @@ export class DemoDirectivesSection extends UIElement {
 
 	protected override template() {
 		return () => {
-			const classes = { active: this.active.get(), 'demo-box': true };
+			const classes = { active: this.active, 'demo-box': true };
 			const styles = {
 				padding: this.big.get() ? '1.5rem' : '0.75rem',
 				fontSize: this.big.get() ? '1.125rem' : '1rem',

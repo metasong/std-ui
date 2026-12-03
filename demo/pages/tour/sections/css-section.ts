@@ -29,7 +29,7 @@ export class DemoCssChip extends UIElement {
 
 	protected override template() {
 		return () => {
-			return t`<button type="button" @click=${() => this.count.update(n => n + 1)}>clicked ${this.count.get()}×</button>`;
+			return t`<button type="button" @click=${() => this.count.update(n => n + 1)}>clicked ${this.count}×</button>`;
 		};
 	}
 }

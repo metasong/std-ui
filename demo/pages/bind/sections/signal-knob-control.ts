@@ -16,7 +16,7 @@ export class DemoBindSignalKnob extends UIElement {
 		return () => {
 			return t`
 				<button type="button" @click=${() => this.#bump(-1)}>−</button>
-				<span class="demo-bind-knob__readout">level ${this.level.get()}</span>
+				<span class="demo-bind-knob__readout">level ${this.level}</span>
 				<button type="button" @click=${() => this.#bump(1)}>+</button>
 			`;
 		};

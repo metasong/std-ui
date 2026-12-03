@@ -36,8 +36,8 @@ export class DemoAttributeSection extends UIElement {
 				<h2>Attributes vs. store</h2>
 				<p class="desc"><code>@attribute({ reflect: true })</code> mirrors to/from the host's HTML attributes (inspect <code>&lt;demo-attribute-section&gt;</code> in devtools). Toggling <code>theme</code> flips this card via <code>:host([theme="dark"])</code> in <code>static styles</code> — not the whole page (see Context). <code>store()</code> alone stays JS-only.</p>
 				<p>
-					theme=<code>${this.theme.get()}</code>,
-					count=<code>${this.count.get()}</code>
+					theme=<code>${this.theme}</code>,
+					count=<code>${this.count}</code>
 				</p>
 				<div class="demo-actions">
 					<button type="button" @click=${() => this.theme.update(t => t === 'light' ? 'dark' : 'light')}>toggle theme attribute</button>

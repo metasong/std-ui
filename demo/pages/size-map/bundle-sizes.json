@@ -1,55 +1,55 @@
 {
-	"generatedAt": "2026-12-01T20:11:58.181Z",
+	"generatedAt": "2026-12-03T14:29:26.234Z",
 	"bundles": [
 		{
 			"file": "std-ui-core.release.min.js",
-			"raw": 51066,
-			"gzip": 16247,
-			"brotli": 14778
+			"raw": 53741,
+			"gzip": 16954,
+			"brotli": 15440
 		},
 		{
 			"file": "std-ui-core.release.iife.min.js",
-			"raw": 49863,
-			"gzip": 15770,
-			"brotli": 14313
+			"raw": 52569,
+			"gzip": 16463,
+			"brotli": 14964
 		},
 		{
 			"file": "std-ui-ext.release.min.js",
-			"raw": 60711,
-			"gzip": 18148,
-			"brotli": 16206
+			"raw": 62844,
+			"gzip": 18722,
+			"brotli": 16698
 		},
 		{
 			"file": "std-ui-ext.release.iife.min.js",
-			"raw": 46370,
-			"gzip": 15942,
-			"brotli": 14444
+			"raw": 48082,
+			"gzip": 16433,
+			"brotli": 14921
 		}
 	],
 	"packages": [
 		{
 			"name": "core",
 			"path": "core",
-			"size": 111468,
-			"raw": 273725,
+			"size": 116128,
+			"raw": 286399,
 			"children": [
 				{
 					"name": "element",
 					"path": "core/element",
-					"size": 95479,
-					"raw": 235365,
+					"size": 100125,
+					"raw": 247984,
 					"children": [
 						{
 							"name": "template",
 							"path": "core/element/template",
-							"size": 70076,
-							"raw": 174350,
+							"size": 74722,
+							"raw": 186969,
 							"children": [
 								{
 									"name": "directives",
 									"path": "core/element/template/directives",
-									"size": 27364,
-									"raw": 66836,
+									"size": 30225,
+									"raw": 75055,
 									"children": [
 										{
 											"name": "structure",
@@ -262,20 +262,20 @@
 										{
 											"name": "directive.js",
 											"path": "core/element/template/directives/directive.js",
-											"size": 2731,
-											"raw": 6860
+											"size": 3701,
+											"raw": 10054
 										},
 										{
 											"name": "style-map",
 											"path": "core/element/template/directives/style-map",
-											"size": 2273,
-											"raw": 5436,
+											"size": 2380,
+											"raw": 5677,
 											"children": [
 												{
 													"name": "main.js",
 													"path": "core/element/template/directives/style-map/main.js",
-													"size": 2165,
-													"raw": 5346
+													"size": 2272,
+													"raw": 5587
 												},
 												{
 													"name": "index.js",
@@ -288,14 +288,14 @@
 										{
 											"name": "class-map",
 											"path": "core/element/template/directives/class-map",
-											"size": 1545,
-											"raw": 3580,
+											"size": 1648,
+											"raw": 3830,
 											"children": [
 												{
 													"name": "main.js",
 													"path": "core/element/template/directives/class-map/main.js",
-													"size": 1454,
-													"raw": 3509
+													"size": 1557,
+													"raw": 3759
 												},
 												{
 													"name": "index.js",
@@ -304,6 +304,12 @@
 													"raw": 71
 												}
 											]
+										},
+										{
+											"name": "signal-args.js",
+											"path": "core/element/template/directives/signal-args.js",
+											"size": 1637,
+											"raw": 4408
 										},
 										{
 											"name": "_lib",
@@ -354,6 +360,26 @@
 											]
 										},
 										{
+											"name": "unsafe-html",
+											"path": "core/element/template/directives/unsafe-html",
+											"size": 1268,
+											"raw": 2644,
+											"children": [
+												{
+													"name": "main.js",
+													"path": "core/element/template/directives/unsafe-html/main.js",
+													"size": 1175,
+													"raw": 2571
+												},
+												{
+													"name": "index.js",
+													"path": "core/element/template/directives/unsafe-html/index.js",
+													"size": 93,
+													"raw": 73
+												}
+											]
+										},
+										{
 											"name": "cache",
 											"path": "core/element/template/directives/cache",
 											"size": 1227,
@@ -364,26 +390,6 @@
 													"path": "core/element/template/directives/cache/index.js",
 													"size": 1227,
 													"raw": 3628
-												}
-											]
-										},
-										{
-											"name": "unsafe-html",
-											"path": "core/element/template/directives/unsafe-html",
-											"size": 1224,
-											"raw": 2518,
-											"children": [
-												{
-													"name": "main.js",
-													"path": "core/element/template/directives/unsafe-html/main.js",
-													"size": 1131,
-													"raw": 2445
-												},
-												{
-													"name": "index.js",
-													"path": "core/element/template/directives/unsafe-html/index.js",
-													"size": 93,
-													"raw": 73
 												}
 											]
 										},
@@ -404,8 +410,8 @@
 								{
 									"name": "factory",
 									"path": "core/element/template/factory",
-									"size": 14305,
-									"raw": 38814,
+									"size": 14364,
+									"raw": 38997,
 									"children": [
 										{
 											"name": "builder",
@@ -460,8 +466,8 @@
 										{
 											"name": "factory.js",
 											"path": "core/element/template/factory/factory.js",
-											"size": 2501,
-											"raw": 6627
+											"size": 2560,
+											"raw": 6810
 										},
 										{
 											"name": "custom-attribute.js",
@@ -494,20 +500,20 @@
 								{
 									"name": "parts",
 									"path": "core/element/template/parts",
-									"size": 11321,
-									"raw": 27525,
+									"size": 13160,
+									"raw": 31934,
 									"children": [
+										{
+											"name": "signal-binding.js",
+											"path": "core/element/template/parts/signal-binding.js",
+											"size": 2417,
+											"raw": 6968
+										},
 										{
 											"name": "signal-binding.perf.js",
 											"path": "core/element/template/parts/signal-binding.perf.js",
 											"size": 2378,
 											"raw": 6315
-										},
-										{
-											"name": "signal-binding.js",
-											"path": "core/element/template/parts/signal-binding.js",
-											"size": 2324,
-											"raw": 6143
 										},
 										{
 											"name": "child-renderers",
@@ -550,8 +556,8 @@
 										{
 											"name": "child-part.js",
 											"path": "core/element/template/parts/child-part.js",
-											"size": 1569,
-											"raw": 4231
+											"size": 1660,
+											"raw": 4503
 										},
 										{
 											"name": "part.js",
@@ -566,10 +572,28 @@
 											"raw": 1821
 										},
 										{
+											"name": "misplaced-value.js",
+											"path": "core/element/template/parts/misplaced-value.js",
+											"size": 594,
+											"raw": 1137
+										},
+										{
+											"name": "raw-value.js",
+											"path": "core/element/template/parts/raw-value.js",
+											"size": 574,
+											"raw": 1097
+										},
+										{
 											"name": "element-part.js",
 											"path": "core/element/template/parts/element-part.js",
 											"size": 536,
 											"raw": 1099
+										},
+										{
+											"name": "signal-following-part.js",
+											"path": "core/element/template/parts/signal-following-part.js",
+											"size": 487,
+											"raw": 1078
 										},
 										{
 											"name": "index.js",
@@ -582,20 +606,20 @@
 								{
 									"name": "custom-attributes",
 									"path": "core/element/template/custom-attributes",
-									"size": 10309,
-									"raw": 25092,
+									"size": 10187,
+									"raw": 24880,
 									"children": [
 										{
 											"name": "attribute",
 											"path": "core/element/template/custom-attributes/attribute",
-											"size": 3513,
-											"raw": 9487,
+											"size": 3594,
+											"raw": 9747,
 											"children": [
 												{
 													"name": "attribute-part.js",
 													"path": "core/element/template/custom-attributes/attribute/attribute-part.js",
-													"size": 3044,
-													"raw": 8695
+													"size": 3125,
+													"raw": 8955
 												},
 												{
 													"name": "attribute.custom-attribute.js",
@@ -640,14 +664,14 @@
 										{
 											"name": "property",
 											"path": "core/element/template/custom-attributes/property",
-											"size": 2041,
-											"raw": 4491,
+											"size": 1828,
+											"raw": 3970,
 											"children": [
 												{
 													"name": "property-part.js",
 													"path": "core/element/template/custom-attributes/property/property-part.js",
-													"size": 1343,
-													"raw": 3347
+													"size": 1134,
+													"raw": 2831
 												},
 												{
 													"name": "write-property.js",
@@ -664,22 +688,22 @@
 												{
 													"name": "index.js",
 													"path": "core/element/template/custom-attributes/property/index.js",
-													"size": 135,
-													"raw": 157
+													"size": 131,
+													"raw": 152
 												}
 											]
 										},
 										{
 											"name": "boolean",
 											"path": "core/element/template/custom-attributes/boolean",
-											"size": 1280,
-											"raw": 2636,
+											"size": 1290,
+											"raw": 2685,
 											"children": [
 												{
 													"name": "boolean-part.js",
 													"path": "core/element/template/custom-attributes/boolean/boolean-part.js",
-													"size": 867,
-													"raw": 1944
+													"size": 877,
+													"raw": 1993
 												},
 												{
 													"name": "boolean.custom-attribute.js",
@@ -754,8 +778,8 @@
 								{
 									"name": "index.js",
 									"path": "core/element/template/index.js",
-									"size": 280,
-									"raw": 554
+									"size": 289,
+									"raw": 574
 								}
 							]
 						},
@@ -1102,94 +1126,124 @@
 				{
 					"name": "util.js",
 					"path": "core/util.js",
-					"size": 698,
-					"raw": 1207
+					"size": 710,
+					"raw": 1259
 				},
 				{
 					"name": "index.js",
 					"path": "core/index.js",
-					"size": 680,
-					"raw": 1653
+					"size": 682,
+					"raw": 1656
 				}
 			]
 		},
 		{
 			"name": "ext",
 			"path": "ext",
-			"size": 67225,
-			"raw": 173439,
+			"size": 69479,
+			"raw": 179440,
 			"children": [
 				{
 					"name": "element",
 					"path": "ext/element",
-					"size": 38796,
-					"raw": 103323,
+					"size": 40499,
+					"raw": 107873,
 					"children": [
 						{
 							"name": "template",
 							"path": "ext/element/template",
-							"size": 26118,
-							"raw": 74974,
+							"size": 27801,
+							"raw": 79491,
 							"children": [
 								{
 									"name": "directives",
 									"path": "ext/element/template/directives",
-									"size": 20778,
-									"raw": 63614,
+									"size": 22159,
+									"raw": 67346,
 									"children": [
 										{
 											"name": "structure",
 											"path": "ext/element/template/directives/structure",
-											"size": 16499,
-											"raw": 50879,
+											"size": 17880,
+											"raw": 54611,
 											"children": [
 												{
 													"name": "virtualize",
 													"path": "ext/element/template/directives/structure/virtualize",
-													"size": 16499,
-													"raw": 50879,
+													"size": 17880,
+													"raw": 54611,
 													"children": [
 														{
 															"name": "virtualizer.js",
 															"path": "ext/element/template/directives/structure/virtualize/virtualizer.js",
-															"size": 5886,
-															"raw": 19747
+															"size": 5989,
+															"raw": 19872
 														},
 														{
-															"name": "layout.js",
-															"path": "ext/element/template/directives/structure/virtualize/layout.js",
-															"size": 2325,
-															"raw": 7922
+															"name": "model",
+															"path": "ext/element/template/directives/structure/virtualize/model",
+															"size": 4510,
+															"raw": 15447,
+															"children": [
+																{
+																	"name": "layout.js",
+																	"path": "ext/element/template/directives/structure/virtualize/model/layout.js",
+																	"size": 2325,
+																	"raw": 7921
+																},
+																{
+																	"name": "structure.js",
+																	"path": "ext/element/template/directives/structure/virtualize/model/structure.js",
+																	"size": 2185,
+																	"raw": 7526
+																}
+															]
 														},
 														{
-															"name": "structure.js",
-															"path": "ext/element/template/directives/structure/virtualize/structure.js",
-															"size": 2185,
-															"raw": 7526
+															"name": "directive",
+															"path": "ext/element/template/directives/structure/virtualize/directive",
+															"size": 4396,
+															"raw": 10989,
+															"children": [
+																{
+																	"name": "measure.directive.js",
+																	"path": "ext/element/template/directives/structure/virtualize/directive/measure.directive.js",
+																	"size": 1907,
+																	"raw": 4715
+																},
+																{
+																	"name": "spacers.js",
+																	"path": "ext/element/template/directives/structure/virtualize/directive/spacers.js",
+																	"size": 1870,
+																	"raw": 4989
+																},
+																{
+																	"name": "virtualize.directive.js",
+																	"path": "ext/element/template/directives/structure/virtualize/directive/virtualize.directive.js",
+																	"size": 619,
+																	"raw": 1285
+																}
+															]
 														},
 														{
-															"name": "measure.directive.js",
-															"path": "ext/element/template/directives/structure/virtualize/measure.directive.js",
-															"size": 1907,
-															"raw": 4715
-														},
-														{
-															"name": "scroller-binding.js",
-															"path": "ext/element/template/directives/structure/virtualize/scroller-binding.js",
-															"size": 1412,
-															"raw": 4430
-														},
-														{
-															"name": "virtualize.js",
-															"path": "ext/element/template/directives/structure/virtualize/virtualize.js",
-															"size": 1216,
-															"raw": 2696
-														},
-														{
-															"name": "axis.js",
-															"path": "ext/element/template/directives/structure/virtualize/axis.js",
-															"size": 921,
-															"raw": 2559
+															"name": "dom",
+															"path": "ext/element/template/directives/structure/virtualize/dom",
+															"size": 2333,
+															"raw": 6989,
+															"children": [
+																{
+																	"name": "scroller-binding.js",
+																	"path": "ext/element/template/directives/structure/virtualize/dom/scroller-binding.js",
+																	"size": 1412,
+																	"raw": 4430
+																},
+																{
+																	"name": "axis.js",
+																	"path": "ext/element/template/directives/structure/virtualize/dom/axis.js",
+																	"size": 921,
+																	"raw": 2559
+																}
+															]
 														},
 														{
 															"name": "slice.js",
@@ -1200,8 +1254,8 @@
 														{
 															"name": "index.js",
 															"path": "ext/element/template/directives/structure/virtualize/index.js",
-															"size": 138,
-															"raw": 226
+															"size": 143,
+															"raw": 256
 														}
 													]
 												}
@@ -1266,8 +1320,8 @@
 								{
 									"name": "custom-attributes",
 									"path": "ext/element/template/custom-attributes",
-									"size": 5234,
-									"raw": 11242,
+									"size": 5536,
+									"raw": 12027,
 									"children": [
 										{
 											"name": "event",
@@ -1324,14 +1378,14 @@
 										{
 											"name": "class-style",
 											"path": "ext/element/template/custom-attributes/class-style",
-											"size": 1195,
-											"raw": 2780,
+											"size": 1497,
+											"raw": 3565,
 											"children": [
 												{
 													"name": "class-style.custom-attribute.js",
 													"path": "ext/element/template/custom-attributes/class-style/class-style.custom-attribute.js",
-													"size": 1195,
-													"raw": 2780
+													"size": 1497,
+													"raw": 3565
 												}
 											]
 										},
@@ -1360,26 +1414,26 @@
 						{
 							"name": "decorators",
 							"path": "ext/element/decorators",
-							"size": 8523,
-							"raw": 18392,
+							"size": 8543,
+							"raw": 18425,
 							"children": [
 								{
 									"name": "context",
 									"path": "ext/element/decorators/context",
-									"size": 6650,
-									"raw": 14085,
+									"size": 6670,
+									"raw": 14118,
 									"children": [
+										{
+											"name": "wire-provide.js",
+											"path": "ext/element/decorators/context/wire-provide.js",
+											"size": 967,
+											"raw": 2284
+										},
 										{
 											"name": "wire-consume.js",
 											"path": "ext/element/decorators/context/wire-consume.js",
 											"size": 965,
 											"raw": 2101
-										},
-										{
-											"name": "wire-provide.js",
-											"path": "ext/element/decorators/context/wire-provide.js",
-											"size": 947,
-											"raw": 2251
 										},
 										{
 											"name": "key.js",
@@ -1516,26 +1570,26 @@
 				{
 					"name": "reactive",
 					"path": "ext/reactive",
-					"size": 28000,
-					"raw": 69541,
+					"size": 28551,
+					"raw": 70992,
 					"children": [
 						{
 							"name": "store",
 							"path": "ext/reactive/store",
-							"size": 12035,
-							"raw": 31520,
+							"size": 12586,
+							"raw": 32979,
 							"children": [
 								{
 									"name": "array",
 									"path": "ext/reactive/store/array",
-									"size": 4891,
-									"raw": 14059,
+									"size": 4923,
+									"raw": 14110,
 									"children": [
 										{
 											"name": "main.js",
 											"path": "ext/reactive/store/array/main.js",
-											"size": 3899,
-											"raw": 11875
+											"size": 3931,
+											"raw": 11926
 										},
 										{
 											"name": "change-log.js",
@@ -1552,16 +1606,22 @@
 									]
 								},
 								{
+									"name": "node.js",
+									"path": "ext/reactive/store/node.js",
+									"size": 2685,
+									"raw": 6933
+								},
+								{
 									"name": "object",
 									"path": "ext/reactive/store/object",
-									"size": 2271,
-									"raw": 6028,
+									"size": 2278,
+									"raw": 6018,
 									"children": [
 										{
 											"name": "main.js",
 											"path": "ext/reactive/store/object/main.js",
-											"size": 2177,
-											"raw": 5954
+											"size": 2184,
+											"raw": 5944
 										},
 										{
 											"name": "index.js",
@@ -1572,22 +1632,16 @@
 									]
 								},
 								{
-									"name": "node.js",
-									"path": "ext/reactive/store/node.js",
-									"size": 2040,
-									"raw": 5071
-								},
-								{
 									"name": "main.js",
 									"path": "ext/reactive/store/main.js",
-									"size": 1711,
-									"raw": 4124
+									"size": 1583,
+									"raw": 3737
 								},
 								{
 									"name": "leaf.js",
 									"path": "ext/reactive/store/leaf.js",
-									"size": 586,
-									"raw": 1202
+									"size": 581,
+									"raw": 1145
 								},
 								{
 									"name": "to-store.js",
@@ -1607,13 +1661,13 @@
 							"name": "features",
 							"path": "ext/reactive/features",
 							"size": 11939,
-							"raw": 28241,
+							"raw": 28233,
 							"children": [
 								{
 									"name": "check",
 									"path": "ext/reactive/features/check",
-									"size": 8560,
-									"raw": 20587,
+									"size": 8561,
+									"raw": 20581,
 									"children": [
 										{
 											"name": "validators",
@@ -1778,8 +1832,8 @@
 										{
 											"name": "main.js",
 											"path": "ext/reactive/features/check/main.js",
-											"size": 3372,
-											"raw": 10388
+											"size": 3373,
+											"raw": 10382
 										},
 										{
 											"name": "index.js",
@@ -1798,14 +1852,14 @@
 								{
 									"name": "form-ui",
 									"path": "ext/reactive/features/form-ui",
-									"size": 1659,
-									"raw": 4021,
+									"size": 1658,
+									"raw": 4019,
 									"children": [
 										{
 											"name": "main.js",
 											"path": "ext/reactive/features/form-ui/main.js",
-											"size": 1502,
-											"raw": 3904
+											"size": 1501,
+											"raw": 3902
 										},
 										{
 											"name": "index.js",
