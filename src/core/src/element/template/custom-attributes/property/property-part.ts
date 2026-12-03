@@ -1,27 +1,13 @@
 import { DirectiveSlot, isDirectiveResult, noChange, type PropertyPartInfo } from '../../directives/directive.js';
 import { PartType, type Modifier, type Part, warnIgnoredModifiers } from '../../parts/part.js';
 import { writeProperty } from './write-property.js';
-import { hasSignal, RawValue, SignalBinding } from '../../parts/signal-binding.js';
-
-/**
- * Passes `value` to a `.prop` binding untouched. A bare signal in `.prop=${sig}` is followed like in every
- * other position (the property receives its value and is patched when it changes); wrap it in `raw()` to hand
- * the signal object itself to the element:
- *
- *   t`<x-chart .source=${this.series}>`;       // the element gets the series' current value
- *   t`<x-chart .source=${raw(this.series)}>`;  // the element gets the signal
- *
- * Only meaningful in a `.prop` binding. After unwrapping it is an ordinary value: written like any
- * other (a store field receives it through `.set()`).
- */
-export function raw(value: unknown): unknown {
-	return new RawValue(value);
-}
+import { hasSignal, SignalBinding } from '../../parts/signal-binding.js';
+import { RawValue } from '../../parts/raw-value.js';
 
 export class PropertyPart implements Part {
 	readonly valueCount = 1;
 	#value: unknown;
-	readonly #slot = new DirectiveSlot();
+	readonly #slot = new DirectiveSlot(result => this.#writeDirectiveResult(result));
 	readonly #partInfo: PropertyPartInfo;
 	readonly #el: Element;
 	readonly #name: string;
@@ -63,14 +49,19 @@ export class PropertyPart implements Part {
 		// `raw(x)` only stops signal following (see `update()`); once unwrapped, `x` is a plain value.
 		if (value instanceof RawValue) value = value.value;
 		else if (isDirectiveResult(value)) {
-			const result = this.#slot.apply(this.#partInfo, value);
-			if (result === noChange) return;
-			if (Object.is(result, this.#value)) return;
-			this.#value = result;
-			writeProperty(this.#el, this.#name, result);
+			this.#writeDirectiveResult(this.#slot.apply(this.#partInfo, value));
 			return;
 		}
 		this.#slot.disconnect();
+		this.#write(value);
+	}
+
+	/** What a directive's `update()` returned, on a render or later when one of its signal arguments changed. */
+	#writeDirectiveResult(result: unknown): void {
+		if (result !== noChange) this.#write(result);
+	}
+
+	#write(value: unknown): void {
 		if (Object.is(value, this.#value)) return;
 		this.#value = value;
 		writeProperty(this.#el, this.#name, value);

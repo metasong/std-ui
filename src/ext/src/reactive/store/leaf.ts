@@ -1,14 +1,13 @@
 import { state, type SignalOptions, type State } from '@std-ui/core';
-import { addWith, EQUALS, type Extendable } from './node.js';
+import { addWith, EQUALS, LEAF, type Extendable } from './node.js';
 
 /**
- * A tree leaf: a plain `State<T>` plus `shallow()` / `deep()` (both identical to `get()`) and `with()`.
+ * A tree leaf: a plain `State<T>` plus `deep()` (identical to `get()`, at any `levels`) and `with()`.
  * Validation (`check`) and change tracking (`changes`) are separate features added through `with()`.
  */
 export type StateLeaf<T> = State<T> &
 	Extendable & {
-		shallow(): T;
-		deep(): T;
+		deep(levels?: number): T;
 	};
 
 /** Wraps a core `state()` as a tree leaf; the core primitive itself stays standard-shaped. */
@@ -18,15 +17,15 @@ export function stateLeaf<T>(value: T, signalOptions?: SignalOptions<T>): StateL
 
 /**
  * Upgrades an existing core `State<T>` into a tree leaf, in place: the same signal object gains
- * `shallow()` / `deep()` and `with()`, so it is shared, not copied. `equals` is remembered for
+ * `deep()` and `with()`, so it is shared, not copied. `equals` is remembered for
  * features that compare values (`changes`; default deep equality). Returns it unchanged if it is
  * already a leaf. The result can be adopted as a member of `store()` trees like any other node.
  */
 export function toStateLeaf<T>(source: State<T>, signalOptions?: SignalOptions<T>): StateLeaf<T> {
 	if (isStateLeaf(source)) return source;
 	const leaf = source as StateLeaf<T>;
-	leaf.shallow = () => leaf.get();
 	leaf.deep = () => leaf.get();
+	(leaf as { [LEAF]?: true })[LEAF] = true;
 	addWith(leaf);
 	if (signalOptions?.equals) (leaf as { [EQUALS]?: unknown })[EQUALS] = signalOptions.equals;
 	return leaf;
@@ -34,5 +33,5 @@ export function toStateLeaf<T>(source: State<T>, signalOptions?: SignalOptions<T
 
 function isStateLeaf<T>(value: State<T>): value is StateLeaf<T> {
 	const v = value as unknown as Partial<StateLeaf<T>>;
-	return typeof v.deep === 'function' && typeof v.shallow === 'function' && typeof v.with === 'function';
+	return typeof v.deep === 'function' && typeof v.with === 'function';
 }

@@ -1,7 +1,8 @@
 import { DirectiveSlot, isDirectiveResult, noChange, type ChildPartInfo } from '../directives/directive.js';
 import { PartType } from './part.js';
 import type { Part } from './part.js';
-import { hasSignal, SignalBinding, warnMisplacedValue } from './signal-binding.js';
+import { hasSignal, SignalBinding } from './signal-binding.js';
+import { warnMisplacedValue } from './misplaced-value.js';
 import { DEV } from '../../../dev/flag.js';
 import {
 	isRenderWith,
@@ -29,7 +30,7 @@ export class ChildPart implements Part {
 	#renderer: ChildRenderer<any> | undefined;
 	/** The `Directive` instance bound here, if a `directive()`-made value (e.g. `unsafeHtml()`) was
 	 *  ever applied to this position; reused across renders - see `directives/directive.ts`. */
-	readonly #slot = new DirectiveSlot();
+	readonly #slot = new DirectiveSlot(value => this.#render(value));
 	/** This position's `ChildPartInfo`, built once and handed to directives - see `directives/directive.ts`. */
 	#partInfo: ChildPartInfo;
 	readonly #anchor: Comment;
@@ -65,12 +66,17 @@ export class ChildPart implements Part {
 
 	#apply(value: unknown): void {
 		if (DEV) warnMisplacedValue(value, 'child');
-		if (!isDirectiveResult(value)) this.#slot.disconnect();
+		if (isDirectiveResult(value)) this.#render(this.#slot.apply(this.#partInfo, value));
 		else {
-			const resolved = this.#slot.apply(this.#partInfo, value);
-			if (resolved === noChange) return;
-			value = resolved;
+			this.#slot.disconnect();
+			this.#render(value);
 		}
+	}
+
+	/** Renders a value that is final: not a signal, not a directive. A directive's `update()` result arrives here, on a
+	 *  render or later when one of its signal arguments changed. */
+	#render(value: unknown): void {
+		if (value === noChange) return;
 		const picked = pickRenderer(value);
 		if (!picked) {
 			this.#clear();

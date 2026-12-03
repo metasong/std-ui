@@ -1,4 +1,4 @@
-import { Directive, directive, noChange, type AttributePartInfo, type PartInfo } from '../directive.js';
+import { ResolvingDirective, directive, noChange, type AttributePartInfo, type PartInfo } from '../directive.js';
 import { PartType } from '../../parts/part.js';
 import { assertPosition } from '../assert-child-part.js';
 
@@ -13,8 +13,12 @@ import { assertPosition } from '../assert-child-part.js';
  * interpolation since those bind a live value, not a composed string:
  *
  *   t`<div class="${classMap({ active: isActive, hidden: !visible })} static-class"></div>`
+ *
+ * A `ResolvingDirective`: signals are accepted anywhere a value is, and `update()` only ever sees plain values.
  */
-class ClassMapDirective extends Directive {
+class ClassMapDirective extends ResolvingDirective {
+	// A record or array of leaves: a store argument needs deep(1), not everything below it.
+	static override readonly levels = 1;
 	/** Classes this instance added last time, so the next `update()` knows which to remove if they
 	 *  drop out or turn falsy. */
 	#previous: Set<string> | undefined;

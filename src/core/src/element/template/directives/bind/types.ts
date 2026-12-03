@@ -1,7 +1,7 @@
 // Public and internal types for `bind()`. See `./design.md` for the mental model.
 
 /** How deep a model read tracks on a signal-tree node (see BindOptions.depth). */
-export type BindDepth = 'value' | 'shallow' | 'deep';
+export type BindDepth = 'value' | 'deep' | number;
 
 /** Model side for `bind({ get, set })` when you don't have a signal. */
 export interface BindAccessor {
@@ -13,12 +13,12 @@ export interface BindAccessor {
 export interface BindOptions {
 	/**
 	 * How deep model reads track changes on a signal-tree node (signal form only; ignored for
-	 * `{ get, set }`). Same option name and values as `state`'s `depth`:
+	 * `{ get, set }`):
 	 * - `'value'` → `node.get()`: only replacement of the node's value.
-	 * - `'shallow'` → `node.shallow()`: + structural changes (key add/delete, push/splice/reorder).
+	 * - a number `n` → `node.deep(n)`: `0` adds structural changes (key add/delete, push/splice/reorder), `1` also the
+	 *   value of each leaf member, and so on.
 	 * - `'deep'` → `node.deep()`: + any value change below, recursively.
-	 * All three yield the same plain value. Plain signals without `shallow()` / `deep()` fall back to
-	 * `node.get()`. Default: `'deep'`.
+	 * All yield the same plain value. Plain signals without `deep()` fall back to `node.get()`. Default: `'deep'`.
 	 */
 	depth?: BindDepth;
 	/**

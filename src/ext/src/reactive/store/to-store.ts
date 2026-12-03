@@ -7,7 +7,7 @@ export type ToStore<V> = Omit<StateLeaf<V>, 'set' | 'update'> & Pick<ToSignal<V>
 
 /**
  * `toSignal()` for stores: subscribes to `source` and exposes the latest value as a state
- * leaf (`()`, `shallow()`, `deep()`, validation, `changes`) so it can be read like, and adopted
+ * leaf (`()`, `deep()`, validation, `changes`) so it can be read like, and adopted
  * into, a `store()` tree. Accepts the same source and options as `toSignal()`.
  *
  * Given a writable `State` instead, it is upgraded in place via `toStateLeaf()` and stays writable.

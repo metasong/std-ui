@@ -1,10 +1,10 @@
 // Observable record: `stateObject()` is the signal-tree version of a plain object, mirroring
 // `../array`. Each property is its own member node (built by the supplied `makeMember`), and which
 // members exist is tracked by one signal. Consequently:
-//   - `obj.get()`, `obj.shallow()` and `obj.deep()` all return the plain value; they differ in tracking:
+//   - `obj.get()` and `obj.deep(levels)` return the plain value; they differ in tracking:
 //   - `obj.get()` re-runs only when `set()` replaces the member record (new key, clear);
-//   - `obj.shallow()` also re-runs when members are added (`set()` with a new key) or `delete`d;
-//   - `obj.deep()` re-runs on any member's value change, recursively;
+//   - `obj.deep(0)` also re-runs when members are added (`set()` with a new key) or `delete`d;
+//   - `obj.deep(1)` also re-runs on a leaf member's value change; `obj.deep()` on any member's, recursively;
 //   - `obj.key` is the member node itself (untracked access), e.g. `obj.user.label.set('x')`.
 
 import { computed, markSignal, state, type State } from '@std-ui/core';
@@ -13,6 +13,7 @@ import {
 	assertAcyclic,
 	assertNotNode,
 	inheritExtensions,
+	levelRead,
 	readValue,
 	type Extendable,
 	type ItemNode,
@@ -23,13 +24,18 @@ type Members = Record<string, ItemNode<unknown>>;
 export interface StateObject<T, M = Members, P = Partial<T>> extends Extendable {
 	/**
 	 * Reads the plain value, tracking only replacement of the member record: a `set()` that adds a
-	 * key or clears / restores the object. Use `shallow()` to also track `delete`.
+	 * key or clears / restores the object. Use `deep(0)` to also track `delete`.
 	 */
 	get(): T;
-	/** Reads the plain value, tracking any change to which members exist. */
-	shallow(): T;
-	/** Reads the whole object as a plain value (tracks every member, recursively). */
-	deep(): T;
+	/**
+	 * Reads the plain value and tracks `levels` levels below this object (default: all, recursively):
+	 * - `0`: which members exist (a key added or deleted, the object cleared). `get()` plus structure: `get()` alone
+	 *   misses a `delete`;
+	 * - `1`: `deep(0)` plus the value of each leaf member, since replacing a leaf is replacing the item. A member that is
+	 *   itself an object or array is not tracked inside;
+	 * - `n`: also descends `n - 1` levels into container members.
+	 */
+	deep(levels?: number): T;
 	/** Deep-untracked snapshot. */
 	peek(): T;
 	/**
@@ -51,7 +57,7 @@ export interface StateObject<T, M = Members, P = Partial<T>> extends Extendable 
 // Names reserved on the node: members share its property namespace (`obj.member`), and both
 // `obj.api()` and `obj.member.api()` use the same property access, so API names must win over keys.
 // `check` is reserved even though `check()` is a separate feature, so adding it never shadows a member.
-const API = new Set(['get', 'set', 'update', 'peek', 'deep', 'shallow', 'delete', 'with', 'check', 'changes', '_']);
+const API = new Set(['get', 'set', 'update', 'peek', 'deep', 'delete', 'with', 'check', 'changes', '_']);
 const hasOwn = (o: object, key: PropertyKey): boolean => Object.prototype.hasOwnProperty.call(o, key);
 
 export function stateObject<T, M = Members, P = Partial<T>>(
@@ -77,11 +83,10 @@ export function stateObject<T, M = Members, P = Partial<T>>(
 	// `Computed`, so `watchSignal()` can watch it directly (through `markSignal(proxy, self)`).
 	const record = computed(() => members.get());
 	const recordGet = record.get; // the polyfill's own `get`, before the override below
-	// All three reads return the same plain value; they differ only in what they subscribe to.
+	// Every read returns the same plain value; they differ only in what they subscribe to.
 	const self = record as unknown as StateObject<T, M, P>;
 	self.get = () => (recordGet.call(record), deep.peek());
-	self.deep = () => deep.get();
-	self.shallow = () => (members.get(), deep.peek());
+	self.deep = levelRead(deep, () => members.get(), build);
 	self.peek = () => build(members.peek(), (n) => n.peek());
 	// Only a membership change (new key, clear, restore) swaps in a new record; patching existing
 	// members just notifies those members, so untouched siblings keep their deep value identity.

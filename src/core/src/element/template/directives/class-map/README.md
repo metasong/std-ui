@@ -1,43 +1,44 @@
-# `classMap` — `class` attribute directive
+# `classMap`
 
-Built-in **attribute directive**: applies class toggles via `classList` instead of stringifying a
-whole `class` attribute on every render. The `classMap`, trimmed to this engine's
-needs.
+Toggles classes through `classList` instead of rebuilding the whole `class` attribute each render.
 
 ```ts
 import { t, classMap } from '@std-ui/core';
 
 t`<div class="${classMap({ active: isActive, hidden: !visible })}"></div>`;
 t`<div class="${classMap(['btn', isActive ? 'active' : ''])}"></div>`;
+t`<div class="base ${classMap({ active: isActive })}"></div>`;        // mixed with static tokens
+t`<div class="${classMap({ active: this.isActive })}"></div>`;        // signal value
+t`<div class="${classMap(this.classes)}"></div>`;                     // signal of a map
+t`<div class="${classMap(['btn', this.kind])}"></div>`;               // signal inside an array
+t`<div class="${classMap(this.classList)}"></div>`;                   // signal of an array
 ```
 
-Design notes: [`design.md`](./design.md).
+Must be bound to the `class` attribute; anywhere else it throws.
 
-## API
+## Input
 
-### `classMap(classes)`
+| Argument | Meaning |
+| --- | --- |
+| `Record<string, unknown>` | Truthy value adds the key, falsy removes it. Any value may be a signal. |
+| `string[]` | Each entry is split on whitespace and added. Empty and non-string entries are ignored. Entries dropped on a later render are removed. Any entry may be a signal of a string. |
+| signal of a record or array | Re-applied whenever the signal changes. |
+| `null`, `undefined`, `false` | No classes (so `cond && { ... }` works). |
 
-- Accepts a `Record<string, unknown>` **or** a `string[]`.
-- Object: keys with a **truthy** value are added; **falsy** keys are removed (or left alone if never present).
-- Array: each entry is split on whitespace and added (`'a b'` → `a`, `b`); empty and non-string entries
-  are ignored. Entries that disappear from the array on a later render are removed.
-- Classes already on the element from static markup, imperative `classList` changes, or a static
-  prefix in the same attribute are not clobbered — only keys this directive manages are diffed.
-- May be the only interpolation on `class`, or mixed with static tokens
-  (`class="btn ${classMap({ ... })}"`); static tokens are unioned into the same diff (see
-  [`design.md`](./design.md)).
-- Must be bound to the `class` attribute — the directive throws otherwise.
+## Behavior
 
-## Why not just a string?
+- Only classes this directive added are ever removed. Classes from static markup, other code or `classList` calls are left alone.
+- Static tokens in the same attribute (`class="btn ${classMap(...)}"`) are merged into the same diff, so neither side clobbers the other.
+- Only changed classes touch the DOM (`classList.add` / `remove`).
+- With a signal, a change patches only this element's classes; the host template does not re-render. Switching to a plain map stops following, and removing the binding disconnects it.
 
-`class=${isActive ? 'active' : ''}` recomposes the whole attribute each render and overwrites
-anything else on `class`. `classMap` keeps per-binding state ("what I set last time") and only
-calls `classList.add` / `remove` for keys that changed.
+## Why not a string?
 
-## Related reading
+`class=${isActive ? 'active' : ''}` rewrites the whole attribute and overwrites anything else on `class`. `classMap` remembers what it set last time and diffs.
 
-- [`design.md`](./design.md) — implementation (`ClassMapDirective`, `update()` returning `noChange`).
-- [`../directive.ts`](../directive.ts) — `Directive` / `directive()` protocol.
-- [`../../tag-funcs/html/html.md`](../../tag-funcs/html/html.md#directives) — binding kinds and custom directives.
-- [`../style-map/README.md`](../style-map/README.md) — sibling `styleMap` directive.
-- [`../README.md`](../README.md) — index of built-in directives.
+## See also
+
+- [`design.md`](./design.md): implementation.
+- [`../style-map/README.md`](../style-map/README.md): sibling `styleMap`.
+- [`../README.md`](../README.md): all built-in directives.
+- [`../../tag-funcs/html/html.md`](../../tag-funcs/html/html.md#directives): binding kinds and custom directives.

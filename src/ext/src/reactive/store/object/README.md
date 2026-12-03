@@ -9,8 +9,9 @@ Implementation details: [`design.md`](./design.md).
 | Read | Returns | Re-runs on |
 | --- | --- | --- |
 | `obj.get()` | plain value | replacement only: `set()` adding a key, clear, or restore |
-| `obj.shallow()` | plain value | + `delete(key)` |
-| `obj.deep()` | plain value | + any member's value change, recursively |
+| `obj.deep(0)` | plain value | + `delete(key)` (which members exist) |
+| `obj.deep(1)` | plain value | + the value of each leaf member. A member that is an object or array is not tracked inside. |
+| `obj.deep()` | plain value | + any member's value change, recursively (`deep(Infinity)`) |
 | `obj.key` | member node | never (untracked) |
 
 ## Via `store()`
@@ -33,8 +34,7 @@ user.get();                       // { label: 'Grace', age: 30 } (tracks replace
 | Member | Role |
 | --- | --- |
 | `obj.get()` | Plain value; notifies only when the member record is replaced. |
-| `obj.shallow()` | Plain value; notifies on any membership change. |
-| `obj.deep()` | Tracked plain value (every member, recursively). |
+| `obj.deep(levels?)` | Tracked plain value. `levels` counts how far below the object to track: `0` membership changes, `1` also leaf members' values, `n` also descends `n - 1` levels into object / array members; default every level. |
 | `obj.peek()` | Untracked deep snapshot. |
 | `obj.set(partial)` | Patch existing members, add unknown keys; `set(undefined \| null)` clears. |
 | `obj.update(fn)` | `set(fn(peek()))`, returns the new snapshot. |

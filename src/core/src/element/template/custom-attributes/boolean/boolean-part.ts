@@ -1,5 +1,6 @@
 import { type Modifier, type Part, warnIgnoredModifiers } from '../../parts/part.js';
-import { hasSignal, SignalBinding, warnMisplacedValue } from '../../parts/signal-binding.js';
+import { hasSignal, SignalBinding } from '../../parts/signal-binding.js';
+import { warnMisplacedValue } from '../../parts/misplaced-value.js';
 import { DEV } from '../../../../dev/flag.js';
 
 export class BooleanAttributePart implements Part {

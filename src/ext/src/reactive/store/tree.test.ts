@@ -171,7 +171,7 @@ describe('state', () => {
 	it('state on a non-object root is a single leaf signal tree', () => {
 		const tree = store(42);
 		expect(tree.get()).toBe(42);
-		expect(tree.shallow()).toBe(42);
+		expect(tree.deep(0)).toBe(42);
 		expect(tree.deep()).toBe(42);
 		expect(tree.peek()).toBe(42);
 		tree.set(7);
@@ -189,35 +189,38 @@ describe('state', () => {
 		expect(tree.user.deep()).toEqual({ label: 'Ada', age: 30 });
 	});
 
-	it('object () tracks replacement only; shallow() also tracks add/delete', async () => {
+	it('object () tracks replacement only; deep(0) also tracks add/delete; deep(1) also leaf values', async () => {
 		const tree = store(makeState());
 		let callRuns = 0;
-		let shallowRuns = 0;
+		let structureRuns = 0;
+		let levelRuns = 0;
 		effect(() => { tree.user.get(); callRuns++; });
-		effect(() => { tree.user.shallow(); shallowRuns++; });
+		effect(() => { tree.user.deep(0); structureRuns++; });
+		effect(() => { tree.user.deep(1); levelRuns++; });
 		await flush();
 
-		tree.user.label.set('Grace'); // member value change: neither
+		tree.user.label.set('Grace'); // a leaf member's value: deep(1) only
 		await flush();
-		expect([callRuns, shallowRuns]).toEqual([1, 1]);
+		expect([callRuns, structureRuns, levelRuns]).toEqual([1, 1, 2]);
 
-		tree.user.delete('age'); // structural: shallow only
+		tree.user.delete('age'); // structural: deep(0) and deep(1)
 		await flush();
-		expect([callRuns, shallowRuns]).toEqual([1, 2]);
+		expect([callRuns, structureRuns, levelRuns]).toEqual([1, 2, 3]);
 
-		tree.user.set({ label: 'Lin' }); // patch of existing members: neither
+		tree.user.set({ label: 'Lin' }); // patch of an existing leaf: deep(1) only
 		await flush();
-		expect([callRuns, shallowRuns]).toEqual([1, 2]);
+		expect([callRuns, structureRuns, levelRuns]).toEqual([1, 2, 4]);
 
-		tree.user.set({ age: 1 }); // new key replaces the record: both
+		tree.user.set({ age: 1 }); // new key replaces the record: all
 		await flush();
-		expect([callRuns, shallowRuns]).toEqual([2, 3]);
+		expect([callRuns, structureRuns, levelRuns]).toEqual([2, 3, 5]);
 	});
 
-	it('object (), shallow() and deep() return the same plain value', () => {
+	it('object (), deep(0), deep(1) and deep() return the same plain value', () => {
 		const tree = store(makeState());
 		expect(tree.user.get()).toEqual({ label: 'Ada', age: 30 });
-		expect(tree.user.shallow()).toBe(tree.user.deep());
+		expect(tree.user.deep(0)).toBe(tree.user.deep());
+		expect(tree.user.deep(1)).toEqual(tree.user.deep());
 		expect(tree.user.get()).toBe(tree.user.deep());
 	});
 });

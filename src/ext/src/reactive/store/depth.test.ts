@@ -41,9 +41,9 @@ describe("state depth: 'value'", () => {
 		expect(runs).toBe(1);
 	});
 
-	it('shallow() and deep() are the same read as ()', () => {
+	it('deep() at any level is the same read as ()', () => {
 		const s = store(data(), { depth: 'value' });
-		expect(s.shallow()).toBe(s.get());
+		expect(s.deep(0)).toBe(s.get());
 		expect(s.deep()).toBe(s.get());
 	});
 
@@ -77,25 +77,24 @@ describe("state depth: 'shallow'", () => {
 		expect(seen).toEqual(['Ada', 'Bob']);
 	});
 
-	it('deep() is shallow(): both re-run on member replacement and on structure changes', async () => {
+	it('deep() is deep(1): both re-run on member replacement and on structure changes', async () => {
 		const tree = store<Record<string, unknown>>({ a: 1 }, { depth: 'shallow' } as never);
-		expect(tree.shallow).toBe(tree.deep);
-		const viaShallow: unknown[] = [];
+		const viaLevel: unknown[] = [];
 		const viaDeep: unknown[] = [];
-		effect(() => void viaShallow.push({ ...tree.shallow() }));
+		effect(() => void viaLevel.push({ ...tree.deep(1) }));
 		effect(() => void viaDeep.push({ ...tree.deep() }));
 		await flushEffects();
 		(tree.a as unknown as { set(v: unknown): void }).set(3); // member replacement
 		tree.set({ b: 1 }); // structure change
 		await flushEffects();
-		expect(viaShallow).toEqual(viaDeep);
+		expect(viaLevel).toEqual(viaDeep);
 		expect(viaDeep.length).toBeGreaterThan(1);
 		expect(viaDeep.at(-1)).toEqual({ a: 3, b: 1 });
 	});
 
-	it('shallow arrays also have deep() === shallow()', () => {
+	it('shallow arrays: deep() and deep(1) read the same value', () => {
 		const list = store([1, 2], { depth: 'shallow' });
-		expect(list.shallow).toBe(list.deep);
+		expect(list.deep(1)).toEqual(list.deep());
 	});
 
 	it('set(partial) patches members and a new key becomes a leaf', () => {

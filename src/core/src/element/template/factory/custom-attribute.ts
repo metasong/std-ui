@@ -40,6 +40,9 @@ export interface CustomAttribute {
 	/** `false` (default): the value may mix static text and several interpolations, e.g.
 	 *  `#name="abc ${a} ${b}"`. Set `true` to require exactly one interpolation with no static text. */
 	readonly single?: boolean;
+	/** `true`: a signal bound here (`attr=${sig}`) is followed, and `createPart`'s part only ever receives
+	 *  resolved values. Leave unset when the part needs the signal itself (e.g. an event handler). */
+	readonly followSignals?: boolean;
 	/** Build-time validation; throw to reject the binding. */
 	validate?(attributeInfo: AttributeInfo): void;
 	/** Builds the part for one instance of the template. `value` describes the attribute value; with

@@ -1,5 +1,5 @@
 import { assertChildPart } from '../assert-child-part.js';
-import { Directive, directive, type DirectivePart, type PartInfo } from '../directive.js';
+import { ResolvingDirective, directive, type DirectivePart, type PartInfo } from '../directive.js';
 import { ChildRenderer, renderWith } from '../../parts/child-renderers/index.js';
 /** Parses markup and inserts the resulting nodes before the DirectivePart's anchor; re-parses only when
  *  the markup string changes. */
@@ -20,12 +20,14 @@ class UnsafeHtmlRenderer extends ChildRenderer<string> {
 	dispose(): void {
 		for (const n of this.#childNodes) n.remove();
 		this.#childNodes = [];
+		this.#markupStr = undefined;
 	}
 }
 
 /** Validates the binding position and hands the markup to `UnsafeHtmlRenderer` via
- *  `renderWith()` - `ChildPart` has no built-in knowledge of this directive. */
-class UnsafeHtmlDirective extends Directive {
+ *  `renderWith()` - `ChildPart` has no built-in knowledge of this directive. A `ResolvingDirective`, so the
+ *  markup may be a signal of a string. */
+class UnsafeHtmlDirective extends ResolvingDirective {
 	constructor(partInfo: PartInfo) {
 		super(partInfo);
 		assertChildPart(partInfo, 'unsafeHtml');

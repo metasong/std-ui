@@ -19,6 +19,7 @@ import { createBuilder, type BuilderHooks, type SlotDescriptor, type Template as
 // Parts import `instantiate` for nested templates; they are only touched lazily inside hooks, so
 // the module cycle is harmless.
 import { ElementPart, ChildPart, RawTextPart, PartType, type Modifier, type Part } from '../parts/index.js';
+import { SignalFollowingPart } from '../parts/signal-following-part.js';
 import { usageError } from '../../../util.js';
 
 /** Descriptor `kind` of a `<title>`/`<textarea>`/`<style>`/`<script>` body bound as one string. Not a
@@ -126,10 +127,12 @@ function describeBinding(open: OpenBinding, literals: readonly string[], valueCo
 function createPart(descriptor: PartDescriptor, target: Node, host?: unknown): Part {
 	if (descriptor.kind === RAW_TEXT_KIND) return new RawTextPart(target as Element, descriptor.literals!, descriptor.valueCount);
 	if (descriptor.extension) {
-		return descriptor.extension.extension.createPart(
-			target as Element, descriptor.extension.attributeInfo, host,
+		const { extension, attributeInfo } = descriptor.extension;
+		const part = extension.createPart(
+			target as Element, attributeInfo, host,
 			{ literals: descriptor.literals ?? ['', ''], valueCount: descriptor.valueCount },
 		);
+		return extension.followSignals ? new SignalFollowingPart(part) : part;
 	}
 	// Attribute-like kinds all come from extensions (see above); only slots are built in.
 	if (descriptor.kind === PartType.CHILD) return new ChildPart(target as Comment, host);

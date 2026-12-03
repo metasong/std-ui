@@ -98,7 +98,7 @@ describe('stateArray', () => {
 	it('() returns plain values and tracks only set() replacement', async () => {
 		const list = stateArray([1, 2], state);
 		expect(list.get()).toEqual([1, 2]);
-		expect(list.shallow()).toBe(list.deep());
+		expect(list.deep(0)).toBe(list.deep());
 		let runs = 0;
 		effect(() => {
 			list.get();
@@ -173,6 +173,48 @@ describe('stateArray via state', () => {
 		expect(todos.at(0)!.text.get()).toBe('a');
 		todos.at(0)!.done.set(true);
 		expect(todos.at(0)!.deep()).toEqual({ text: 'a', done: true });
+	});
+});
+
+describe('stateArray deep(levels)', () => {
+	const runsOf = async (read: () => unknown, act: () => void): Promise<number> => {
+		let runs = 0;
+		effect(() => { read(); runs++; });
+		await flush();
+		act();
+		await flush();
+		return runs;
+	};
+
+	it('deep(0) ignores a leaf item write; deep(1) reports it, like replacing the item at that index', async () => {
+		const a = store([1, 2]);
+		expect(await runsOf(() => a.deep(0), () => a[0]!.set(9))).toBe(1);
+		const b = store([1, 2]);
+		expect(await runsOf(() => b.deep(1), () => b[0]!.set(9))).toBe(2);
+	});
+
+	it('every level reports set(values) and a structural change', async () => {
+		for (const levels of [0, 1, Infinity]) {
+			const list = store([1, 2]);
+			expect(await runsOf(() => list.deep(levels), () => list.push(3))).toBe(2);
+			const other = store([1, 2]);
+			expect(await runsOf(() => other.deep(levels), () => other.set([5, 6]))).toBe(2);
+		}
+	});
+
+	it('deep(1) does not look inside an object item; deep(2) does', async () => {
+		const rows = store([{ text: 'a' }]);
+		expect(await runsOf(() => rows.deep(1), () => rows[0]!.text.set('b'))).toBe(1);
+		const deeper = store([{ text: 'a' }]);
+		expect(await runsOf(() => deeper.deep(2), () => deeper[0]!.text.set('b'))).toBe(2);
+		const all = store([{ text: 'a' }]);
+		expect(await runsOf(() => all.deep(), () => all[0]!.text.set('b'))).toBe(2);
+	});
+
+	it('returns the same plain value at every level', () => {
+		const rows = store([{ text: 'a' }, { text: 'b' }]);
+		expect(rows.deep(1)).toEqual(rows.deep());
+		expect(rows.deep(0)).toEqual(rows.deep());
 	});
 });
 

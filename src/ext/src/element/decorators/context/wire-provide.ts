@@ -7,9 +7,9 @@ import { effect as createEffect, type UIElementHooks } from '@std-ui/core';
 import { providedContexts } from './metadata.js';
 import { CONTEXT_REQUEST_EVENT, ContextRequestEvent } from './request-event.js';
 
-type ProvidedStore = { get(): unknown; deep?: () => unknown };
+type ProvidedStore = { get(): unknown; deep?: (levels?: number) => unknown };
 
-/** Deep (tracked) read of a store: a store's `.deep()`, else the leaf's own value. */
+/** Every-level tracked read of a store (`.deep()`, since consumers get the whole value), else the leaf's own value. */
 function readValue(store: ProvidedStore): unknown {
 	return typeof store.deep === 'function' ? store.deep() : store.get();
 }

@@ -1,6 +1,6 @@
 // Shared contract between the tree's container nodes (./array, ./object) and their children.
 
-import { isReadableSignal } from '@std-ui/core';
+import { computed, isReadableSignal } from '@std-ui/core';
 import { DEV } from '../../dev/flag.js';
 
 /**
@@ -37,27 +37,64 @@ export interface ItemNode<T> {
 /**
  * Tracked plain-value read of any signal. Every tree node has `deep()`; this also accepts plain
  * core / standard signals (`state()`, `computed()`, `toSignal()`), which only have `get()`.
+ * @param levels How many levels below `node` to track; see `StateObject.deep`. Default: all.
  */
-export function readValue<T>(node: { get(): T }): T {
-	const deep = (node as { deep?: () => T }).deep;
-	return typeof deep === 'function' ? deep() : node.get();
+export function readValue<T>(node: { get(): T }, levels = Infinity): T {
+	const deep = (node as { deep?: (levels: number) => T }).deep;
+	return typeof deep === 'function' ? deep(levels) : node.get();
+}
+
+/** Marks a tree leaf, so a container can tell a member whose value it tracks from one it descends into. */
+export const LEAF = Symbol('leaf');
+
+/**
+ * A member's value for a container tracking `levels >= 1` levels. A leaf is the item itself, so its value is
+ * tracked (setting it replaces the item). A container member is tracked only when `levels` reaches inside it;
+ * otherwise it is read untracked, because a write inside it is a change of the item's own state, not of this level.
+ */
+export function readMember(node: { get(): unknown; peek(): unknown }, levels: number): unknown {
+	const n = node as { deep?: (levels: number) => unknown; [LEAF]?: true };
+	if (typeof n.deep !== 'function' || n[LEAF]) return node.get();
+	return levels >= 2 ? n.deep(levels - 1) : node.peek();
 }
 
 /** Type of a node built by this module (`store()`, `stateObject()`, `stateArray()`, leaves). */
 export interface TreeNode {
 	get(): unknown;
 	peek(): unknown;
-	deep(): unknown;
+	deep(levels?: number): unknown;
 	set(value: any): void;
 }
 
-/** Runtime check for `TreeNode`: an object with `deep()` and `shallow()` (plain core signals have neither). */
+/**
+ * Runtime check for `TreeNode`: an object with `get()`, `peek()` and `deep()`. Plain core signals have no `deep()`.
+ * Not `with()`: a derived array (`filter`, `toSorted`, `map`) is a node too, and has none.
+ */
 export function isTreeNode(value: unknown): value is TreeNode {
-	return (
-		(typeof value === 'object' || typeof value === 'function') && value !== null &&
-		typeof (value as { deep?: unknown }).deep === 'function' &&
-		typeof (value as { shallow?: unknown }).shallow === 'function'
-	);
+	if ((typeof value !== 'object' && typeof value !== 'function') || value === null) return false;
+	const node = value as { get?: unknown; peek?: unknown; deep?: unknown };
+	return typeof node.deep === 'function' && typeof node.get === 'function' && typeof node.peek === 'function';
+}
+
+/**
+ * The `deep(levels)` read of a container: all levels share `deep`; `0` is its structure only; `n >= 1` adds the
+ * value of each leaf member and descends `n - 1` levels into container members. One computed per `n`, as `at(i)` has per index.
+ * @param structure Tracked read of which members exist (`members.get()`, `nodes.get()`).
+ * @param build Plain value from the current members, reading each through `read`.
+ */
+export function levelRead<T, M>(
+	deep: { get(): T; peek(): T },
+	structure: () => M,
+	build: (members: M, read: (member: any) => unknown) => T,
+): (levels?: number) => T {
+	const byLevels = new Map<number, { get(): T }>();
+	return (levels = Infinity) => {
+		if (levels === Infinity) return deep.get();
+		if (!(levels >= 1)) return (structure(), deep.peek());
+		let c = byLevels.get(levels);
+		if (!c) byLevels.set(levels, (c = computed(() => build(structure(), (m) => readMember(m, levels)))));
+		return c.get();
+	};
 }
 
 /**

@@ -34,8 +34,11 @@ return state(value, signalOptions);
   changes (array mutators, object `delete`) and swapped for a **new instance** on replacement;
 - `()` = `computed(() => children.get())` — the core's `Object.is` equality cutoff lets only a new
   instance through (see [`../signal/computed-lazy.md`](../signal/computed-lazy.md));
-- `shallow()` = `children.get()` — every structural change;
 - `deep()` = `computed` mapping each child through `readValue`;
+- `deep(levels)` = [`levelRead`](./node.ts): `0` is `children.get()` (every structural change), `n >= 1` a computed per `n`
+  that reads each child through `readMember` (a leaf's value, tracked; a container descended into with `n - 1`, or read
+  untracked when `n` is 1). A leaf is marked with `LEAF`, since replacing a leaf is replacing the item. The
+  [README](./README.md#reads-on-every-container) has a diagram of which node each `n` reaches;
 - a `Proxy` for untracked child access (`list[i]`, `obj.key`).
 
 `readValue(node)` calls `node.deep()` when present (containers) and `node()` otherwise (leaves), so
@@ -64,7 +67,7 @@ Members added at runtime via `set()` are not reflected in the static type.
 ```
 leaf.set(v)              →  leaf notifies  →  ancestors' deep() dirty  →  effects on deep()
 obj.set({ k: v })        →  only touched members notify (record unchanged)
-obj.set({ newKey: v })   →  new record  →  (), shallow(), deep()
-obj.delete(k)            →  in-place edit  →  shallow(), deep()
-obj.set(undefined|null)  →  new record + empty flag  →  (), shallow(), deep()
+obj.set({ newKey: v })   →  new record  →  (), deep(0), deep(1), deep()
+obj.delete(k)            →  in-place edit  →  deep(0), deep(1), deep()
+obj.set(undefined|null)  →  new record + empty flag  →  (), deep(0), deep(1), deep()
 ```

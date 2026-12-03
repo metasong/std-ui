@@ -42,7 +42,7 @@ t`<p>${this.count}</p><p id=${this.id} ?hidden=${this.hidden}>${this.title}</p>`
 
 - A signal inside a composed attribute (`class="a ${this.kind} b"`) is followed too; the other values are plain.
 - `.prop=${sig}` hands the element the signal's value and keeps it updated. Wrap the signal in `raw()` to hand the
-  element the signal object itself: `.source=${raw(this.series)}`. `raw()` means nothing in other positions (DEV warns).
+  element the signal object itself: `.source=${raw(this.series)}`. `raw()` also works as an argument of a `ResolvingDirective` ([`signal-args.md`](../../directives/signal-args.md)); in other positions it means nothing (DEV warns).
 - A function in a child position is not called (DEV warns): call it yourself or pass a `computed()`.
 - A bare signal does not re-run `updated()` / `firstUpdated()`: those run after `template()`, and `template()` did not
   re-run. See [`../../signal-binding-plan.md`](../../signal-binding-plan.md) for the design and measurements.
@@ -241,6 +241,11 @@ class LogAttributeDirective extends Directive {
 export const logAttribute = directive(LogAttributeDirective);
 // t`<div title=${logAttribute('info', 'hi')}></div>`
 ```
+
+**Signals as arguments.** A directive class extending `ResolvingDirective` (instead of `Directive`) makes every argument accept a signal (or, for a
+record/array argument, one whose entries are signals). `update()` is still written for plain values: it receives the
+current values and runs again when a signal changes, patching only its own position. Details:
+[`signal-args.md`](../../directives/signal-args.md).
 
 One `Directive` instance is created per *binding position* (the same spot as a persistent `Part`)
 the first time a `directive()`-made function's result lands there, and is **reused across

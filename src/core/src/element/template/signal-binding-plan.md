@@ -10,7 +10,7 @@ Rule: a bare signal is followed in every value position (`${}`, `attr=`, `?attr=
 default means the same everywhere. `?attr` only reads `Boolean(value)`, so unwrapping loses nothing.
 
 `.prop=${sig}` used to hand the signal object to the element. To keep that, wrap it: `raw(sig)`
-(a plain helper in `property-part.ts`, not a directive). `PropertyPart` never follows a `raw()` value; once unwrapped it is an ordinary value and goes
+(a plain helper in `parts/raw-value.ts`, not a directive). `PropertyPart` never follows a `raw()` value; once unwrapped it is an ordinary value and goes
 through the same write path as any non-signal (a store field receives it via `.set()`). Parents already pass plain values into child stores (`writeProperty` calls
 `.set()` on the child's store), so following the signal is what makes `.count=${parent.count}` useful;
 passing a signal into `.set()` would store a signal inside the store. No `.prop` binding in the repo

@@ -1,38 +1,41 @@
-# `styleMap` — `style` attribute directive
+# `styleMap`
 
-Built-in **attribute directive**: sets inline style properties via `el.style` instead of
-stringifying the whole `style` attribute on every render. The `styleMap`, trimmed to
-this engine's needs.
+Sets inline style properties through `el.style` instead of rebuilding the whole `style` attribute each render.
 
 ```ts
 import { t, styleMap } from '@std-ui/core';
 
 t`<div style="${styleMap({ color: 'red', fontSize: active ? '16px' : null })}"></div>`;
+t`<div style="${styleMap({ '--accent': color })}border: 2px solid #ddd;"></div>`; // mixed with static CSS
+t`<div style="${styleMap({ color: this.color })}"></div>`;                         // signal value
+t`<div style="${styleMap(this.styles)}"></div>`;                                   // signal of a map
 ```
 
-Design notes: [`design.md`](./design.md).
+Must be bound to the `style` attribute; anywhere else it throws.
 
-## API
+## Input
 
-### `styleMap(styles)`
+| Argument | Meaning |
+| --- | --- |
+| `Record<string, string \| number \| null \| undefined>` | Keys may be camelCase (`fontSize`), kebab-case (`font-size`) or custom properties (`--my-color`). Any value may be a signal. |
+| signal of a record | Re-applied whenever the signal changes. |
+| `null`, `undefined`, `false` | No styles (so `cond && { ... }` works). |
 
-- Keys may be camelCase (`fontSize`) or kebab-case / custom properties (`font-size`, `--my-color`).
-- `null` / `undefined` skips a property for this render; if it was set before, it is removed on
-  the next diff.
-- Other values are stringified and applied with `CSSStyleDeclaration.setProperty`.
-- May be the only interpolation on `style`, or mixed with static CSS in the same attribute (see
-  [`design.md`](./design.md)).
-- Must be bound to the `style` attribute — the directive throws otherwise.
+## Behavior
 
-## Why not just a string?
+- `null` / `undefined` values are skipped; a property set on an earlier render is removed.
+- Other values are stringified and applied with `setProperty`. A trailing `!important` becomes the priority argument.
+- Static CSS in the same attribute is parsed and merged into the same diff. This directive's entries win on a clash.
+- Only properties this directive set are ever removed; unrelated declarations are left alone.
+- With a signal, a change patches only this element's styles; the host template does not re-render. Switching to a plain map stops following, and removing the binding disconnects it.
 
-`style="color: ${c}"` recomposes the whole attribute and overwrites unrelated declarations.
-`styleMap` keeps per-binding state and only touches properties it manages.
+## Why not a string?
 
-## Related reading
+`style="color: ${c}"` rewrites the whole attribute and overwrites unrelated declarations. `styleMap` remembers what it set last time and diffs.
 
-- [`design.md`](./design.md) — implementation (`StyleMapDirective`, `toCssPropertyName()`).
-- [`../directive.ts`](../directive.ts) — `Directive` / `directive()` protocol.
-- [`../../tag-funcs/html/html.md`](../../tag-funcs/html/html.md#directives) — binding kinds and custom directives.
-- [`../class-map/README.md`](../class-map/README.md) — sibling `classMap` directive.
-- [`../README.md`](../README.md) — index of built-in directives.
+## See also
+
+- [`design.md`](./design.md): implementation.
+- [`../class-map/README.md`](../class-map/README.md): sibling `classMap`.
+- [`../README.md`](../README.md): all built-in directives.
+- [`../../tag-funcs/html/html.md`](../../tag-funcs/html/html.md#directives): binding kinds and custom directives.

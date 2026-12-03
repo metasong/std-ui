@@ -83,8 +83,8 @@ type Members<T> = { readonly [K in keyof T]: Store<T[K]> };
  * - anything else → `StateLeaf<T>`.
  *
  * Every node shares the same reads, all returning the plain value: `()` (tracks replacement),
- * `shallow()` (tracks structure), `deep()` (tracks everything below). On a leaf all three are the
- * same read.
+ * `deep(levels)` (tracks `levels` levels below: `0` structure only, `1` also leaf members' values, default all).
+ * On a leaf every read is the same.
  */
 export type Store<T> = [T] extends [boolean] // `boolean` is `true | false`: don't distribute it into a union of leaves (`.set(true)` would need `never`)
 	? StateLeaf<T>
@@ -106,9 +106,9 @@ export interface StoreOptions<T = unknown> extends SignalOptions<T> {
 	 *   member notifies. Existing nodes passed as members are still adopted.
 	 * - `'value'`: the whole value is a single leaf `State`, whatever its shape.
 	 *
-	 * Reads collapse with the depth: on a `'value'` tree `()`, `shallow()` and `deep()` are the same
+	 * Reads collapse with the depth: on a `'value'` tree `()` and `deep()` are the same
 	 * read, and `valid` / `errors` / `pending` equal their `all*` aggregates (a leaf has no children);
-	 * on a `'shallow'` tree `deep()` is `shallow()`, tracking structure and member replacement.
+	 * on a `'shallow'` tree `deep()` is `deep(1)`, tracking structure and member replacement.
 	 */
 	depth?: StateDepth;
 	/**
@@ -187,10 +187,6 @@ function build<T>(
 		const child = (item: unknown) => build(item, signalOptions, memberDepth, ancestors) as unknown as ItemNode<unknown>;
 		if (Array.isArray(value) || isPlainObject(value)) {
 			const node = Array.isArray(value) ? stateArray(value, child, rootKey ? { key: rootKey } : undefined) : stateObject(value as PlainObject, child);
-			// Members built here are leaves, whose `deep()` is just their replacement, so `deep()` is
-			// structure + member replacement and equals `shallow()`. An adopted deep node is still
-			// tracked through its own `deep()` (this is the one place a shallow parent reaches inside).
-			if (depth === 'shallow') (node as { shallow(): unknown }).shallow = node.deep;
 			return node as unknown as Store<T>;
 		}
 		return stateLeaf(value, signalOptions as SignalOptions<T>) as unknown as Store<T>;

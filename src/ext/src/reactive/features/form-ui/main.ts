@@ -62,7 +62,7 @@ export function formUi<S extends ReadableSignal>(node: S): WithFormUi<S> {
 }
 
 function attach(node: object): void {
-	const n = node as ReadableSignal & { shallow?: () => unknown };
+	const n = node as ReadableSignal & { deep?: (levels: number) => unknown };
 	const flag = (resolve: (own: boolean) => boolean): Flag => {
 		const own = state(false);
 		return Object.assign(computed(() => resolve(own.get())), { own });
@@ -75,7 +75,7 @@ function attach(node: object): void {
 	// touched: own OR any descendant.
 	const touched = flag((own) => {
 		if (own) return true;
-		n.shallow?.(); // tracked: which members exist
+		n.deep?.(0); // tracked: which members exist
 		let any = false;
 		eachChild(n, (ui) => {
 			if (!any && ui.touched.get()) any = true;

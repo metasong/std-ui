@@ -78,7 +78,7 @@ read before `attachCheck` defines the real `check`; that real `check` then merge
 means the same before and after `.with(check)` (a reference taken before stays source-only):
 
 - Failed: `ownErrors` returns the source's single `customError` (original value in `cause`) and skips validators;
-  `pendingOwn` is `false`. The node lists no children while failed (`shallow()` reads the value).
+  `pendingOwn` is `false`. The node lists no children while failed (`deep(0)` reads the value).
 - Loading: `pendingOwn` is `true` and validators are not started, so `valid` is false until the first value.
 - `view` builds the `check` of such a node even if nobody read it (`slot.hasSource`, set at attach), so a parent aggregate sees its loading or failure.
 - A container reads its members' values, so a failed member throws inside it. `ownErrors` and `pendingOwn` catch a

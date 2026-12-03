@@ -1,10 +1,10 @@
 // Observable collection: `stateArray()` is the signal-tree version of an array. Each element is its
 // own node (built by the supplied `makeItem`, so objects become branches and primitives leaves), and
 // the list structure (which nodes, in what order) is tracked by one signal. Consequently:
-//   - `list.get()`, `list.shallow()` and `list.deep()` all return plain values; they differ in tracking:
+//   - `list.get()` and `list.deep(levels)` return plain values; they differ in tracking:
 //   - `list.get()` re-runs only on whole replacement via `set()`;
-//   - `list.shallow()` also re-runs when items are added/removed/reordered;
-//   - `list.deep()` re-runs on structure OR any item's value change;
+//   - `list.deep(0)` also re-runs when items are added/removed/reordered;
+//   - `list.deep(1)` also re-runs when a leaf item is set; `list.deep()` on structure OR any item's value change;
 //   - `list.at(i)?.get()` only re-runs when that element changes (or the element at `i` is replaced).
 //
 // `filter()`, `toSorted()` and `map()` return a read-only array of the same kind, derived from this one: it keeps the
@@ -17,6 +17,7 @@ import {
 	assertAcyclic,
 	assertNotNode,
 	inheritExtensions,
+	levelRead,
 	readValue,
 	type Extendable,
 	type ItemNode,
@@ -33,16 +34,18 @@ export interface ReadNode<T> {
 export interface ReadonlyStateArray<T, N extends ReadNode<T> = ReadNode<T>> extends RowSource<N> {
 	/**
 	 * Reads the plain values, tracking only whole replacement via `set()` / `update()` (like a plain
-	 * `state(array)`). Use `shallow()` to also track push/pop/splice etc.
+	 * `state(array)`). Use `deep(0)` to also track push/pop/splice etc.
 	 */
 	get(): T[];
 	/**
-	 * Reads the plain values, tracking whole replacement and any structural change,
-	 * even when the length is the same.
+	 * Reads the plain values and tracks `levels` levels below this array (default: all, recursively):
+	 * - `0`: structure only (items added, removed, moved, or the contents set), even when the length is the same.
+	 *   It is `get()` plus structure: `get()` alone misses a `push` or `splice`;
+	 * - `1`: `deep(0)` plus the value of each leaf item, since `list[i].set(v)` replaces the item at `i`. An item that is
+	 *   itself an object or array is not tracked inside;
+	 * - `n`: also descends `n - 1` levels into container items.
 	 */
-	shallow(): T[];
-	/** Reads the whole array as plain values (tracks structure and every item, recursively). */
-	deep(): T[];
+	deep(levels?: number): T[];
 	/** Tracked length. */
 	readonly length: Computed<number>;
 	/**
@@ -94,7 +97,7 @@ export interface StateArray<T, N extends ItemNode<T> = ItemNode<T>> extends Exte
 	update(fn: (prev: T[]) => T[]): T[];
 
 	// Array-like mutators. `mutate` reads `nodes.peek()` so these do not subscribe; `nodes.set` still notifies `deep()`,
-	// `length`, `at`, and `shallow()`. `pop` / `shift` / `splice` return untracked value snapshots (`node.peek()`), not
+	// `length`, `at`, and `deep(0)`. `pop` / `shift` / `splice` return untracked value snapshots (`node.peek()`), not
 	// tracked `node.get()` reads. Each records its edit for the `map` directives that follow the array.
 
 	/**
@@ -171,17 +174,16 @@ interface NodeList<N> {
  * object users hold (it adds `array[i]`).
  */
 function readSide<T, N extends ReadNode<T>>(nodes: NodeList<N>) {
-	const deep = computed(() => nodes.get().map(readValue));
+	const deep = computed(() => nodes.get().map((n) => readValue(n)));
 	// Mutators edit the node array in place and only `set()` swaps in a new one, so with `Object.is`
 	// cutoff `instance` notifies on replacement only, like a plain `state(array)`. `instance` is also the node
 	// itself (`self`): a real `Computed`, so `watchSignal()` can watch it directly (through `markSignal(proxy, self)`).
 	const instance = computed(() => nodes.get());
 	const instanceGet = instance.get; // the polyfill's own `get`, before the override below
-	// All three reads return the same plain values; they differ only in what they subscribe to.
+	// Every read returns the same plain values; they differ only in what they subscribe to.
 	const self = instance as unknown as ReadonlyStateArray<T, N>;
 	self.get = () => (instanceGet.call(instance), deep.peek());
-	self.deep = () => deep.get();
-	self.shallow = () => (nodes.get(), deep.peek());
+	self.deep = levelRead(deep, () => nodes.get(), (list, read) => list.map((n) => read(n)) as T[]);
 	self.peek = () => nodes.peek().map((n) => n.peek());
 
 	// Tracked length. Use a computed rather than reading `nodes()` directly: `nodes` is created with

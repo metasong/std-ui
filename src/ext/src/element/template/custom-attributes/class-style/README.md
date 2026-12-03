@@ -1,28 +1,26 @@
-# `class.name` / `style.prop` bindings
+# `class.name` / `style.prop`
 
-Toggle one class, or set one inline style property, from a template binding. Built only on
-`@std-ui/core`'s public custom-attribute API; importing `@std-ui/ext` registers both.
+Toggle one class, or set one inline style property, straight from a template binding. Importing `@std-ui/ext` registers both.
 
 ```ts
 t`<div class.active=${isActive} style.--accent=${color}></div>`;
+t`<div class.active=${this.isActive} style.color=${this.color}></div>`; // signals
 ```
 
-## `class.name=${on}`
+| Binding | Effect |
+| --- | --- |
+| `class.name=${on}` | `classList.toggle(name, Boolean(on))` |
+| `style.prop=${value}` | `setProperty` (kebab-case; `--custom` works). `null`, `undefined` or `false` removes it. A trailing `!important` becomes the priority. |
 
-Toggles one class by truthiness (`classList.toggle(name, Boolean(value))`).
+## Rules
 
-## `style.prop=${value}`
-
-Sets one inline style property with `setProperty` (kebab-case; `--custom` works).
-`null`, `undefined` or `false` removes it.
-
-Both bindings:
-
-- Take exactly one modifier naming the entry; `:arg` and valued modifiers throw.
-- Only match when a modifier or arg is present, so plain `class="..."` / `style="..."` are untouched.
-- Re-apply only when the value changes (`Object.is`).
+- Exactly one modifier names the entry; `:arg` and valued modifiers throw.
+- One interpolation, no static text: `class.active="x${a}"` throws.
+- Only matches when a modifier is present, so plain `class="..."` and `style="..."` are untouched.
+- Re-applies only when the value changes (`Object.is`).
+- A signal value is followed: a change patches only that entry and the host template does not re-render. This comes from `followSignals: true` on the extension.
 
 ## Files
 
-- [`class-style.custom-attribute.ts`](./class-style.custom-attribute.ts) - `classAttributeExtension`, `styleAttributeExtension`.
-- [`class-style.custom-attribute.test.ts`](./class-style.custom-attribute.test.ts) - tests.
+- [`class-style.custom-attribute.ts`](./class-style.custom-attribute.ts): `classAttributeExtension`, `styleAttributeExtension`.
+- [`class-style.custom-attribute.test.ts`](./class-style.custom-attribute.test.ts): tests.

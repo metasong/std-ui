@@ -14,7 +14,8 @@ Index of built-in template directives. Each folder has its own README (and usual
 | `ifElse`, `switchCase`, `match`, `map` | [`structure/README.md`](./structure/README.md) · [`ifElse`](./structure/if-else/README.md) · [`switchCase`](./structure/switch-case/README.md) · [`match`](./structure/match/README.md) · [`map`](./structure/map/README.md) |
 
 Shared protocol: [`./directive.ts`](./directive.ts). How to write a custom directive:
-[`../tag-funcs/html/html.md`](../tag-funcs/html/html.md#directives).
+[`../tag-funcs/html/html.md`](../tag-funcs/html/html.md#directives). Letting a directive take signals as arguments
+(`classMap`, `styleMap` and `unsafeHtml` do): [`signal-args.md`](./signal-args.md).
 
 **No `for` directive** — use [`map`](./structure/map/README.md) for a list that follows a signal, or plain JS `.map` for a static one. Conditionals are
 `ifElse` / `switchCase` / `match` because they can follow a signal; a plain `? :` still works otherwise:

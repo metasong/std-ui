@@ -9,8 +9,9 @@ How `stateObject()` in [`main.ts`](./main.ts) is implemented. For usage, see [`R
    from `set()` (new key, clear, restore) swaps in a **new** record.
 2. **`()`** — `computed(() => members.get())`. In-place edits recompute to the same instance and are
    cut off by `Object.is`; only a new record gets through.
-3. **`shallow()`** — reads `members.get()` directly: every membership change.
-4. **`deep()`** — `computed` building `{ [key]: readValue(member) }`, or the empty value when cleared.
+3. **`deep(0)`** — reads `members.get()` directly: every membership change.
+4. **`deep()`** — `computed` building `{ [key]: readValue(member) }`, or the empty value when cleared. `deep(n)` for
+   `n >= 1` builds the same value with `readMember` (see [`levelRead`](../node.ts)), cached per `n`.
 5. **`empty`** — `false`, or `{ value: undefined | null }` after `set(undefined | null)`. A plain
    variable is enough: every change to it is paired with a new `members` record, which notifies.
 
@@ -25,4 +26,4 @@ How `stateObject()` in [`main.ts`](./main.ts) is implemented. For usage, see [`R
 ## Member access
 
 A `Proxy` `get` / `has` trap returns `members.peek()[key]` (untracked) when `key` is an own member
-and not an API name (`set`, `update`, `peek`, `deep`, `shallow`, `delete`).
+and not an API name (`set`, `update`, `peek`, `deep`, `delete`).

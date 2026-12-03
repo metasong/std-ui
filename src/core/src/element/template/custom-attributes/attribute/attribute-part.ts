@@ -1,6 +1,7 @@
 import { DirectiveSlot, isDirectiveResult, noChange, type AttributePartInfo } from '../../directives/directive.js';
 import { PartType, type Modifier, type Part, warnIgnoredModifiers } from '../../parts/part.js';
-import { hasSignal, SignalBinding, warnMisplacedValue } from '../../parts/signal-binding.js';
+import { hasSignal, SignalBinding } from '../../parts/signal-binding.js';
+import { warnMisplacedValue } from '../../parts/misplaced-value.js';
 import { DEV } from '../../../../dev/flag.js';
 import { usageError } from '../../../../util.js';
 
@@ -76,15 +77,7 @@ export class AttributePart implements Part {
 		const isBareSingleValue = this.#literals.length === 2 && this.#literals[0] === '' && this.#literals[1] === '';
 
 		if (isBareSingleValue && isDirectiveResult(values[0])) {
-			const value = (this.#slots[0] ??= new DirectiveSlot()).apply(this.#partInfo, values[0]);
-			if (value === noChange) {
-				// The directive applied its own update imperatively (e.g. via classList/el.style), not
-				// via setAttribute - forget any stale #committed string so a later plain value can't be
-				// mistaken for "unchanged" against DOM state that was actually mutated some other way.
-				this.#committed = undefined;
-				return;
-			}
-			this.#commitValue(value);
+			this.#commitDirectiveValue(this.#slot(0).apply(this.#partInfo, values[0]));
 			return;
 		}
 
@@ -135,7 +128,7 @@ export class AttributePart implements Part {
 			const value = values[i];
 			if (!isDirectiveResult(value)) continue;
 
-			const result = (this.#slots[i] ??= new DirectiveSlot()).apply(partInfo, value);
+			const result = this.#slot(i).apply(partInfo, value);
 			if (result !== noChange) {
 				throw usageError(DEV && `std-ui html: a directive bound inside a "${this.#name}" attribute alongside static text must ` +
 					`apply itself imperatively (return noChange from update(), reading part.staticText) - a ` +
@@ -146,6 +139,22 @@ export class AttributePart implements Part {
 		// Same reasoning as the bare-directive branch above: this part's own DOM mutations weren't
 		// routed through `setAttribute`, so any stale composed-string tracking is no longer valid.
 		this.#committed = undefined;
+	}
+
+	#slot(index: number): DirectiveSlot {
+		return (this.#slots[index] ??= new DirectiveSlot(value => this.#commitDirectiveValue(value)));
+	}
+
+	/** What a directive's `update()` returned, on a render or later when one of its signal arguments changed. */
+	#commitDirectiveValue(value: unknown): void {
+		if (value === noChange) {
+			// The directive applied its own update imperatively (e.g. via classList/el.style), not
+			// via setAttribute - forget any stale #committed string so a later plain value can't be
+			// mistaken for "unchanged" against DOM state that was actually mutated some other way.
+			this.#committed = undefined;
+			return;
+		}
+		this.#commitValue(value);
 	}
 
 	/** Shared commit path for a bare single value, whether it came straight from `values[0]` or

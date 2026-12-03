@@ -4,7 +4,7 @@ An effect can write to a signal it also reads, for example:
 
 ```ts
 effect(() => {
-  arr.shallow(); // subscribes to the structure signal
+  arr.deep(0); // subscribes to the structure signal
   arr.push(x);   // nodes.set(...) -> notifies (equals: () => false)
 });
 ```
@@ -37,7 +37,7 @@ cycle is reported. Production builds still throw on a cycle, but only list run c
 
 - Prefer `peek()` / `untrack()` for reads that should not subscribe.
 - Array mutators (`push`, `splice`, ...) use `nodes.peek()` internally, so calling them in an effect
-  does not subscribe by itself. Only an explicit tracked read (`()`, `shallow()`, `deep()`, `length`, `at()`)
+  does not subscribe by itself. Only an explicit tracked read (`()`, `deep()`, `length`, `at()`)
   does.
 - An effect that must react to its own output should be split in two. With the self-write guard,
   `if (arr.length < 5) arr.push(x)` pushes only once per trigger instead of converging to 5; use a

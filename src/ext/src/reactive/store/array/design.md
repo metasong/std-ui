@@ -21,8 +21,10 @@ One signal plus derived reads:
 2. **`()`** — `computed(() => nodes.get())` is the callable `StateArray`. In-place edits recompute to
    the same instance, so the core's equality cutoff (see
    [`../../signal/computed-lazy.md`](../../signal/computed-lazy.md)) stops them; only `set()` gets through.
-3. **`shallow()`** — reads `nodes.get()` directly: every structural change.
-4. **`deep()`** — `computed(() => nodes.get().map(readValue))`: structure plus every item, recursively.
+3. **`deep(0)`** — reads `nodes.get()` directly: every structural change.
+4. **`deep()`** — `computed(() => nodes.get().map(readValue))`: structure plus every item, recursively. `deep(n)` for
+   `n >= 1` is the same read through `readMember` (see [`levelRead`](../node.ts)), cached per `n`: a leaf item is
+   tracked, since `item.set(v)` replaces the item at that index; an object / array item only when `n >= 2`.
 
 Item nodes are opaque except for `ItemNode<T>` (`()`, `.peek()`, `.set()`). `state` passes
 `(item) => store(item)` so elements can be branches or leaves.
@@ -89,7 +91,7 @@ item or structure change dirties the parent object snapshot.
 
 ```
 item.set(v)     →  item notifies  →  deep() dirty  →  parent branch computed (if any)
-push/splice/... →  nodes notifies →  shallow(), deep(), length, at(i) dirty; () cut off (same instance)
+push/splice/... →  nodes notifies →  deep(0), deep(n), deep(), length, at(i) dirty; () cut off (same instance)
 set(values)     →  new nodes array →  all of the above, including ()
 effect on at(i) →  depends on nodes + item i only (not sibling items' values)
 ```

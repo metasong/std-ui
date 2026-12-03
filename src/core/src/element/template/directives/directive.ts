@@ -27,6 +27,8 @@ export type DirectiveReturn = unknown;
 
 // `PartType` lives in `parts/DirectivePart.ts` (shared with The factory); re-exported for directive authors.
 import { PartType } from '../parts/part.js';
+import { SignalBinding } from '../parts/signal-binding.js';
+import { argsSchema, hasSignalArgs, unwrapRawArgs, type ReactiveArgs } from './signal-args.js';
 /** Metadata + live DOM access for a plain `name=${...}` attribute binding. Passed to a
  *  `Directive`'s constructor (as `PartInfo`, for one-time validation) and to `update()` (as
  *  `DirectivePart`, for imperative DOM access) - see `Directive` below. These are distinct
@@ -139,6 +141,33 @@ export abstract class Directive {
 	disconnected(): void {}
 }
 
+declare const resolvingTag: unique symbol;
+
+/**
+ * A `Directive` whose `update()` is written for plain values but may be given signals (see `signal-args.md`). Signals
+ * among the arguments, or one level inside a record or array argument, are replaced by their current values before
+ * `update()` runs, and `update()` runs again whenever one changes, so the directive patches only its own position
+ * instead of re-rendering the host. `raw(x)` hands `x` over without following it.
+ *
+ * Extend `Directive` instead when the directive wants the signal itself (`map`, `virtualize`, ...).
+ *
+ *   class ClassMapDirective extends ResolvingDirective {
+ *   	update(part: AttributePartInfo, classes: Record<string, unknown>) { ... }
+ *   }
+ *   export const classMap = directive(ClassMapDirective);
+ *   // t`<div class=${classMap({ active: this.isActive })}></div>`  // isActive is a signal
+ */
+export abstract class ResolvingDirective extends Directive {
+	/** Type-level marker, so `directive()` can tell a `ResolvingDirective` from a `Directive`. Not present at runtime. */
+	declare readonly [resolvingTag]: true;
+	/**
+	 * How deep a `store()` node passed as an argument is tracked: `deep(levels)`. Override it with what `update()` reads
+	 * of the value, e.g. `1` for a record of leaves, so a write nested further down does not re-run it. Plain signals
+	 * and plain records or arrays holding signals are not affected.
+	 */
+	static readonly levels: number = Infinity;
+}
+
 type DirectiveClass = new (partInfo: PartInfo) => Directive;
 
 /** Everything after `update()`'s first (`DirectivePart`) parameter, as declared on an override - so a
@@ -149,13 +178,18 @@ type UpdateArgs<C extends DirectiveClass> = Parameters<InstanceType<C>['update']
 	? Rest
 	: never;
 
-type DirectiveArgs<C extends DirectiveClass> = UpdateArgs<C>;
+/** The function `directive(Ctor)` returns: a `ResolvingDirective` takes `Reactive` arguments, any other directive exactly what `update()` declares. */
+export type DirectiveFunction<C extends DirectiveClass> = InstanceType<C> extends ResolvingDirective
+	? (...args: ReactiveArgs<UpdateArgs<C>>) => DirectiveResult
+	: (...args: UpdateArgs<C>) => DirectiveResult;
 
 /** What a `directive()`-made function actually returns: inert until `AttributePart` applies it. */
 export interface DirectiveResult {
 	readonly [directiveTag]: true;
 	readonly Ctor: DirectiveClass;
 	readonly args: readonly unknown[];
+	/** Set for a `ResolvingDirective` (its `levels`): `DirectiveSlot` resolves signals among `args` before `update()`. */
+	readonly levels?: number;
 }
 
 /**
@@ -173,15 +207,21 @@ export function isDirectiveResult(value: unknown): value is DirectiveResult {
  * Turns a `Directive` subclass into the callable directive function consumers actually use in a
  * template, e.g. `directive(HelloDirective)` -> `hello`, used as `` t`...${hello('Ada')}...` ``.
  * The returned function's parameters are inferred from `update()`'s trailing parameters (see
- * `DirectiveArgs`).
+ * `DirectiveFunction`); for a `ResolvingDirective` each one also accepts a signal of it.
  *
  * @param Ctor - The `Directive` subclass (not an instance) to wrap, e.g. `HelloDirective`.
  * @returns A function - e.g. `hello` - that consumers call inside a template interpolation. It
  *   does no DOM work itself; it just captures `Ctor` plus whatever arguments it was called with
  *   into an inert `DirectiveResult`, later consumed by `applyDirective()`.
  */
-export function directive<C extends DirectiveClass>(Ctor: C): (...args: DirectiveArgs<C>) => DirectiveResult {
-	return (...args: DirectiveArgs<C>): DirectiveResult => ({ [directiveTag]: true, Ctor, args });
+export function directive<C extends DirectiveClass>(Ctor: C): DirectiveFunction<C>;
+export function directive(Ctor: DirectiveClass): (...args: unknown[]) => DirectiveResult {
+	// Decided once here, not on every render.
+	if (Ctor.prototype instanceof ResolvingDirective) {
+		const levels = (Ctor as unknown as typeof ResolvingDirective).levels;
+		return (...args) => ({ [directiveTag]: true, Ctor, args, levels });
+	}
+	return (...args) => ({ [directiveTag]: true, Ctor, args });
 }
 
 /** What `AttributePart` gets back after dispatching to a directive: the (possibly newly
@@ -220,19 +260,75 @@ export function applyDirective(DirectivePart: DirectivePart, result: DirectiveRe
 	return { instance, value };
 }
 
-/** Holds the `Directive` instance bound at one position, so each part doesn't repeat the
- *  "apply, remember the instance, disconnect on teardown" bookkeeping. */
+/**
+ * Holds the `Directive` instance bound at one position, so each part doesn't repeat the
+ * "apply, remember the instance, disconnect on teardown" bookkeeping. For a `ResolvingDirective` it also owns
+ * the subscription to the signals among its arguments.
+ */
 export class DirectiveSlot {
 	#instance: Directive | undefined;
+	#part!: DirectivePart;
+	#Ctor!: DirectiveClass;
+	#binding: SignalBinding<readonly unknown[], readonly unknown[]> | undefined; // created on the first signal argument
+	#levels = Infinity; // of the directive `#binding` was made for
+	/** The value `update()` returned during the current `apply()`; see `#run`. */
+	#returned: DirectiveReturn = noChange;
+	#applying = false;
+	readonly #onSignalChange: ((value: DirectiveReturn) => void) | undefined;
+
+	/**
+	 * @param onSignalChange Receives what `update()` returned when a signal argument changed later on, i.e. outside
+	 *   `apply()`, so the owner can commit it like the value `apply()` returns. Needed only where a directive's
+	 *   return value is committed (attribute, property and child positions).
+	 */
+	constructor(onSignalChange?: (value: DirectiveReturn) => void) {
+		this.#onSignalChange = onSignalChange;
+	}
+
 	/** Applies `result` here (reusing the instance when possible) and returns what `update()` returned. */
 	apply(part: DirectivePart, result: DirectiveResult): DirectiveReturn {
-		const applied = applyDirective(part, result, this.#instance);
-		this.#instance = applied.instance;
-		return applied.value;
+		const levels = result.levels;
+		if (levels === undefined) return this.#update(part, result.Ctor, result.args);
+		if (!hasSignalArgs(result.args)) {
+			this.#binding?.release();
+			return this.#update(part, result.Ctor, unwrapRawArgs(result.args));
+		}
+		this.#part = part;
+		this.#Ctor = result.Ctor;
+		// A different directive at this position may track a store argument to another depth.
+		if (this.#binding && this.#levels !== levels) {
+			this.#binding.release();
+			this.#binding = undefined;
+		}
+		this.#levels = levels;
+		this.#binding ??= new SignalBinding('signal binding (directive)', args => this.#onResolved(args), argsSchema(levels));
+		// `follow()` applies synchronously, so the value `update()` returns for this render is captured on the way.
+		this.#applying = true;
+		this.#returned = noChange;
+		try {
+			this.#binding.follow(result.args);
+		} finally {
+			this.#applying = false;
+		}
+		return this.#returned;
 	}
-	/** Runs `disconnected()` on the held instance and forgets it. */
+
+	/** Runs `disconnected()` on the held instance, forgets it and stops following signals. */
 	disconnect(): void {
+		this.#binding?.release();
 		this.#instance?.disconnected();
 		this.#instance = undefined;
+	}
+
+	#onResolved(args: readonly unknown[]): void {
+		const value = this.#update(this.#part, this.#Ctor, args);
+		if (this.#applying) this.#returned = value;
+		else this.#onSignalChange?.(value);
+	}
+
+	#update(part: DirectivePart, Ctor: DirectiveClass, args: readonly unknown[]): DirectiveReturn {
+		const applied = applyDirective(part, { [directiveTag]: true, Ctor, args }, this.#instance);
+		this.#instance = applied.instance;
+		return applied.value;
 	}
 }

@@ -1,7 +1,6 @@
-import { Directive, directive, noChange, type AttributePartInfo, type PartInfo } from '../directive.js';
+import { ResolvingDirective, directive, noChange, type AttributePartInfo, type PartInfo } from '../directive.js';
 import { PartType } from '../../parts/part.js';
 import { assertPosition } from '../assert-child-part.js';
-
 /** `fontSize` -> `font-size`; CSS custom properties (`--foo`) and already-kebab/lowercase names
  *  pass through unchanged, matching `CSSStyleDeclaration.setProperty`'s expectations. */
 export function toCssPropertyName(name: string): string {
@@ -54,8 +53,12 @@ function splitPriority(value: string): { value: string; priority: '' | 'importan
  * single bare interpolation since those bind a live value, not a composed string:
  *
  *   t`<div style="${styleMap({ color: 'red', fontSize: active ? '16px' : null })}border:2px solid #d1d5db;"></div>`
+ *
+ * A `ResolvingDirective`: signals are accepted anywhere a value is, and `update()` only ever sees plain values.
  */
-class StyleMapDirective extends Directive {
+class StyleMapDirective extends ResolvingDirective {
+	// A record of leaves: a store argument needs deep(1), not everything below it.
+	static override readonly levels = 1;
 	/** CSS property names this instance set last time, so the next `update()` knows which to remove
 	 *  via `removeProperty` if they drop out or go nullish. */
 	#previous: Set<string> | undefined;
