@@ -13,6 +13,7 @@ import './sections/event-extensions-section.js';
 import './sections/text-only-section.js';
 import './sections/todo-section.js';
 import './sections/keyed-lists-section.js';
+import './sections/refs-section.js';
 import './sections/svg-section.js';
 import './sections/mathml-section.js';
 import './page.js';

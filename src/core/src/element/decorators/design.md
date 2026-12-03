@@ -23,7 +23,6 @@ folder has its own `README.md` and `design.md`.
 | [`attribute/`](./attribute/) | `@attribute()`, converters, reflection - see [`attribute/design.md`](./attribute/design.md). |
 | [`context/`](./context/) | `@provide()`, `@consume()`, the request event - see [`context/design.md`](./context/design.md). |
 | [`tag/`](./tag/) | `@tag()` and `defineElement()` - see [`tag/README.md`](./tag/README.md). |
-| [`query/`](./query/) | `@query*()` and the decorator-free query functions - see [`query/design.md`](./query/design.md). |
 | [`state/`](./store/) | Docs only: plain `store()` fields (no code). |
 | [`index.ts`](./index.ts) | Public re-exports. |
 
@@ -74,11 +73,9 @@ not done: it would reach native classes such as `HTMLElement`.
 | `@attribute()` | records an `AttributeDef` | nothing - the field is left untouched |
 | `@provide(key)` | records `{ key, contextKey }` | nothing - the field is the store |
 | `@consume(key)` | records `{ key, contextKey }` | nothing until connect, when the property is defined |
-| `@query*()` | nothing | `addInitializer` defines a read-only getter over the shared query function |
-
 Decorated fields are plain (no `accessor`). A field with no initializer (`!:`) needs
 `useDefineForClassFields: true` so the toolchain doesn't erase the field and its decorator - this
-applies to `@consume` and `@query*`, not to `@attribute` / `@provide` (their fields always have an
+applies to `@consume` (and the `@query*` decorators of `@std-ui/ext`), not to `@attribute` / `@provide` (their fields always have an
 initializer).
 
 ## Lifecycle summary
@@ -95,7 +92,7 @@ initializer).
 ## Related reading
 
 - [`README.md`](./README.md) - overview and the decorator / decorator-free table.
-- [`attribute/design.md`](./attribute/design.md), [`context/design.md`](./context/design.md), [`query/design.md`](./query/design.md) - per-folder design.
+- [`attribute/design.md`](./attribute/design.md), [`context/design.md`](./context/design.md) - per-folder design.
 - [`tag/README.md`](./tag/README.md) - `@tag` / `defineElement`.
 - [`state/README.md`](./store/README.md) - plain store fields.
 - [`../ui-element.ts`](../ui-element.ts) - lifecycle hooks.

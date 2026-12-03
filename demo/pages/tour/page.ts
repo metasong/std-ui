@@ -13,6 +13,7 @@ import eventExtensions from './sections/event-extensions-section.ts?raw';
 import textOnly from './sections/text-only-section.ts?raw';
 import todo from './sections/todo-section.ts?raw';
 import keyedLists from './sections/keyed-lists-section.ts?raw';
+import refs from './sections/refs-section.ts?raw';
 import svgSection from './sections/svg-section.ts?raw';
 import mathmlSection from './sections/mathml-section.ts?raw';
 
@@ -58,6 +59,9 @@ export class DemoFeaturePage extends UIElement {
 				</code-preview>
 				<code-preview id="keyed-lists" .files=${files('keyed-lists-section.ts', keyedLists)}>
 					<demo-keyed-lists-section></demo-keyed-lists-section>
+				</code-preview>
+				<code-preview id="refs" .files=${files('refs-section.ts', refs)}>
+					<demo-refs-section></demo-refs-section>
 				</code-preview>
 				<code-preview id="svg" .files=${files('svg-section.ts', svgSection)}>
 					<demo-svg-section></demo-svg-section>

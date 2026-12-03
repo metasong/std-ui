@@ -2,6 +2,7 @@ import { Directive, directive, noChange, type ElementPartInfo, type PartInfo } f
 import { PartType } from '../../parts/part.js';
 import { state, type State } from '../../../../reactive/signal/index.js';
 import { assertPosition } from '../assert-child-part.js';
+import { addRef, removeRef, Refs } from './refs.js';
 
 /** A signal holding the rendered element, filled in by `ref()`: `undefined` before the first render and after
  *  teardown. Read it with `.get()` (tracked in effects/templates), or `.peek()` for an untracked read. */
@@ -10,7 +11,7 @@ export type Ref<T extends Element = Element> = State<T | undefined>;
  *  or switched to another ref. */
 export type RefCallback<T extends Element = Element> = (el: T | undefined) => void;
 
-export type RefOrCallback<T extends Element = Element> = Ref<T> | RefCallback<T>;
+export type RefOrCallback<T extends Element = Element> = Ref<T> | RefCallback<T> | Refs<T>;
 
 /** Creates an empty `Ref` to pass to `ref()`, e.g. `const input = createRef<HTMLInputElement>()`. */
 export function createRef<T extends Element = Element>(): Ref<T> {
@@ -24,6 +25,7 @@ export function createRef<T extends Element = Element>(): Ref<T> {
  *   const input = createRef<HTMLInputElement>();
  *   t`<input ${ref(input)}>`;          // input() is the element after render
  *   t`<input ${ref(el => el?.focus())}>`; // callback form
+ *   t`<li ${ref(items)}>`;                // createRefs(): every bound element, in document order
  *
  * The ref is cleared (or the callback called with `undefined`) when the binding is torn down
  * or later given a different `Ref` (or switched between a `Ref` and a callback). A callback replaced by
@@ -56,6 +58,8 @@ class RefDirective extends Directive {
 			}
 		}
 		if (this.#element !== part.element) {
+			// A Refs collects several elements, so the previous one must be removed explicitly.
+			if (this.#ref instanceof Refs && this.#element) this.#ref[removeRef](this.#element);
 			this.#element = part.element;
 			this.#set(part.element);
 		}
@@ -71,19 +75,23 @@ class RefDirective extends Directive {
 	#set(el: Element | undefined): void {
 		const ref = this.#ref;
 		if (!ref) return;
-		if (isRef(ref)) {
+		if (ref instanceof Refs) {
+			// Removed by identity, so another binding's element in the same list is never touched.
+			if (el) ref[addRef](el);
+			else if (this.#element) ref[removeRef](this.#element);
+		} else if (isRef(ref)) {
 			// Only clear a ref that still points at our element, so a ref handed to another binding isn't wiped.
 			if (el || ref.peek() === this.#element) ref.set(el);
 		} else ref.call(this.#host, el);
 	}
 }
 
-/** A `Ref` is a signal (an object); a callback is a function: tell them apart by `set`. */
+/** A `Ref` is a signal (an object); a callback is a function: tell them apart by `set`. Test `Refs` first. */
 function isRef(ref: RefOrCallback): ref is Ref {
-	return 'set' in ref;
+	return !(ref instanceof Refs) && 'set' in ref;
 }
-function isCallback(ref: RefOrCallback): boolean {
-	return !isRef(ref);
+function isCallback(ref: RefOrCallback): ref is RefCallback {
+	return typeof ref === 'function';
 }
 
 export const ref = directive(RefDirective);

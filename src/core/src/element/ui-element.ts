@@ -21,12 +21,6 @@ import { render, disconnectRendered, type CSSResultGroup, type TemplateResult } 
 export {
 	attribute,
 	defineElement,
-	query,
-	queryAll,
-	queryAsync,
-	queryElement,
-	queryElementAsync,
-	queryElements,
 	tag,
 	type AttributeConverter,
 	type AttributeOptions,
@@ -132,7 +126,7 @@ export abstract class UIElement extends HTMLElement {
 	 * Resolves once every render/effect re-run pending after the call - including re-runs that
 	 * those cause in turn (an effect writing a signal another effect reads) - has run, i.e. the DOM
 	 * reflects every signal write made so far. Resolves also for an element that isn't connected.
-	 * Used by `@queryAsync()` (`./decorators/query/query-async.decorator.ts`) so a query issued right after
+	 * Used by `@queryAsync()` (in `@std-ui/ext`, `query-async.decorator.ts`) so a query issued right after
 	 * writing a signal sees the DOM that write produces, not the stale DOM from before it.
 	 */
 	public get updateComplete(): Promise<true> {

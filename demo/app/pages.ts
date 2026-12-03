@@ -24,7 +24,7 @@ export const PAGES: readonly Page[] = [
 		sections: [
 			['counter', 'Signals'], ['attribute', 'Attributes'], ['context', 'Context'], ['query', 'Queries'],
 			['shadow', 'Shadow DOM'], ['css', 'CSS'], ['directives', 'Directives'], ['bindings', 'Bindings'], ['event-extensions', 'Event ext'], ['text-only', 'Text-only'],
-			['todo', 'Todo'], ['keyed-lists', 'Keyed lists'], ['svg', 'SVG'], ['mathml', 'MathML'],
+			['todo', 'Todo'], ['keyed-lists', 'Keyed lists'], ['refs', 'Refs'], ['svg', 'SVG'], ['mathml', 'MathML'],
 		],
 	},
 	{

@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { t } from '../../tag-funcs/html/index.js';
 import { render, unmount } from '../../render.js';
-import { createRef, ref } from './index.js';
+import { effect } from '../../../../reactive/effect/effect.js';
+import { whenFlushed } from '../../../../reactive/effect/scheduler.js';
+import { state } from '../../../../reactive/index.js';
+import { map } from '../structure/map/index.js';
+import { createRef, createRefs, ref } from './index.js';
 
 describe('ref directive', () => {
 	it('fills a Ref with the element after render', () => {
@@ -83,6 +87,87 @@ describe('ref directive', () => {
 		const host = document.createElement('div');
 		expect(() => render(t`<div ${false}></div>`, host)).not.toThrow();
 		expect(() => render(t`<div ${'oops'}></div>`, document.createElement('div'))).toThrow();
+	});
+
+	describe('Refs', () => {
+		const lis = (host: Element) => [...host.querySelectorAll('li')];
+
+		it('collects every bound element and drops them on teardown', () => {
+			const items = createRefs<HTMLLIElement>();
+			const host = document.createElement('div');
+			render(t`<ul><li ${ref(items)}></li><li ${ref(items)}></li></ul>`, host);
+			expect(items.get()).toEqual(lis(host));
+			unmount(host);
+			expect(items.get()).toEqual([]);
+		});
+
+		it('follows a map: adds new rows, removes dropped ones', async () => {
+			const items = createRefs<HTMLLIElement>();
+			const list = state(['a', 'b']);
+			const host = document.createElement('div');
+			render(t`<ul>${map(list, x => t`<li ${ref(items)}>${x}</li>`)}</ul>`, host);
+			expect(items.get().map(li => li.textContent)).toEqual(['a', 'b']);
+			list.set(['a', 'b', 'c']);
+			await whenFlushed();
+			expect(items.get().map(li => li.textContent)).toEqual(['a', 'b', 'c']);
+			list.set(['c']);
+			await whenFlushed();
+			expect(items.get().map(li => li.textContent)).toEqual(['c']);
+		});
+
+		it('returns document order even after the DOM is reordered', () => {
+			const items = createRefs<HTMLLIElement>();
+			const host = document.createElement('div');
+			render(t`<ul><li ${ref(items)}>a</li><li ${ref(items)}>b</li></ul>`, host);
+			const ul = host.querySelector('ul')!;
+			ul.append(ul.firstElementChild!);
+			expect(items.get().map(li => li.textContent)).toEqual(['b', 'a']);
+		});
+
+		it('keeps one binding when the other is torn down', () => {
+			const items = createRefs<HTMLLIElement>();
+			const host = document.createElement('div');
+			render(t`<ul><li ${ref(items)}></li>${false}</ul>`, host);
+			const other = document.createElement('div');
+			render(t`<ul><li ${ref(items)}></li></ul>`, other);
+			expect(items.get()).toHaveLength(2);
+			unmount(other);
+			expect(items.get()).toEqual(lis(host));
+		});
+
+		it('keeps an element bound twice until both bindings are gone', () => {
+			const items = createRefs();
+			const host = document.createElement('div');
+			render(t`<div ${ref(items)} ${ref(items)}></div>`, host);
+			expect(items.get()).toEqual([host.firstElementChild]);
+			unmount(host);
+			expect(items.get()).toEqual([]);
+		});
+
+		it('notifies once for a batch of rows', async () => {
+			const items = createRefs<HTMLLIElement>();
+			const host = document.createElement('div');
+			const runs: number[] = [];
+			const stop = effect(() => void runs.push(items.get().length));
+			await whenFlushed();
+			render(t`<ul><li ${ref(items)}></li><li ${ref(items)}></li><li ${ref(items)}></li></ul>`, host);
+			await whenFlushed();
+			expect(runs).toEqual([0, 3]);
+			stop();
+		});
+
+		it('removes the element from the old Refs when switching to a Ref or callback', () => {
+			const items = createRefs();
+			const single = createRef();
+			const host = document.createElement('div');
+			render(t`<div ${ref(items)}></div>`, host);
+			render(t`<div ${ref(single)}></div>`, host);
+			expect(items.get()).toEqual([]);
+			expect(single.get()).toBe(host.firstElementChild);
+			render(t`<div ${ref(items)}></div>`, host);
+			expect(single.get()).toBeUndefined();
+			expect(items.get()).toEqual([host.firstElementChild]);
+		});
 	});
 
 	it('supports unquoted attribute values', () => {
