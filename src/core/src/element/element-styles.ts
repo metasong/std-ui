@@ -17,7 +17,7 @@ import {
 	flattenCSSText,
 	hostSelectorsToScope,
 	type CSSResultGroup,
-} from './template/index.js';
+} from './template/tag-funcs/css/css-result.js';
 
 /** A `<style>` holding `cssText`, for roots without `adoptedStyleSheets` support. */
 function styleElement(cssText: string): HTMLStyleElement {

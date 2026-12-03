@@ -1,17 +1,17 @@
 {
-	"generatedAt": "2026-12-03T20:28:41.830Z",
+	"generatedAt": "2026-12-03T20:40:32.752Z",
 	"bundles": [
 		{
 			"file": "std-ui-core.release.min.js",
-			"raw": 51719,
-			"gzip": 16475,
-			"brotli": 15027
+			"raw": 51801,
+			"gzip": 16519,
+			"brotli": 15087
 		},
 		{
 			"file": "std-ui-core.release.iife.min.js",
-			"raw": 50786,
-			"gzip": 16132,
-			"brotli": 14644
+			"raw": 50860,
+			"gzip": 16073,
+			"brotli": 14618
 		},
 		{
 			"file": "std-ui-ext.release.min.js",
@@ -30,20 +30,20 @@
 		{
 			"name": "core",
 			"path": "core",
-			"size": 112965,
-			"raw": 278423,
+			"size": 113719,
+			"raw": 279747,
 			"children": [
 				{
 					"name": "element",
 					"path": "core/element",
-					"size": 97043,
-					"raw": 240408,
+					"size": 97797,
+					"raw": 241732,
 					"children": [
 						{
 							"name": "template",
 							"path": "core/element/template",
-							"size": 74127,
-							"raw": 184443,
+							"size": 74556,
+							"raw": 185164,
 							"children": [
 								{
 									"name": "directives",
@@ -736,20 +736,26 @@
 								{
 									"name": "tag-funcs",
 									"path": "core/element/template/tag-funcs",
-									"size": 4388,
-									"raw": 9760,
+									"size": 4817,
+									"raw": 10481,
 									"children": [
 										{
 											"name": "css",
 											"path": "core/element/template/tag-funcs/css",
-											"size": 2496,
-											"raw": 5684,
+											"size": 2925,
+											"raw": 6405,
 											"children": [
 												{
 													"name": "index.js",
 													"path": "core/element/template/tag-funcs/css/index.js",
-													"size": 2496,
-													"raw": 5684
+													"size": 1859,
+													"raw": 3948
+												},
+												{
+													"name": "css-result.js",
+													"path": "core/element/template/tag-funcs/css/css-result.js",
+													"size": 1066,
+													"raw": 2457
 												}
 											]
 										},
@@ -930,14 +936,14 @@
 						{
 							"name": "ui-element.js",
 							"path": "core/element/ui-element.js",
-							"size": 4695,
-							"raw": 13428
+							"size": 4735,
+							"raw": 13544
 						},
 						{
 							"name": "element-styles.js",
 							"path": "core/element/element-styles.js",
-							"size": 1967,
-							"raw": 5240
+							"size": 1975,
+							"raw": 5259
 						},
 						{
 							"name": "feat",
@@ -964,6 +970,12 @@
 							"path": "core/element/ui-element-hooks.js",
 							"size": 706,
 							"raw": 1430
+						},
+						{
+							"name": "element-styles-slot.js",
+							"path": "core/element/element-styles-slot.js",
+							"size": 277,
+							"raw": 468
 						}
 					]
 				},

@@ -9,7 +9,8 @@
 // anywhere.
 
 import { DEV } from '../dev/flag.js';
-import { ElementStyles } from './element-styles.js';
+import type { ElementStyles } from './element-styles.js';
+import { createElementStyles } from './element-styles-slot.js';
 import { getClassHooks, HookPhase, type UIElementHooks } from './ui-element-hooks.js';
 import {
 	effect as createEffect,
@@ -108,17 +109,14 @@ export abstract class UIElement extends HTMLElement {
 		return this;
 	}
 
-	/** Applies/tracks `static styles` for this instance's render root - see `./element-styles.ts`. */
-	readonly #elementStyles = new ElementStyles();
+	/** Applies/tracks `static styles` for this instance's render root - see `./element-styles.ts`. Only set when the class has styles. */
+	#elementStyles: ElementStyles | undefined;
 
 	#ensureRenderRoot(): Element | DocumentFragment {
 		if (this.#renderRoot === null) {
 			this.#renderRoot = this.createRenderRoot();
-			this.#elementStyles.apply(
-				this.#renderRoot,
-				this.tagName.toLowerCase(),
-				(this.constructor as typeof UIElement).styles,
-			);
+			const styles = (this.constructor as typeof UIElement).styles;
+			if (styles) (this.#elementStyles = createElementStyles())?.apply(this.#renderRoot, this.tagName.toLowerCase(), styles);
 		}
 		return this.#renderRoot;
 	}
@@ -220,7 +218,7 @@ export abstract class UIElement extends HTMLElement {
 
 	/** Untracked effect `afterAction`: restores styles, then fires `firstUpdated` (once per connection) and `updated`. */
 	#afterRender(): void {
-		this.#elementStyles.reinsertIfRemoved(this.#renderRoot!);
+		this.#elementStyles?.reinsertIfRemoved(this.#renderRoot!);
 		if (!this.#firstUpdateDone) {
 			// Snapshot before `firstUpdated()`: a hook added from inside it is caught up by
 			// `addHooks()` (the flag below is already set), so it must not also be in this run.

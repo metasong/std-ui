@@ -120,7 +120,7 @@ const styles = css`:host { display: block; } button { color: red; }`;
 
 ## `ElementStyles`
 
-One instance per `UIElement`, created alongside its render root (see `#ensureRenderRoot()` in
+One instance per `UIElement` that has `static styles`, created alongside its render root (see `#ensureRenderRoot()` in
 [`../../ui-element.ts`](../../ui-element.ts)). It exists to hold the one piece of *per-instance* state
 styling needs to track:
 
@@ -132,8 +132,11 @@ styling needs to track:
   unconditionally for every other styling path (`adoptedStyleSheets`, light DOM), since none of
   those write anything into the render root for `render()`'s clearing to disturb.
 
-`UIElement` calls both; it holds no styling state of its own beyond `readonly #elementStyles = new
-ElementStyles()`.
+`UIElement` calls both; it holds no styling state of its own beyond `#elementStyles`. It gets the class through
+[`element-styles-slot.ts`](../../../element-styles-slot.ts), which `index.ts` fills when `css` is imported, so a
+component without `static styles` never bundles any of this (about 0.5 kB gzip in a counter). The sheet model
+(`CSSResult`, flatten helpers) lives in [`css-result.ts`](./css-result.ts) so `element-styles.ts` can use it
+without an import cycle.
 
 ## Related reading
 
