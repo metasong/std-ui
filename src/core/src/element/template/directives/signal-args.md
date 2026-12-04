@@ -30,7 +30,7 @@ To receive the signal itself from a `ResolvingDirective`, wrap it in [`raw()`](.
   It works the same whether or not another argument holds a signal.
 - `update()` runs once per render as it always did, and again whenever a followed signal changes. The host template does not re-render.
 - Types come from `update()`: `directive(ReactiveClass)` returns a function taking [`ReactiveArgs`](./signal-args.ts), each parameter
-  `Reactive<T>` = `T | ReadableSignal<T> | one level of signals inside T | RawValue`. `directive(PlainClass)` takes exactly what `update()` declares.
+  `Reactive<T>` = `T | SignalLike<T> | one level of signals inside T | RawValue`. `directive(PlainClass)` takes exactly what `update()` declares.
 - A `store()` node counts as a signal and is read with `deep(levels)`, where `levels` is the directive's `static levels`
   (default `Infinity`: a write anywhere inside re-runs `update()`). A directive that reads only a record of leaves sets
   `static override readonly levels = 1`, as `classMap` and `styleMap` do, so a write nested below a member does not re-run it.

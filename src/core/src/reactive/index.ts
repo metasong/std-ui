@@ -1,4 +1,4 @@
-export { Computed, computed, isReadableSignal, isState, isWritableSignal, markSignal, peekSignal, State, state, type ReadableSignal, type SignalOptions, type WritableSignal } from './signal/index.js';
+export { Computed, computed, isSignalLike, isState, isWritableSignal, markSignal, peekSignal, State, state, type ReadableSignal, type SignalLike, type SignalOptions, type WritableSignal } from './signal/index.js';
 export { effect, type OnCleanup } from './effect/index.js';
 
 import {

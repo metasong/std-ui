@@ -1,13 +1,13 @@
 import { ChildPart } from '../../../parts/child-part.js';
 import { ChildRenderer } from '../../../parts/child-renderers/index.js';
 import { Effect } from '../../../../../reactive/effect/effect.js';
-import type { ReadableSignal } from '../../../../../reactive/signal/index.js';
+import type { SignalLike } from '../../../../../reactive/signal/index.js';
 import { untrack } from '../../../../../reactive/signal/tracking.js';
 import { DEV } from '../../../../../dev/flag.js';
 import { usageError } from '../../../../../util.js';
 
 export interface IndexMapSpec {
-	readonly source: ReadableSignal<readonly unknown[] | null | undefined>;
+	readonly source: SignalLike<readonly unknown[] | null | undefined>;
 	readonly row: (item: unknown, index: number) => unknown;
 	readonly empty: (() => unknown) | undefined;
 }

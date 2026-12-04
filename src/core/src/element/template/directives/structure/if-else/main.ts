@@ -1,5 +1,5 @@
 import type { DirectiveResult } from '../../directive.js';
-import type { ReadableSignal } from '../../../../../reactive/signal/index.js';
+import type { SignalLike } from '../../../../../reactive/signal/index.js';
 import { branchDirective } from '../branch/directive.js';
 import type { Branch, StructureOptions } from '../types.js';
 
@@ -12,7 +12,7 @@ const ifElseDirective = branchDirective('ifElse');
  *
  *   t`${ifElse(this.loggedIn, () => t`<x-home></x-home>`, () => t`<x-login></x-login>`)}`
  */
-export function ifElse(cond: ReadableSignal<unknown>, then: Branch, otherwise?: Branch | null, options?: StructureOptions): DirectiveResult {
+export function ifElse(cond: SignalLike<unknown>, then: Branch, otherwise?: Branch | null, options?: StructureOptions): DirectiveResult {
 	return ifElseDirective({
 		source: cond,
 		key: Boolean,

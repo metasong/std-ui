@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { switchCase } from './index.js';
 import { effect } from '../../../../../reactive/effect/effect.js';
 import { whenFlushed } from '../../../../../reactive/effect/scheduler.js';
-import { state, type ReadableSignal } from '../../../../../reactive/index.js';
+import { state, type SignalLike } from '../../../../../reactive/index.js';
 import { render } from '../../../render.js';
 import { t } from '../../../tag-funcs/html/index.js';
 
@@ -106,15 +106,15 @@ describe('switchCase()', () => {
 	});
 
 	it('requires every member of a union unless there is a default', () => {
-		const ok = (phase: ReadableSignal<Phase>) =>
+		const ok = (phase: SignalLike<Phase>) =>
 			switchCase(phase, {
 				loading: () => 'l',
 				error: () => 'e',
 				ready: () => 'r',
 			});
 		// @ts-expect-error `ready` has no case and there is no `default`
-		const missing = (phase: ReadableSignal<Phase>) => switchCase(phase, { loading: () => 'l', error: () => 'e' });
-		const withDefault = (phase: ReadableSignal<Phase>) => switchCase(phase, { loading: () => 'l', default: () => 'd' });
+		const missing = (phase: SignalLike<Phase>) => switchCase(phase, { loading: () => 'l', error: () => 'e' });
+		const withDefault = (phase: SignalLike<Phase>) => switchCase(phase, { loading: () => 'l', default: () => 'd' });
 		expect([ok, missing, withDefault]).toHaveLength(3);
 	});
 

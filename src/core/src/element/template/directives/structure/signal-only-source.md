@@ -2,7 +2,7 @@
 
 Decision record. User docs: [`README.md`](./README.md#the-source-is-a-signal). Shared design: [`plan.md`](./plan.md).
 
-**Decision:** the first argument is a `ReadableSignal`. A plain value is a type error and throws, naming the function.
+**Decision:** the first argument is a `SignalLike`. A plain value is a type error and throws, naming the function.
 A derived condition is a `computed`. A static condition uses a plain expression.
 
 ## The problem these directives solve

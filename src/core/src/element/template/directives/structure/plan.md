@@ -17,7 +17,7 @@ the signal itself can own one effect and patch one slot, and can keep switched-o
 opts = { cache?: boolean }   // last argument of all three
 ```
 
-- The source is a `ReadableSignal`, always. A plain value is a type error and throws at runtime. Derived conditions are a `computed`.
+- The source is a `SignalLike`, always. A plain value is a type error and throws at runtime. Derived conditions are a `computed`.
 - Branches are callbacks, so only the active one is built.
 - Cache defaults: `ifElse` off, `switchCase` and `match` on.
 - Nothing selected renders nothing. It does not throw, unlike C#.

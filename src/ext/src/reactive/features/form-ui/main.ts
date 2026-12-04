@@ -8,7 +8,7 @@
 // way: it is true when the node or any descendant is touched (`touched.own` is the node's own flag,
 // `touchAll()` marks a whole subtree, e.g. on submit).
 
-import { computed, state, type ReadableSignal } from '@std-ui/core';
+import { computed, state, type SignalLike } from '@std-ui/core';
 import { childEntries, extendTree } from '../../store/node.js';
 import type { Flag, FormUi, WithFormUi } from './interface.js';
 
@@ -54,7 +54,7 @@ function eachChild(node: object, fn: (ui: FormUi) => void): void {
  * chained: `store(...).with(check).with(formUi)`. Returns the same tree (not a copy). Members
  * added later get `formUi` too. Safe to apply twice.
  */
-export function formUi<S extends ReadableSignal>(node: S): WithFormUi<S> {
+export function formUi<S extends SignalLike>(node: S): WithFormUi<S> {
 	if (!roots.some((r) => r.deref() === node)) roots.push(new WeakRef(node));
 	extendTree(node, attach);
 	link(node);
@@ -62,7 +62,7 @@ export function formUi<S extends ReadableSignal>(node: S): WithFormUi<S> {
 }
 
 function attach(node: object): void {
-	const n = node as ReadableSignal & { deep?: (levels: number) => unknown };
+	const n = node as SignalLike & { deep?: (levels: number) => unknown };
 	const flag = (resolve: (own: boolean) => boolean): Flag => {
 		const own = state(false);
 		return Object.assign(computed(() => resolve(own.get())), { own });

@@ -5,7 +5,7 @@
 import { Signal } from 'signal-polyfill';
 import { DEV } from '../../dev/flag.js';
 import { once } from '../../dev/once.js';
-import type { WritableSignal } from './signal-type.js';
+import type { ReadableSignal, WritableSignal } from './signal-type.js';
 import { untrack } from './tracking.js';
 
 /** Options accepted by `state()` and `computed()`; extends the polyfill's `Signal.Options`.
@@ -18,7 +18,7 @@ export interface SignalOptions<T> extends Signal.Options<T> {
 }
 
 /** A reactive value: `.get()` reads (and tracks), `.set` / `.update` write. A standard `Signal.State`. */
-export class State<T> extends Signal.State<T> implements WritableSignal<T> {
+export class State<T> extends Signal.State<T> implements WritableSignal<T>, ReadableSignal<T> {
 	constructor(initial: T, options: SignalOptions<T> = {}) {
 		super(initial, options);
 	}

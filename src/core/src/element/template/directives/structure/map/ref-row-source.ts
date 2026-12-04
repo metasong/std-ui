@@ -1,4 +1,4 @@
-import type { ReadableSignal } from '../../../../../reactive/signal/index.js';
+import type { SignalLike } from '../../../../../reactive/signal/index.js';
 
 /** Marks a collection `map` can follow row by row, see `RowSource`. `Symbol.for` so two copies of core still agree. */
 export const ROWS: unique symbol = Symbol.for('std-ui.rows');
@@ -67,6 +67,6 @@ export interface RowChangeReader<R> {
  * of a stateArray's nodes (computed(() => list[ROWS]().filter(...))). Create it once, as a field: a new one on every
  * 	emplate() run makes map rebuild its rows each time.
  */
-export function rows<R extends object>(source: ReadableSignal<readonly R[]>): RowSource<R> {
+export function rows<R extends object>(source: SignalLike<readonly R[]>): RowSource<R> {
 	return { [ROWS]: () => source.get() };
 }

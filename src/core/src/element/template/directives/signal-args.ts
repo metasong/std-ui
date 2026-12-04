@@ -9,11 +9,11 @@
 //
 // `DirectiveSlot` resolves them (see `directive.ts`) and calls `update()` with plain values, again whenever a
 // signal changes. This file is the one place that knows where signals may sit among the arguments.
-import { isReadableSignal, peekSignal, type ReadableSignal } from '../../../reactive/signal/index.js';
+import { isSignalLike, peekSignal, type SignalLike } from '../../../reactive/signal/index.js';
 import { RawValue } from '../parts/raw-value.js';
 import type { SignalSchema } from '../parts/signal-binding.js';
 
-type Entry<T> = T | ReadableSignal<T>;
+type Entry<T> = T | SignalLike<T>;
 
 /** One level inside a plain record or array: each entry may be a signal. Anything else cannot be walked. */
 type Shallow<T> = T extends readonly (infer E)[]
@@ -26,7 +26,7 @@ type Shallow<T> = T extends readonly (infer E)[]
 
 /** What a signal-aware directive accepts where its `update()` takes a `T`: the value, a signal of it, (for a
  *  record or array) one whose entries are signals, or `raw(x)` to hand `x` over without following it. */
-export type Reactive<T> = T | ReadableSignal<T> | Shallow<T> | RawValue;
+export type Reactive<T> = T | SignalLike<T> | Shallow<T> | RawValue;
 
 /** `update()`'s trailing parameters, each made `Reactive`. */
 export type ReactiveArgs<A extends readonly unknown[]> = { [I in keyof A]: Reactive<A[I]> };
@@ -39,11 +39,11 @@ function isContainer(value: unknown): value is Record<string, unknown> | unknown
 	return proto === Object.prototype || proto === null;
 }
 
-const isSignal = (value: unknown): value is ReadableSignal<unknown> =>
-	(typeof value === 'object' || typeof value === 'function') && value !== null && isReadableSignal(value);
+const isSignal = (value: unknown): value is SignalLike<unknown> =>
+	(typeof value === 'object' || typeof value === 'function') && value !== null && isSignalLike(value);
 
 /** What an argument or container entry becomes: a signal is read, `raw(x)` is `x`, anything else is itself. */
-function resolveValue(value: unknown, read: (signal: ReadableSignal<unknown>) => unknown): unknown {
+function resolveValue(value: unknown, read: (signal: SignalLike<unknown>) => unknown): unknown {
 	if (isSignal(value)) return read(value);
 	return value instanceof RawValue ? value.value : value;
 }
@@ -66,7 +66,7 @@ export function hasSignalArgs(args: readonly unknown[]): boolean {
 }
 
 /** `container` with its entries resolved, or `container` itself (no copy) when no entry needed it. */
-function resolveContainer(container: Record<string, unknown> | unknown[], read: (signal: ReadableSignal<unknown>) => unknown): unknown {
+function resolveContainer(container: Record<string, unknown> | unknown[], read: (signal: SignalLike<unknown>) => unknown): unknown {
 	if (Array.isArray(container)) return container.some(needsResolving) ? container.map(entry => resolveValue(entry, read)) : container;
 	let copy: Record<string, unknown> | undefined;
 	for (const key in container) {
@@ -84,7 +84,7 @@ function makeArgsSchema(levels: number): ArgsSchema {
 		// A store node passed as an argument stands for its plain value, so a write within `levels` of it re-runs `update()`.
 		levels,
 		signals(args) {
-			const out: ReadableSignal<unknown>[] = [];
+			const out: SignalLike<unknown>[] = [];
 			eachCandidate(args, candidate => { if (isSignal(candidate)) out.push(candidate); });
 			return out;
 		},

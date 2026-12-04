@@ -1,4 +1,4 @@
-import { markSignal, state, untrack, type ReadableSignal, type State } from '../../../../reactive/signal/index.js';
+import { markSignal, state, untrack, type SignalLike, type State } from '../../../../reactive/signal/index.js';
 
 /** Bound by `ref()` only. Symbol keys keep the write side off the public surface of `Refs`. */
 export const addRef = Symbol('std-ui.refs.add');
@@ -12,7 +12,7 @@ const byDocumentPosition = (a: Node, b: Node): number =>
  * Read-only signal of every element bound with `ref(refs)`, in document order. It notifies only when an
  * element is added or removed, not when rows are merely reordered; each read returns a fresh array.
  */
-export class Refs<T extends Element = Element> implements ReadableSignal<readonly T[]> {
+export class Refs<T extends Element = Element> implements SignalLike<readonly T[]> {
 	/** Count per element: one element may be bound twice (`<a ${ref(r)} ${ref(r)}>`), and one teardown must not drop the other. */
 	readonly #counts = new Map<T, number>();
 	/** One signal for any membership change, so n elements mounting in one render notify once per read, not per add. */

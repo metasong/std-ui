@@ -1,4 +1,4 @@
-import type { Computed, ReadableSignal, State } from '@std-ui/core';
+import type { Computed, SignalLike, State } from '@std-ui/core';
 import type { WithFeature } from '../feature.js';
 import type { PathError, ValidationError } from '../../validation/errors.js';
 
@@ -51,7 +51,7 @@ export interface CheckMixin<T> {
  * A store `S` after `check()`: the same tree, with `check` on every node (members and items
  * too). Built on `S` itself (not rebuilt), so other features already on it are kept.
  */
-export type WithCheck<S extends ReadableSignal> = WithFeature<S, 'check'>;
+export type WithCheck<S extends SignalLike> = WithFeature<S, 'check'>;
 
 // Registers this feature in the shared `Features` registry (see ../feature.ts).
 declare module '../feature.js' {

@@ -1,4 +1,4 @@
-import type { Computed, ReadableSignal, State } from '@std-ui/core';
+import type { Computed, SignalLike, State } from '@std-ui/core';
 import type { WithFeature } from '../feature.js';
 
 /**
@@ -35,7 +35,7 @@ export interface FormUiMixin {
 }
 
 /** A store `S` after `formUi()`: the same tree, with `formUi` on every node. */
-export type WithFormUi<S extends ReadableSignal> = WithFeature<S, 'formUi'>;
+export type WithFormUi<S extends SignalLike> = WithFeature<S, 'formUi'>;
 
 // Registers this feature in the shared `Features` registry (see ../feature.ts).
 declare module '../feature.js' {

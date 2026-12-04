@@ -1,4 +1,4 @@
-import { computed, ref, t, type ReadableSignal, type RefCallback } from '@std-ui/core';
+import { computed, ref, t, type SignalLike, type RefCallback } from '@std-ui/core';
 import { measureRows } from './measure.directive.js';
 import type { Virtualizer } from '../virtualizer.js';
 import { DEV } from '../../../../../../dev/flag.js';
@@ -50,13 +50,13 @@ export class Spacers {
 		if (el && this.#v.variable) this.#stopMeasuring = measureRows(this.#v, el);
 	};
 
-	readonly #top: ReadableSignal<string>;
-	readonly #bottom: ReadableSignal<string>;
+	readonly #top: SignalLike<string>;
+	readonly #bottom: SignalLike<string>;
 	// Table spacers: the `<td>` carries the height, the `<tr>` only hides itself when there is none.
-	readonly #topRow: ReadableSignal<string>;
-	readonly #bottomRow: ReadableSignal<string>;
-	readonly #topCell: ReadableSignal<string>;
-	readonly #bottomCell: ReadableSignal<string>;
+	readonly #topRow: SignalLike<string>;
+	readonly #bottomRow: SignalLike<string>;
+	readonly #topCell: SignalLike<string>;
+	readonly #bottomCell: SignalLike<string>;
 
 	private constructor(v: Virtualizer<any>) {
 		this.#v = v;

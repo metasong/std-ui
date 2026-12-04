@@ -8,13 +8,20 @@ import { DEV } from '../../dev/flag.js';
 import { once } from '../../dev/once.js';
 import { untrack } from './tracking.js';
 
-/** The read side of a signal: what a consumer may do. Expose a private `State` under this type to hand out read-only access. */
-export interface ReadableSignal<T = unknown> {
+/** The minimal signal protocol, the shape of a standard `Signal.State` / `Signal.Computed`: just a tracked `get()`.
+ * It is what std-ui *accepts* (bind, templates, `@attribute`, `@provide`), so a signal from another library works too.
+ * To *hand out* a read-only signal use `ReadableSignal`. For an untracked read of any `SignalLike` use `peekSignal()`
+ * (every signal can be read untracked, a standard one through `Signal.subtle.untrack`). */
+export interface SignalLike<T = unknown> {
 	/** Reads the current value and tracks it as a dependency. */
 	get(): T;
-	/** Reads the current value without tracking it as a dependency. Optional: where it is absent, use
-	 * `untrack(() => x.get())`. `state()`, `computed()` and `store()` nodes all have it. */
-	peek?(): T;
+}
+
+/** A read-only signal with an untracked read, `peek()`: what a `state()`, a `computed()` or a `store()` node is, and
+ * what to expose from an API (`readonly count: ReadableSignal<number>`). Expose a private `State` under this type to
+ * hand out read-only access. A bare standard `Signal.State` / `Signal.Computed` is a `SignalLike` but has no `peek()`. */
+export interface ReadableSignal<T = unknown> extends SignalLike<T> {
+	peek(): T;
 }
 
 /** A signal that can be read and written: a `state()`, a standard `Signal.State`, or a `store()`
@@ -22,7 +29,7 @@ export interface ReadableSignal<T = unknown> {
  * a `WritableSignal<number>` is type-checked on write. The bare `WritableSignal` (`T = unknown`) accepts
  * any value, and, `set` being a method, a typed node (a `State<number>`, or a tree branch whose `set`
  * takes a partial) is still assignable to it. */
-export interface WritableSignal<T = unknown> extends ReadableSignal<T> {
+export interface WritableSignal<T = unknown> extends SignalLike<T> {
 	set(value: T): void;
 }
 
@@ -31,7 +38,7 @@ export interface WritableSignal<T = unknown> extends ReadableSignal<T> {
 export type StandardSignal = Signal.State<unknown> | Signal.Computed<unknown>;
 
 /** Whether `value` is a `StandardSignal` (an instance of this copy's `Signal.State` / `Signal.Computed`).
- * Unlike `isReadableSignal`, a marked `store()` node is not one.
+ * Unlike `isSignalLike`, a marked `store()` node is not one.
  * @internal Not exported from the `signal` folder (or the package) for now. */
 export function isStandardSignal(value: unknown): value is StandardSignal {
 	return value instanceof Signal.State || value instanceof Signal.Computed;
@@ -41,7 +48,7 @@ export function isStandardSignal(value: unknown): value is StandardSignal {
  * plain objects behind a `Proxy`). `Symbol.for`, so it matches across bundles of this library. */
 const SIGNAL_BRAND = Symbol.for('std-ui.signal');
 
-/** Marks a non-`Signal` object as a signal, so `isReadableSignal` / `isWritableSignal` accept it: a
+/** Marks a non-`Signal` object as a signal, so `isSignalLike` / `isWritableSignal` accept it: a
  * `store()` node, or your own wrapper around `state()` / `computed()` (mark its prototype to cover every
  * instance). Its `get()` must read signals of this SAME `signal-polyfill` copy, or a binding never updates.
  *
@@ -87,17 +94,18 @@ export function isWritableSignal(value: unknown): value is WritableSignal {
 	return false;
 }
 
-/** Whether `value` is a `ReadableSignal`: a `Signal.State`, a `Signal.Computed` (so `state()` and
+/** Whether `value` is a `SignalLike`: a `Signal.State`, a `Signal.Computed` (so `state()` and
  * `computed()` too) or a marked `store()` node. Use it where a value is only read; use
  * `isWritableSignal` where it is written. */
-export function isReadableSignal(value: unknown): value is ReadableSignal {
+export function isSignalLike(value: unknown): value is SignalLike {
 	if (value instanceof Signal.State || value instanceof Signal.Computed) return true;
 	if (isMarked(value)) return true;
 	if (DEV) warnLookalike(value);
 	return false;
 }
 
-/** Untracked read of any `ReadableSignal`: its `peek()` when it has one, else `get()` outside tracking. */
-export function peekSignal<T>(source: ReadableSignal<T>): T {
-	return source.peek ? source.peek() : untrack(() => source.get());
+/** Untracked read of any `SignalLike`: its `peek()` when it has one, else `get()` outside tracking. */
+export function peekSignal<T>(source: SignalLike<T>): T {
+	const peek = (source as Partial<ReadableSignal<T>>).peek;
+	return peek ? peek.call(source) : untrack(() => source.get());
 }

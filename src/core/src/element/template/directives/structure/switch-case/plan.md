@@ -8,7 +8,7 @@ Status: implemented. Shared design: [`../plan.md`](../plan.md). User docs: [`REA
 switchCase(value, { a: () => .., default?: () => .. }, options?)
 ```
 
-- `value`: a `ReadableSignal` of a string or number. A plain value throws.
+- `value`: a `SignalLike` of a string or number. A plain value throws.
 - `options.cache`: default **`true`**.
 
 ## Why cache is on

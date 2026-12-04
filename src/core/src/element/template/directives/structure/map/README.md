@@ -18,7 +18,7 @@ The source decides how rows are identified. The same call, a different row model
 | Source | A row is | The row function gets | The row function runs |
 |---|---|---|---|
 | a `RowSource`, such as `stateArray` | the row object | that object, a signal tree | once per new row |
-| any other `ReadableSignal` of an array | a position | the item and its index | on every list change |
+| any other `SignalLike` of an array | a position | the item and its index | on every list change |
 
 ### `RowSource` (a `stateArray`)
 

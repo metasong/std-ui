@@ -1,5 +1,5 @@
 import type { DirectiveResult } from '../../directive.js';
-import type { ReadableSignal } from '../../../../../reactive/signal/index.js';
+import type { SignalLike } from '../../../../../reactive/signal/index.js';
 import { branchDirective } from '../branch/directive.js';
 import type { Branch, StructureOptions } from '../types.js';
 
@@ -16,7 +16,7 @@ export type MatchCase<T> = readonly [predicate: (value: T) => boolean, branch: B
  *
  *   t`${match(this.score, [[s => s >= 90, () => t`A`], [s => s >= 80, () => t`B`]], () => t`C`)}`
  */
-export function match<T>(value: ReadableSignal<T>, cases: readonly MatchCase<T>[], fallback?: Branch | null, options?: StructureOptions): DirectiveResult {
+export function match<T>(value: SignalLike<T>, cases: readonly MatchCase<T>[], fallback?: Branch | null, options?: StructureOptions): DirectiveResult {
 	return matchDirective({
 		source: value,
 		// The index, not the value: 3 and 5 both selecting "few" must count as the same branch.

@@ -17,7 +17,7 @@ Add validators to a node with `node.check.validators.set([...])`. They run react
 signals a validator reads are tracked, and `errors` / `errors.all` / `valid` / `valid.own` update when
 the value or those signals change.
 
-`check(node)` needs a **readable** signal (`ReadableSignal`): a store node, a plain `state()`, or even a
+`check(node)` needs a **readable** signal (`SignalLike`): a store node, a plain `state()`, or even a
 `computed()` (it only reads the value). It does not need to be writable, and it does not have to be a
 store node: a plain signal gets `node.check` for itself only (there are no descendants to cascade to).
 

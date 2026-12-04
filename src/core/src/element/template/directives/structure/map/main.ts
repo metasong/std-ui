@@ -1,7 +1,7 @@
 import { assertChildPart } from '../../assert-child-part.js';
 import { Directive, directive, type DirectivePart, type DirectiveResult, type PartInfo } from '../../directive.js';
 import { renderWith } from '../../../parts/child-renderers/index.js';
-import { isReadableSignal, type ReadableSignal } from '../../../../../reactive/signal/index.js';
+import { isSignalLike, type SignalLike } from '../../../../../reactive/signal/index.js';
 import { DEV } from '../../../../../dev/flag.js';
 import { usageError } from '../../../../../util.js';
 import { IndexMapRenderer } from './index-renderer.js';
@@ -23,13 +23,13 @@ class MapDirective extends Directive {
 		if (typeof source === 'object' && source !== null && ROWS in source) {
 			return renderWith(RefMapRenderer, { source: source as RowSource<object>, row, empty });
 		}
-		if (!isReadableSignal(source)) {
+		if (!isSignalLike(source)) {
 			throw usageError(
 				DEV && `std-ui map(): the first argument must be a signal of an array or a row source such as a stateArray, got ${typeof source}. Pass the signal itself, not its value.`,
 				'map',
 			);
 		}
-		return renderWith(IndexMapRenderer, { source: source as ReadableSignal<readonly unknown[]>, row, empty });
+		return renderWith(IndexMapRenderer, { source: source as SignalLike<readonly unknown[]>, row, empty });
 	}
 }
 
@@ -46,7 +46,7 @@ const mapDirective = directive(MapDirective);
  *   t`<ul>${map(this.todos, todo => t`<li>${todo.text}</li>`)}</ul>`
  */
 export function map<R extends object>(source: RowSource<R>, row: (item: R) => unknown, options?: MapOptions): DirectiveResult;
-export function map<T>(source: ReadableSignal<readonly T[] | null | undefined>, row: (item: T, index: number) => unknown, options?: MapOptions): DirectiveResult;
+export function map<T>(source: SignalLike<readonly T[] | null | undefined>, row: (item: T, index: number) => unknown, options?: MapOptions): DirectiveResult;
 export function map(source: unknown, row: (...args: any[]) => unknown, options?: MapOptions): DirectiveResult {
 	return mapDirective(source, row, options?.empty);
 }

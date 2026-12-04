@@ -7,7 +7,7 @@
 // defineContext(Child, { consume: { theme: ThemeKey } });
 // ``
 
-import { addClassHooks, ownMetadata, type ReadableSignal, type WritableSignal } from '@std-ui/core';
+import { addClassHooks, ownMetadata, type SignalLike, type WritableSignal } from '@std-ui/core';
 import type { ContextKey } from './key.js';
 import { consumedContexts, providedContexts } from './metadata.js';
 import { consumeHooks } from './wire-consume.js';
@@ -19,7 +19,7 @@ type StoreKeys<I> = {
 }[keyof I] & string;
 
 /** `provide` option: store field name -> the `ContextKey` it provides (key value type must match the store's). */
-export type ProvideMap<I> = { [K in StoreKeys<I>]?: I[K] extends ReadableSignal<infer V> ? ContextKey<V> : never };
+export type ProvideMap<I> = { [K in StoreKeys<I>]?: I[K] extends SignalLike<infer V> ? ContextKey<V> : never };
 
 /** `consume` option: field name -> the `ContextKey` it reads (the field is declared with the key's value type). */
 export type ConsumeMap<I> = { [K in keyof I & string]?: ContextKey<I[K]> };

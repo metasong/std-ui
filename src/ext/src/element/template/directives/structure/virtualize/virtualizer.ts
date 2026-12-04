@@ -1,4 +1,4 @@
-import { CHANGES, effect, ROWS, state, subtle, type ReadableSignal, type RowChangeReader, type RowOp, type RowSource } from '@std-ui/core';
+import { CHANGES, effect, ROWS, state, subtle, type SignalLike, type RowChangeReader, type RowOp, type RowSource } from '@std-ui/core';
 import { DEV } from '../../../../../dev/flag.js';
 import { computeWindow, rowCount, RowModel, scrollTarget, spacerSize, type ScrollAlign } from './model/layout.js';
 import { Axis, type Scroller } from './dom/axis.js';
@@ -12,9 +12,9 @@ export interface VirtualizerOptions<T = any> {
 	 * Gives `slice`, `indexOf` and `isHeader`, and measured sizes follow their rows when the list is edited.
 	 * Without it, set `count`.
 	 */
-	source?: RowSource<T & object> | ReadableSignal<readonly T[] | null | undefined>;
+	source?: RowSource<T & object> | SignalLike<readonly T[] | null | undefined>;
 	/** Number of items, fixed or a signal, for a list that is not a `source`. */
-	count?: number | ReadableSignal<number>;
+	count?: number | SignalLike<number>;
 	/** Fixed mode: px size of every row along the scroll direction. Exact, nothing is measured. */
 	itemSize?: number;
 	/** Items per row across the scroll direction; a function gets the list's cross size and runs again on resize. */
@@ -250,7 +250,7 @@ export class Virtualizer<S = never> {
 		const { source } = this.#opts;
 		if (source === undefined) return undefined;
 		if (this.#refMode) return (source as RowSource<object>)[ROWS]();
-		return (source as ReadableSignal<readonly unknown[] | null | undefined>).get() ?? [];
+		return (source as SignalLike<readonly unknown[] | null | undefined>).get() ?? [];
 	}
 
 	#count(): number {
@@ -499,9 +499,9 @@ export function virtualizer<R extends object>(source: RowSource<R>, opts?: Layou
  * @param opts Layout options, as for a row source.
  */
 export function virtualizer<T>(
-	source: ReadableSignal<readonly T[] | null | undefined>,
+	source: SignalLike<readonly T[] | null | undefined>,
 	opts?: Layout & Header<T>,
-): Virtualizer<ReadableSignal<readonly T[]>>;
+): Virtualizer<SignalLike<readonly T[]>>;
 /**
  * Creates a headless virtualizer for a list that is only a count, with no items to slice: render rows from the
  * absolute indexes in `v.range`.

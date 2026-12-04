@@ -1,4 +1,4 @@
-import { assertChildPart, Directive, directive, map, noChange, ROWS, type DirectivePart, type DirectiveResult, type PartInfo, type ReadableSignal, type RowSource } from '@std-ui/core';
+import { assertChildPart, Directive, directive, map, noChange, ROWS, type DirectivePart, type DirectiveResult, type PartInfo, type SignalLike, type RowSource } from '@std-ui/core';
 import type { SlicedRows } from '../slice.js';
 import { Spacers } from './spacers.js';
 import type { Virtualizer } from '../virtualizer.js';
@@ -11,7 +11,7 @@ import type { Virtualizer } from '../virtualizer.js';
 type Row = (item: any, getIndex: () => number) => unknown;
 
 function build(v: Virtualizer<any>, row: Row, parent: Element | null): unknown {
-	const slice = v.slice as RowSource<object> | ReadableSignal<readonly unknown[]>;
+	const slice = v.slice as RowSource<object> | SignalLike<readonly unknown[]>;
 	// A row source gives `map` no index and its rows move, so `index` looks the row up when asked; a signal of an array
 	// is keyed by position, where `local` is the place in the slice.
 	const rows =
@@ -60,7 +60,7 @@ const virtualizeDirective = directive(VirtualizeDirective);
  *   t`<div class="grid">${virtualize(v, todo => t`<div>${todo.text}</div>`)}</div>`
  */
 export function virtualize<R extends object>(v: Virtualizer<SlicedRows<R>>, row: (item: R, getIndex: () => number) => unknown): DirectiveResult;
-export function virtualize<T>(v: Virtualizer<ReadableSignal<readonly T[]>>, row: (item: T, getIndex: () => number) => unknown): DirectiveResult;
+export function virtualize<T>(v: Virtualizer<SignalLike<readonly T[]>>, row: (item: T, getIndex: () => number) => unknown): DirectiveResult;
 export function virtualize(v: Virtualizer<any>, row: Row): DirectiveResult {
 	return virtualizeDirective(v, row);
 }

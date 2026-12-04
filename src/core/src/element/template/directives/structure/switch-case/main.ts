@@ -1,5 +1,5 @@
 import type { DirectiveResult } from '../../directive.js';
-import type { ReadableSignal } from '../../../../../reactive/signal/index.js';
+import type { SignalLike } from '../../../../../reactive/signal/index.js';
 import { branchDirective } from '../branch/directive.js';
 import type { Branch, StructureOptions } from '../types.js';
 
@@ -22,7 +22,7 @@ export type SwitchCases<K extends string | number> = Record<K, Branch> | (Partia
  *
  *   t`${switchCase(this.phase, { loading: () => t`<x-spinner></x-spinner>`, default: () => t`<x-view></x-view>` })}`
  */
-export function switchCase<K extends string | number>(value: ReadableSignal<K>, cases: SwitchCases<K>, options?: StructureOptions): DirectiveResult {
+export function switchCase<K extends string | number>(value: SignalLike<K>, cases: SwitchCases<K>, options?: StructureOptions): DirectiveResult {
 	const table = cases as Record<string, Branch | undefined>;
 	return switchCaseDirective({
 		source: value,

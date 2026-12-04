@@ -1,7 +1,7 @@
 import { assertChildPart } from '../../assert-child-part.js';
 import { Directive, directive, type DirectivePart, type PartInfo } from '../../directive.js';
 import { renderWith } from '../../../parts/child-renderers/index.js';
-import { isReadableSignal } from '../../../../../reactive/signal/index.js';
+import { isSignalLike } from '../../../../../reactive/signal/index.js';
 import { DEV } from '../../../../../dev/flag.js';
 import { usageError } from '../../../../../util.js';
 import { BranchRenderer, type BranchSpec } from './renderer.js';
@@ -19,7 +19,7 @@ export function branchDirective(name: string) {
 			override update(_part: DirectivePart, spec: BranchSpec) {
 				// Types forbid it, but a `.get()` result is an easy mistake: it would make the host re-run for every
 				// change, and the slot could not follow it by itself.
-				if (!isReadableSignal(spec.source)) {
+				if (!isSignalLike(spec.source)) {
 					throw usageError(
 						DEV && `std-ui ${name}(): the first argument must be a signal, got ${typeof spec.source}. Pass the signal itself, or wrap a derived value in computed(() => ...). For a static value use a plain ternary.`,
 						name,

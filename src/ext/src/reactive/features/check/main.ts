@@ -3,7 +3,7 @@
 // later) and returns the same tree typed with `check` on each node. Nothing is built until a
 // node's `check` is first read: it is a lazy getter, so nodes nobody validates cost nothing.
 
-import { computed, state, type ReadableSignal, type State } from '@std-ui/core';
+import { computed, state, type SignalLike, type State } from '@std-ui/core';
 import { childEntries, extendTree, isTreeNode, readValue, type ItemNode } from '../../store/node.js';
 import { sameErrors, toValidationError, type PathError, type ValidationError } from '../../validation/errors.js';
 import type { CheckTracking, Validator, WithCheck } from './interface.js';
@@ -15,7 +15,7 @@ export type { PathError, ValidationError };
  * Returns the same tree (not a copy), typed with `check` on every node. Members added later
  * (`push`, new keys) get `check` too. Safe to apply twice.
  */
-export function check<S extends ReadableSignal>(node: S): WithCheck<S> {
+export function check<S extends SignalLike>(node: S): WithCheck<S> {
 	extendTree(node, attach);
 	return node as unknown as WithCheck<S>;
 }
@@ -58,7 +58,7 @@ function sourceCheckOf(n: object): SourceCheckLike | undefined {
 
 /** The `check()` extension: lazily gives one node its `check`. */
 function attach(node: object, parent?: object): void {
-	const n = node as ReadableSignal & { deep?: (levels: number) => unknown };
+	const n = node as SignalLike & { deep?: (levels: number) => unknown };
 	// Read before `attachCheck` defines the real `check`, which would hide it (and a built `check` is not a source).
 	const source = sourceCheckOf(n);
 	// Reading a failed source's value throws, so report its `errors` instead.

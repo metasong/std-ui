@@ -1,5 +1,5 @@
 import { DEV } from '../../../../../../dev/flag.js';
-import { assertPosition, Directive, directive, noChange, peekSignal, PartType, ROWS, type ElementPartInfo, type PartInfo, type ReadableSignal, type RowSource } from '@std-ui/core';
+import { assertPosition, Directive, directive, noChange, peekSignal, PartType, ROWS, type ElementPartInfo, type PartInfo, type SignalLike, type RowSource } from '@std-ui/core';
 import type { Virtualizer } from '../virtualizer.js';
 
 const noop = () => {};
@@ -80,8 +80,8 @@ export function measureRows(v: Virtualizer<any>, top: Element): () => void {
 	// The first run happens before the rows are rendered, so only later ones can tell a bad row from a missing one.
 	const sync = (strict: boolean) => {
 		const rows = rowElements();
-		const slice = v.slice as RowSource<object> | ReadableSignal<readonly unknown[]>;
-		const expected = ROWS in slice ? (slice as RowSource<object>)[ROWS]().length : peekSignal(slice as ReadableSignal<readonly unknown[]>).length;
+		const slice = v.slice as RowSource<object> | SignalLike<readonly unknown[]>;
+		const expected = ROWS in slice ? (slice as RowSource<object>)[ROWS]().length : peekSignal(slice as SignalLike<readonly unknown[]>).length;
 		if (rows.length !== expected) {
 			// Positions would map to the wrong items, so sizes are not taken until the markup is fixed.
 			if (DEV && strict) throw new Error(`std-ui virtualize(): the list has ${expected} items in view but renders ${rows.length} elements. Variable sizes need each row to render exactly one root element; wrap the row in one element, or give a fixed itemSize.`);

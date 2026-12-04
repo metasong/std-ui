@@ -4,7 +4,7 @@ Form UI flags for stores, next to `check` and `changes`. A plain `store()` has n
 (or `store(...).with(formUi)`) adds `node.formUi` to the node and every descendant, including members added
 later. It returns the same tree. Applying it twice is safe.
 
-`formUi(node)` needs a **readable** signal (`ReadableSignal`): a store node, a plain `state()`, or a
+`formUi(node)` needs a **readable** signal (`SignalLike`): a store node, a plain `state()`, or a
 `computed()`. It does not need to be writable; the flags live in their own signals, not in the node's value.
 A plain signal gets `node.formUi` for itself only (no descendants to cascade to).
 

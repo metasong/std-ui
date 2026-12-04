@@ -1,14 +1,14 @@
 import { ChildPart } from '../../../parts/child-part.js';
 import { ChildRenderer } from '../../../parts/child-renderers/index.js';
 import { Effect } from '../../../../../reactive/effect/effect.js';
-import { computed, type ReadableSignal } from '../../../../../reactive/signal/index.js';
+import { computed, type SignalLike } from '../../../../../reactive/signal/index.js';
 import { untrack } from '../../../../../reactive/signal/tracking.js';
 import { cache } from '../../cache/index.js';
 
 /** What `ifElse`, `switchCase` and `match` each reduce to: which branch a value selects, and what it renders. */
 export interface BranchSpec {
 	/** Always a signal: the directive's own effect follows it, so the host's `template()` is not re-run. */
-	readonly source: ReadableSignal<unknown>;
+	readonly source: SignalLike<unknown>;
 	/** Identifies the selected branch; two values with the same key render the same branch. */
 	readonly key: (value: unknown) => unknown;
 	/** The callback for `key`, or `undefined` to render nothing. */

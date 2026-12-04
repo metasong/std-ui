@@ -1,4 +1,4 @@
-import { computed, peekSignal, ROWS, rows, type ReadableSignal, type RowSource } from '@std-ui/core';
+import { computed, peekSignal, ROWS, rows, type SignalLike, type RowSource } from '@std-ui/core';
 import type { ItemRange } from './virtualizer.js';
 
 /** A sliced row source; `indexOf` is the row's index in the whole source, or -1 when it is not in the slice. */
@@ -17,13 +17,13 @@ export type SlicedRows<R extends object> = RowSource<R> & { indexOf(row: R): num
  * @returns A source for `map`. For a row source it also has `indexOf(row)`, the row's index in the whole source,
  * since `map` gives the row function no index.
  */
-export function slice<R extends object>(source: RowSource<R>, range: ReadableSignal<ItemRange>, pinned?: ReadableSignal<readonly number[]>): SlicedRows<R>;
+export function slice<R extends object>(source: RowSource<R>, range: SignalLike<ItemRange>, pinned?: SignalLike<readonly number[]>): SlicedRows<R>;
 export function slice<T>(
-	source: ReadableSignal<readonly T[] | null | undefined>,
-	range: ReadableSignal<ItemRange>,
-	pinned?: ReadableSignal<readonly number[]>,
-): ReadableSignal<readonly T[]>;
-export function slice(source: any, range: ReadableSignal<ItemRange>, pinned?: ReadableSignal<readonly number[]>): unknown {
+	source: SignalLike<readonly T[] | null | undefined>,
+	range: SignalLike<ItemRange>,
+	pinned?: SignalLike<readonly number[]>,
+): SignalLike<readonly T[]>;
+export function slice(source: any, range: SignalLike<ItemRange>, pinned?: SignalLike<readonly number[]>): unknown {
 	// The pinned indices that `part` put in front last time, for `indexOf` to subtract.
 	let pins: readonly number[] = [];
 	const part = <T>(all: readonly T[]): T[] => {
@@ -43,5 +43,5 @@ export function slice(source: any, range: ReadableSignal<ItemRange>, pinned?: Re
 			},
 		});
 	}
-	return computed(() => part((source as ReadableSignal<readonly unknown[] | null | undefined>).get() ?? []));
+	return computed(() => part((source as SignalLike<readonly unknown[] | null | undefined>).get() ?? []));
 }

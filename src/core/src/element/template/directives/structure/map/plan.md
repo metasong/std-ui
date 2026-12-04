@@ -9,14 +9,14 @@ It replaced `mapByKey`. Two row models behind one name, chosen by the source:
 
 | Source | Row identity | Row callback gets | Update model |
 |---|---|---|---|
-| any `ReadableSignal<readonly T[]>` (index mode) | position | plain item, index | list effect re-runs, all rows re-evaluated |
+| any `SignalLike<readonly T[]>` (index mode) | position | plain item, index | list effect re-runs, all rows re-evaluated |
 | `RowSource<R>` such as `stateArray` (ref mode) | the row object | the object (a signal tree) | row built once; fine-grained |
 
 ## API
 
 ```ts
 map<R extends object>(src: RowSource<R>, row: (item: R) => unknown, options?: MapOptions): DirectiveResult
-map<T>(src: ReadableSignal<readonly T[]>, row: (item: T, index: number) => unknown, options?: MapOptions): DirectiveResult
+map<T>(src: SignalLike<readonly T[]>, row: (item: T, index: number) => unknown, options?: MapOptions): DirectiveResult
 
 interface MapOptions { empty?: () => unknown }
 ```
@@ -43,7 +43,7 @@ Rules, to be stated in the README:
 4. The returned array may be one instance mutated in place (`stateArray` does this). The renderer copies it.
 5. `Symbol.for`, so two copies of core still interoperate.
 
-Runtime check: `ROWS in source` selects ref mode, else `isReadableSignal`, else throw.
+Runtime check: `ROWS in source` selects ref mode, else `isSignalLike`, else throw.
 
 ## `stateArray` changes (ext)
 

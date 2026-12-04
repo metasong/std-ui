@@ -8,7 +8,7 @@ Status: implemented. Shared design: [`../plan.md`](../plan.md). User docs: [`REA
 match(value, [[predicate, () => ..], ...], fallback?, options?)
 ```
 
-- `value`: a `ReadableSignal` of any value. A plain value throws.
+- `value`: a `SignalLike` of any value. A plain value throws.
 - `fallback`: optional, `null` accepted. Omitted renders nothing.
 - `options.cache`: default **`true`**.
 

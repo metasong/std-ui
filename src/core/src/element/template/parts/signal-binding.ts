@@ -10,14 +10,14 @@
 // directives bind their arguments (`directives/signal-args.ts`).
 import { effect } from '../../../reactive/effect/effect.js';
 import { watchSignal } from '../../../reactive/effect/watch-signal.js';
-import { isReadableSignal, peekSignal, type ReadableSignal } from '../../../reactive/signal/index.js';
+import { isSignalLike, peekSignal, type SignalLike } from '../../../reactive/signal/index.js';
 import { untrack } from '../../../reactive/signal/tracking.js';
 /** How `SignalBinding` reads a bound input of type `I`. */
 export interface SignalSchema<I, R> {
 	/** The signals inside `input`, in a stable order. Allocation is fine: only inputs that hold a signal get here. */
-	signals(input: I): readonly ReadableSignal<unknown>[];
+	signals(input: I): readonly SignalLike<unknown>[];
 	/** `input` with every signal replaced by `read(signal)`. */
-	resolve(input: I, read: (signal: ReadableSignal<unknown>) => unknown): R;
+	resolve(input: I, read: (signal: SignalLike<unknown>) => unknown): R;
 	/** Read a signal that has a `deep()` (a `store()` node) through `deep(levels)`, so a change within `levels` of it
 	 *  re-runs the binding. Omit it to read `get()`, which tracks replacement only. */
 	readonly levels?: number;
@@ -31,15 +31,15 @@ export interface SignalSchema<I, R> {
 /** A part's slot values: signals are direct elements, plain values pass through. */
 export const valuesSchema: SignalSchema<readonly unknown[], unknown[]> = {
 	signals(values) {
-		const out: ReadableSignal<unknown>[] = [];
-		for (let i = 0; i < values.length; i++) if (isReadableSignal(values[i])) out.push(values[i] as ReadableSignal<unknown>);
+		const out: SignalLike<unknown>[] = [];
+		for (let i = 0; i < values.length; i++) if (isSignalLike(values[i])) out.push(values[i] as SignalLike<unknown>);
 		return out;
 	},
 	resolve(values, read) {
 		const out = new Array<unknown>(values.length);
 		for (let i = 0; i < values.length; i++) {
 			const v = values[i];
-			out[i] = isReadableSignal(v) ? read(v) : v;
+			out[i] = isSignalLike(v) ? read(v) : v;
 		}
 		return out;
 	},
@@ -48,7 +48,7 @@ export const valuesSchema: SignalSchema<readonly unknown[], unknown[]> = {
 	sameSignals(prev, next) {
 		if (prev.length !== next.length) return false;
 		for (let i = 0; i < prev.length; i++) {
-			if ((isReadableSignal(prev[i]) || isReadableSignal(next[i])) && prev[i] !== next[i]) return false;
+			if ((isSignalLike(prev[i]) || isSignalLike(next[i])) && prev[i] !== next[i]) return false;
 		}
 		return true;
 	},
@@ -64,13 +64,13 @@ export const valuesSchema: SignalSchema<readonly unknown[], unknown[]> = {
  */
 export class SignalBinding<I = readonly unknown[], R = unknown[]> {
 	#dispose: (() => void) | undefined;
-	#signals: readonly ReadableSignal<unknown>[] = [];
+	#signals: readonly SignalLike<unknown>[] = [];
 	#input!: I;
 	readonly #name: string;
 	readonly #apply: (resolved: R) => void;
 	readonly #schema: SignalSchema<I, R>;
 	/** How the effect path reads each signal: `get()`, or `deep(levels)` for a schema that sets `levels`. */
-	readonly #read: (signal: ReadableSignal<unknown>) => unknown;
+	readonly #read: (signal: SignalLike<unknown>) => unknown;
 
 	/**
 	 * Created by a part or directive slot on first need (`this.#signal ??= new SignalBinding(...)`), so owners that
@@ -98,7 +98,7 @@ export class SignalBinding<I = readonly unknown[], R = unknown[]> {
 		const schema = this.#schema;
 		const prev = this.#input;
 		this.#input = input;
-		let signals: readonly ReadableSignal<unknown>[] | undefined;
+		let signals: readonly SignalLike<unknown>[] | undefined;
 		if (this.#dispose) {
 			const same = schema.sameSignals ? schema.sameSignals(prev, input) : sameList(this.#signals, (signals = schema.signals(input)));
 			if (same) {
@@ -140,15 +140,15 @@ export class SignalBinding<I = readonly unknown[], R = unknown[]> {
 	}
 }
 
-const readTracked = (signal: ReadableSignal<unknown>): unknown => signal.get();
+const readTracked = (signal: SignalLike<unknown>): unknown => signal.get();
 
 // Duck-typed, as ext's `readValue` is: core does not know the store.
 type Deep = { deep?: (levels: number) => unknown };
-const hasDeep = (signal: ReadableSignal<unknown>): boolean => typeof (signal as Deep).deep === 'function';
-const readDeep = (levels: number) => (signal: ReadableSignal<unknown>): unknown =>
+const hasDeep = (signal: SignalLike<unknown>): boolean => typeof (signal as Deep).deep === 'function';
+const readDeep = (levels: number) => (signal: SignalLike<unknown>): unknown =>
 	hasDeep(signal) ? (signal as Deep).deep!(levels) : signal.get();
 
-function sameList(a: readonly ReadableSignal<unknown>[], b: readonly ReadableSignal<unknown>[]): boolean {
+function sameList(a: readonly SignalLike<unknown>[], b: readonly SignalLike<unknown>[]): boolean {
 	if (a.length !== b.length) return false;
 	for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
 	return true;
@@ -160,7 +160,7 @@ export function hasSignal(values: readonly unknown[]): boolean {
 	// no call: only objects and functions can be signals.
 	for (let i = 0; i < values.length; i++) {
 		const v = values[i];
-		if ((typeof v === 'object' || typeof v === 'function') && isReadableSignal(v)) return true;
+		if ((typeof v === 'object' || typeof v === 'function') && isSignalLike(v)) return true;
 	}
 	return false;
 }

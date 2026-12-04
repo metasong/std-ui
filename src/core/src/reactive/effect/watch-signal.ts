@@ -2,7 +2,7 @@
 // Runs in the same microtask flush as effects (see `./scheduler.ts`). Used by `SignalBinding`.
 
 import { Signal } from 'signal-polyfill';
-import { computed, signalTarget, type ReadableSignal } from '../signal/index.js';
+import { computed, signalTarget, type SignalLike } from '../signal/index.js';
 import { isStandardSignal, type StandardSignal } from '../signal/signal-type.js';
 import { untrack, Watcher } from '../signal/tracking.js';
 import { trackOrigin, forgetJob, dequeue, enqueue, type Job } from './scheduler.js';
@@ -24,14 +24,14 @@ import { trackOrigin, forgetJob, dequeue, enqueue, type Job } from './scheduler.
  * skipped when the recomputed value is equal to the last one handed over, by the computed's own `equals`
  * option (exposed by our `Computed`; `Object.is` when it has none).
  */
-export function watchSignal<T>(source: ReadableSignal<T>, onValue: (value: T) => void, name?: string): () => void {
+export function watchSignal<T>(source: SignalLike<T>, onValue: (value: T) => void, name?: string): () => void {
 	return new SignalWatch(toWatchable(source), onValue as (value: unknown) => void, name).dispose;
 }
 
 /** The signal a `Watcher` can take for `source`: a `State` or `Computed` as is (the fast path, no lookup), a
  * marked node's real signal, else a `computed()` over `source.get()`. A node's `Proxy` reports a plain
  * prototype, so it never passes the first check. */
-function toWatchable(source: ReadableSignal<unknown>): StandardSignal {
+function toWatchable(source: SignalLike<unknown>): StandardSignal {
 	if (isStandardSignal(source)) return source;
 	const target = signalTarget(source);
 	return target && isStandardSignal(target) ? target : computed(() => source.get());

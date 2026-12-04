@@ -8,7 +8,7 @@ Status: implemented. Shared design: [`../plan.md`](../plan.md). User docs: [`REA
 ifElse(cond, then, otherwise?, options?)   // then / otherwise: () => value
 ```
 
-- `cond`: a `ReadableSignal`; a plain value is a type error and throws. Derive one with `computed(() => ...)`.
+- `cond`: a `SignalLike`; a plain value is a type error and throws. Derive one with `computed(() => ...)`.
 - `otherwise`: optional, `null` accepted. Omitted renders nothing.
 - `options.cache`: default **`false`**.
 
