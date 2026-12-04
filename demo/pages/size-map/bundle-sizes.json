@@ -1,5 +1,5 @@
 {
-	"generatedAt": "2026-12-03T20:46:20.195Z",
+	"generatedAt": "2026-12-03T20:56:37.585Z",
 	"bundles": [
 		{
 			"file": "std-ui-core.release.min.js",
@@ -26,6 +26,12 @@
 			"brotli": 14999
 		}
 	],
+	"counter": {
+		"file": "simple-counter.ts",
+		"raw": 28726,
+		"gzip": 9221,
+		"brotli": 8352
+	},
 	"packages": [
 		{
 			"name": "core",

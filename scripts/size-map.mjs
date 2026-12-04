@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { build } from 'vite';
 
 const BUNDLES = [
 	// 'src/core/dist/browser/std-ui-core.min.js',
@@ -17,6 +18,8 @@ const PACKAGES = [
 	['ext', 'src/ext'],
 ];
 const DEST = 'demo/pages/size-map/bundle-sizes.json';
+// The home page's simple counter, bundled as a consumer would (production condition, terser) with the signal polyfill included.
+const COUNTER_ENTRY = 'demo/pages/home/sections/simple-counter.ts';
 
 const gzip = buf => zlib.gzipSync(buf, { level: 9 }).length;
 const posix = p => p.split(path.sep).join('/');
@@ -72,9 +75,23 @@ function packageTree(label, dir) {
 	return finalize(root);
 }
 
+/** Size of a complete app: the counter component plus everything it pulls in, including `signal-polyfill`. */
+async function counterStat() {
+	const result = await build({
+		configFile: false,
+		logLevel: 'silent',
+		mode: 'production',
+		resolve: { conditions: ['production'] },
+		build: { write: false, minify: 'terser', lib: { entry: COUNTER_ENTRY, formats: ['es'], fileName: 'counter' } },
+	});
+	const buf = Buffer.from((Array.isArray(result) ? result[0] : result).output[0].code);
+	return { file: path.basename(COUNTER_ENTRY), raw: buf.length, gzip: gzip(buf), brotli: zlib.brotliCompressSync(buf).length };
+}
+
 const out = {
 	generatedAt: new Date().toISOString(),
 	bundles: BUNDLES.map(bundleStat),
+	counter: await counterStat(),
 	packages: PACKAGES.map(([label, dir]) => packageTree(label, dir)),
 };
 

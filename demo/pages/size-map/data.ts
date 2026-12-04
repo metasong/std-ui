@@ -20,6 +20,8 @@ export type BundleStat = {
 export type BundleSizes = {
 	readonly generatedAt: string;
 	readonly bundles: readonly BundleStat[];
+	/** The home page's simple counter as a complete app (includes `signal-polyfill`). */
+	readonly counter: BundleStat;
 	readonly packages: readonly SizeNode[];
 };
 

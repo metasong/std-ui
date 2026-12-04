@@ -2,20 +2,17 @@
 import { css, t, tag, UIElement } from '@std-ui/core';
 import '../../shared/code-preview.js';
 import keyFeature from './sections/key-feature-section.ts?raw';
+import simpleCounter from './sections/simple-counter.ts?raw';
+import clockCounter from './sections/counter-section.ts?raw';
 
 const files = { 'key-feature-section.ts': keyFeature };
+// The first tab is exactly what the size below was measured on; the clock is the same counter with a coat of CSS.
+const counterFiles = { 'simple-counter.ts': simpleCounter, 'clock-counter.ts': clockCounter };
 
 import bundleSizes from '../size-map/bundle-sizes.json';
 
-/** Brotli size (kB, 1 decimal) of a built IIFE bundle. */
-const brotliKb = (file: string): number =>
-	Math.round(((bundleSizes.bundles.find((b) => b.file === file)?.brotli ?? 0) / 1000) * 10) / 10;
-
-const stats: readonly (readonly [number, string, string])[] = [
-	[brotliKb('std-ui-core.release.iife.min.js'), ' kB', 'core, brotli'],
-	[brotliKb('std-ui-ext.release.iife.min.js'), ' kB', 'add-ons, brotli'],
-	[0, '', 'virtual DOM'], [0, '', 'build steps required'],
-];
+/** Brotli size (kB, 1 decimal) of the whole simple counter app: component, std-ui and the signal polyfill. */
+const counterKb = Math.round(bundleSizes.counter.brotli / 100) / 10;
 
 const goals: readonly (readonly [string, string])[] = [
 	['Real Web Components', 'Extend <code>UIElement</code> and it works anywhere HTML works.'],
@@ -120,13 +117,20 @@ export class DemoHomePage extends UIElement {
 					<h2 class="reveal">Build UI with the platform. Not around it.</h2>
 					<p class="desc tagline reveal" style="--d:.15s"><strong>Signals. Tagged templates. Custom Elements.</strong> No virtual DOM. No framework runtime. No lock-in.</p>
 					<p class="desc reveal" style="--d:.3s">std-ui is a tiny, standards-first UI toolkit: your components are real Web Components, your reactivity is fine-grained signals, and your templates are plain tagged template literals.</p>
-					<div style="display:flex;flex-wrap:wrap;gap:2rem;margin:2rem 0">
-						${stats.map(([n, s, l], i) => t`<div class="home-stat reveal" style="--d:${0.4 + i * 0.1}s;min-width:8rem;text-align:center"><b data-count="${n}" data-suffix="${s}">${n}${s}</b><small>${l}</small></div>`)}
+					<div class="home-stat reveal" style="--d:.4s;margin:2rem 0">
+						<b data-count="${counterKb}" data-suffix=" kB">${counterKb} kB</b>
+						<small>a counter app, brotli: component, std-ui and the signals polyfill</small>
+						<p class="desc" style="margin:.5rem 0 0">Once native Signals(1.88 kB gzip) and decorators(1.1 kB gzip) ship in browsers, it gets even smaller.</p>
 					</div>
 					<div class="demo-actions reveal" style="--d:.8s">
-						<a href="#key-feature"><button type="button">Get a taste</button></a>
+						<a href="#counter"><button type="button">Get a taste</button></a>
 						<a href="/tour"><button type="button" class="tonal">Take the tour</button></a>
 					</div>
+				</section>
+				<section id="counter" style="scroll-margin-top: 4rem">
+					<h2 class="reveal">Your first component</h2>
+					<p class="desc reveal">A signal, a template and one <code>defineElement</code> call: that is the whole counter, and the size above is what it ships. The second tab dresses the same logic as a clock with nothing but CSS.</p>
+					<div class="reveal"><code-preview .files=${counterFiles}><clock-counter></clock-counter></code-preview></div>
 				</section>
 				<section id="goals" style="scroll-margin-top: 4rem">
 					<h2 class="reveal">Why std-ui?</h2>
