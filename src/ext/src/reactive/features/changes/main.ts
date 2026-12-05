@@ -48,6 +48,13 @@ function restore(n: NodeLike, base: unknown): void {
 		}
 		n.set(target); // re-creates missing members, clears an emptied object
 		for (const [key, child] of childEntries(n)) resetChild(child, target[key as string]);
+	} else if (n.delete) {
+		// A raw object (bare members, no `_`): `set()` only patches, so drop the keys the initial value lacks.
+		const target = base as Record<string, unknown>;
+		for (const key of Object.keys(peekSignal(n) as object)) {
+			if (!Object.prototype.hasOwnProperty.call(target, key)) n.delete(key);
+		}
+		n.set(target);
 	} else if (typeof n.splice === 'function') {
 		const target = base as unknown[];
 		n.set(target);

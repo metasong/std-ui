@@ -3,16 +3,11 @@
 // fields and `defineElement({ provide })` entries. `stopPropagation()` on a match gives
 // nearest-provider-wins — see `./request-event.ts`.
 
-import { effect as createEffect, type UIElementHooks } from '@std-ui/core';
+import { effect as createEffect, readSignal, type UIElementHooks } from '@std-ui/core';
 import { providedContexts } from './metadata.js';
 import { CONTEXT_REQUEST_EVENT, ContextRequestEvent } from './request-event.js';
 
-type ProvidedStore = { get(): unknown; deep?: (levels?: number) => unknown };
-
-/** Every-level tracked read of a store (`.deep()`, since consumers get the whole value), else the leaf's own value. */
-function readValue(store: ProvidedStore): unknown {
-	return typeof store.deep === 'function' ? store.deep() : store.get();
-}
+type ProvidedStore = { get(): unknown };
 
 /**
  * For each provided store - the class's provider defs (`@provide(key)` or `defineElement({ provide })`),
@@ -33,7 +28,8 @@ export function wireProvidedContextListeners(
 			if (request.contextKey !== contextKey) return;
 			request.stopPropagation();
 			registerEffectDisposer(createEffect(() => {
-				request.callback(readValue(store));
+				// Every level, since consumers get the whole value.
+				request.callback(readSignal(store));
 			}));
 		};
 		host.addEventListener(CONTEXT_REQUEST_EVENT, listener);

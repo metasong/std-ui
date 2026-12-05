@@ -29,7 +29,7 @@ describe('state: circular plain data', () => {
 		const shared = { x: 1 };
 		const tree = store({ a: shared, b: shared });
 		tree.a.x.set(2);
-		expect(tree.deep()).toEqual({ a: { x: 2 }, b: { x: 1 } });
+		expect(tree.get({ depth: 'all' })).toEqual({ a: { x: 2 }, b: { x: 1 } });
 	});
 });
 
@@ -38,7 +38,7 @@ describe('state: adopting existing nodes', () => {
 		const inner = store({ x: 1 });
 		const tree = store({ a: inner, n: 0 });
 		expect(tree.a).toBe(inner);
-		expect(tree.deep()).toEqual({ a: { x: 1 }, n: 0 });
+		expect(tree.get({ depth: 'all' })).toEqual({ a: { x: 1 }, n: 0 });
 	});
 
 	it('returns the node itself when the root is already a node', () => {
@@ -46,11 +46,11 @@ describe('state: adopting existing nodes', () => {
 		expect(store(inner)).toBe(inner);
 	});
 
-	it('propagates inner changes to the parent deep() reads', async () => {
+	it('propagates inner changes to the parent deep reads', async () => {
 		const inner = store({ x: 1 });
 		const tree = store({ a: inner });
 		const seen: unknown[] = [];
-		effect(() => void seen.push(tree.deep()));
+		effect(() => void seen.push(tree.get({ depth: 'all' })));
 		await flushEffects();
 		inner.x.set(2);
 		await flushEffects();
@@ -62,7 +62,7 @@ describe('state: adopting existing nodes', () => {
 		const t1 = store({ a: inner });
 		const t2 = store({ a: inner });
 		t1.a.x.set(5);
-		expect(t2.deep()).toEqual({ a: { x: 5 } });
+		expect(t2.get({ depth: 'all' })).toEqual({ a: { x: 5 } });
 	});
 
 	it('includes adopted nodes in the parent peek()', () => {
@@ -81,14 +81,14 @@ describe('state: adopting existing nodes', () => {
 		const tree = store({ list: [item] });
 		expect(tree.list[0]).toBe(item);
 		item.x.set(3);
-		expect(tree.list.deep()).toEqual([{ x: 3 }]);
+		expect(tree.list.get({ depth: 'all' })).toEqual([{ x: 3 }]);
 	});
 
 	it('the same node under two keys is shared', () => {
 		const addr = store({ city: 'Paris' });
 		const tree = store({ home: addr, work: addr });
 		tree.home.city.set('Rome');
-		expect(tree.deep()).toEqual({ home: { city: 'Rome' }, work: { city: 'Rome' } });
+		expect(tree.get({ depth: 'all' })).toEqual({ home: { city: 'Rome' }, work: { city: 'Rome' } });
 	});
 });
 

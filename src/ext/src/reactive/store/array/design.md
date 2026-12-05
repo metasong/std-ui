@@ -21,10 +21,11 @@ One signal plus derived reads:
 2. **`()`** — `computed(() => nodes.get())` is the callable `StateArray`. In-place edits recompute to
    the same instance, so the core's equality cutoff (see
    [`../../signal/computed-lazy.md`](../../signal/computed-lazy.md)) stops them; only `set()` gets through.
-3. **`deep(0)`** — reads `nodes.get()` directly: every structural change.
-4. **`deep()`** — `computed(() => nodes.get().map(readValue))`: structure plus every item, recursively. `deep(n)` for
-   `n >= 1` is the same read through `readMember` (see [`levelRead`](../node.ts)), cached per `n`: a leaf item is
-   tracked, since `item.set(v)` replaces the item at that index; an object / array item only when `n >= 2`.
+3. **`get({ structure: true })`** — reads `nodes.get()` directly: every structural change.
+4. **`get({ depth: 'all' })`** — `computed(() => nodes.get().map(readValue))`: structure plus every item, recursively. `{ depth: n }` for
+   `n >= 1` is the same read through `readMember` (see [`depthRead`](../node.ts)), cached per `(n, structure)`: a leaf item is
+   tracked, since `item.set(v)` replaces the item at that index; an object / array item only when `n >= 2`, or, at the last
+   level, for its membership with `structure`.
 
 Item nodes are opaque except for `ItemNode<T>` (`()`, `.peek()`, `.set()`). `state` passes
 `(item) => store(item)` so elements can be branches or leaves.
@@ -33,8 +34,8 @@ Item nodes are opaque except for `ItemNode<T>` (`()`, `.peek()`, `.set()`). `sta
 
 ## `readValue(node)`
 
-Reads a node's plain value, tracked: `node.deep()` if present (nested `StateArray`), else `node()`.
-Used by `deep()`, by object branches in [`../main.ts`](../main.ts), and by attribute reflection, since
+Reads a node's plain value, tracked: `node.get({ depth: 'all' })` if present (nested `StateArray`), else `node()`.
+Used by the deep read, by object branches in [`../main.ts`](../main.ts), and by attribute reflection, since
 a `StateArray`'s `()` yields nodes, not values.
 
 ## `mutate(fn)`
@@ -84,14 +85,14 @@ stateArray(value, (item) => store(item, signalOptions));
 Branch `.set({ key: array })` forwards the array to `child.set(array)` on a `StateArray` child
 (whole-value replace, not `DeepPartial` index patches).
 
-Parent branch `computed` reads `readValue(children[key])`, i.e. `deep()` for array children, so any
+Parent branch `computed` reads `readValue(children[key])`, i.e. the `{ depth: 'all' }` read for array children, so any
 item or structure change dirties the parent object snapshot.
 
 ## Notification sketch
 
 ```
-item.set(v)     →  item notifies  →  deep() dirty  →  parent branch computed (if any)
-push/splice/... →  nodes notifies →  deep(0), deep(n), deep(), length, at(i) dirty; () cut off (same instance)
+item.set(v)     →  item notifies  →  deep read dirty  →  parent branch computed (if any)
+push/splice/... →  nodes notifies →  structure and depth reads, length, at(i) dirty; () cut off (same instance)
 set(values)     →  new nodes array →  all of the above, including ()
 effect on at(i) →  depends on nodes + item i only (not sibling items' values)
 ```

@@ -13,194 +13,77 @@ import { store, effect } from '../index.js';
 const a = store({ b: { c: { d: 1 } } });
 
 effect(() => {
-	console.log(a.deep()); // { b: { c: { d: 1 } } }
+	console.log(a.get({ depth: 'all' })); // { b: { c: { d: 1 } } }
 });
 
-a.b.c.d.set(2); // d notifies -> c, b, a deep() dirty -> effect re-runs
+a.b.c.d.set(2); // d notifies -> c, b, a dirty for a deep read -> effect re-runs
 ```
 
 ## Reads on every container
 
-Objects and arrays share the same tracking dial. Every read returns the same plain value; only
-what it re-runs on differs. `deep(levels)` counts how many levels below the node are tracked:
+Objects and arrays share one tracking dial, `get(options)`. Every read returns the same plain value; only what it
+re-runs on differs. `options` is [`DepthOptions`](../../../../core/src/reactive/signal/depth.ts):
+
+| Option | Meaning |
+| --- | --- |
+| `depth` | How many levels below the node are looked at (the node is level 0). `0` by default, `'all'` for every level. |
+| `structure` | Also track which members exist (keys / items) at the last level looked at. Default `false`. Has no effect with `'all'`. |
 
 | Read | Re-runs on |
 | --- | --- |
 | `x.get()` | replacement only (like a plain `state(value)`) |
-| `x.deep(0)` | + structural change (key add/delete, push/splice/reorder): the structure-only read |
-| `x.deep(1)` | + the value of each **leaf** member (setting a leaf replaces that item). An object / array member is not tracked inside. |
-| `x.deep(n)` | + the same, `n - 1` levels into object / array members |
-| `x.deep()` | + any value change below, recursively (`deep(Infinity)`) |
+| `x.get({ structure: true })` | + structural change (key add/delete, push/splice/reorder): the structure-only read |
+| `x.get({ depth: 1 })` | + the value of each **leaf** member (setting a leaf replaces that item). An object / array member is not tracked inside. |
+| `x.get({ depth: 1, structure: true })` | + which members each object / array member has, but not their values |
+| `x.get({ depth: n })` | + the same, `n - 1` levels into object / array members |
+| `x.get({ depth: n, structure: true })` | + which members the containers `n` levels down have |
+| `x.get({ depth: 'all' })` | + any value change below, recursively |
 | `x.peek()` | never (deep untracked snapshot) |
 
-### `deep(0)` is the structure read, not `get()`
+`get()` is `get({ depth: 0 })`. Options that are not a `DepthOptions` throw a `TypeError`, so a stray
+`items.map(node.get)` (which passes an index) fails loudly instead of tracking the wrong thing.
 
-The reads add up, each one including the one before:
+### The rule
 
-| Read | = | Adds |
-| --- | --- | --- |
-| `get()` | | replacement of the node |
-| `deep(0)` | `get()` | structural change: a key or item added, deleted, moved |
-| `deep(1)` | `deep(0)` | the value of each leaf member |
-| `deep(n)` | `deep(n - 1)` | the next ring of containers opened |
+Count levels from the node you read (level 0). With `{ depth: d, structure: s }`, a node at level `k` is:
 
-`deep(0)` is a deliberate special case, the structure read: it is not `get()`, because `get()` tracks replacement of the node
-only and misses an in-place `delete` or `push`. Use `deep(0)` to follow which members exist, for example to subscribe to
-each member yourself or to list the keys of a form; use `deep(1)` when the leaf values matter too.
+| Node | Tracked when |
+| --- | --- |
+| **Leaf** | its value, when `k <= d` |
+| **Container** | its membership (which keys / items exist), when `k < d`, or `k == d && s` |
+| **Container at the last level** | opaque otherwise: that it exists is part of its parent's membership; nothing inside it is tracked |
+| Anything below | not looked at |
 
-### What `levels` means
+So a container is always opened for the levels strictly above `depth`, and `structure` asks for the last level too. That is
+why `get({ structure: true })` (depth `0`, structure) tracks the root's membership but no child, and why `get({ depth: 1 })`
+tracks the root's membership and its leaf values while an object member stays opaque. A long list of object rows read
+with `{ depth: 1 }` does not subscribe to every row.
 
-`levels` is how many levels of children the read looks at, counted from the node you call it on (depth 0).
-Three kinds of node, three outcomes:
+`get()` is none of these. It tracks only replacement of `x` itself, so a key deleted or an item pushed does not re-run it.
 
-- **Tracked.** The node you read, and every container it opens: its **membership** (which keys / items exist). A leaf
-  at a level you look at: its **value**.
-- **Opaque.** A container child at the last level you look at. That it exists is part of its parent's membership;
-  nothing inside it is tracked.
-- **Not looked at.** Everything below an opaque container.
+### Example
 
-Example tree, used in both pictures: `{ a: 1, b: { c: 2, d: { e: 3 } }, list: [10] }`.
+Tree used below: `{ a: 1, b: { c: 2, d: { e: 3 } }, list: [10] }`. Every node, by the smallest read that tracks it
+(each read includes the one before):
 
-`root.deep(1)`: looks at depth 1. `b` and `list` are opaque, so a write to `b.c` or `list[0]` does not re-run it.
+| Node | Tracks | `{ structure: true }` | `{ depth: 1 }` | `{ depth: 1, structure: true }` | `{ depth: 2 }` | `{ depth: 2, structure: true }` | `{ depth: 3 }` |
+| --- | --- | :-: | :-: | :-: | :-: | :-: | :-: |
+| `root` | membership | yes | yes | yes | yes | yes | yes |
+| `a` (leaf, level 1) | value | | yes | yes | yes | yes | yes |
+| `b` (object, level 1) | membership | | | yes | yes | yes | yes |
+| `list` (array, level 1) | membership | | | yes | yes | yes | yes |
+| `c` (leaf, level 2) | value | | | | yes | yes | yes |
+| `list[0]` (leaf, level 2) | value | | | | yes | yes | yes |
+| `d` (object, level 2) | membership | | | | | yes | yes |
+| `e` (leaf, level 3) | value | | | | | | yes |
 
-Colour is the `deep(n)` that first tracks the node: blue `0`, green `1`, amber `2`, red `3`. A dashed white box is opaque;
-a grey dotted box is not looked at. A frame is the depths a read looks at, and frames nest: `deep(1)` looks at depth 0-1,
-which contains depth 0, so a deeper read looks at everything a shallower one does. Each node says which `deep(n)` first
-tracks it.
+`{ depth: 'all' }` is every row. For example `root.get({ depth: 1 })` re-runs on `a.set(2)` and `root.set({ x: 1 })`, but not on
+`b.c.set(3)` or `list.push(11)`; adding `structure: true` makes `list.push(11)` re-run it too.
 
-```mermaid
-flowchart TD
-  subgraph T1["deep(1): depth 0-1"]
-    a["a = 1<br/>value<br/>when deep(1)"]
-    b["b<br/>opaque at deep(1)<br/>membership when deep(2)"]
-    list["list<br/>opaque at deep(1)<br/>membership when deep(2)"]
-    subgraph T0["deep(0): depth 0"]
-      root["root<br/>membership<br/>when deep(0)"]
-    end
-  end
-  subgraph OFF["depth 2+: not read"]
-    c["c = 2"]
-    d["d"]
-    l0["list[0] = 10"]
-    e["e = 3"]
-  end
-  root --> a & b & list
-  b -.-> c & d
-  list -.-> l0
-  d -.-> e
-  classDef r0 fill:#d6eaff,stroke:#2b6cb0,stroke-width:2px
-  classDef r1 fill:#d9f5e1,stroke:#2f855a,stroke-width:2px
-  classDef opaque fill:#fff,stroke:#555,stroke-dasharray:5 3
-  classDef off fill:#f4f4f4,stroke:#999,color:#888,stroke-dasharray:2 4
-  class root r0
-  class a r1
-  class b,list opaque
-  class c,d,l0,e off
-  style T0 fill:none,stroke:#888
-  style T1 fill:none,stroke:#888
-  style OFF fill:none,stroke:#bbb
-```
-
-`root.deep(2)`: one more level. `b` and `list` are opened, so their membership and their leaf children are tracked. `d`, now at
-the last level, is opaque.
-
-Same colours and frames. `deep(2)` looks at depth 0-2, which contains depth 0-1, which contains depth 0. `b` is at depth 1
-but its membership is tracked only from `deep(2)` (amber): at `deep(1)` it was opaque. Amber is what `deep(2)` adds.
-
-```mermaid
-flowchart TD
-  subgraph T2["deep(2): depth 0-2"]
-    c["c = 2<br/>value<br/>when deep(2)"]
-    d["d<br/>opaque at deep(2)<br/>membership when deep(3)"]
-    l0["list[0] = 10<br/>value<br/>when deep(2)"]
-    subgraph T1["deep(1): depth 0-1"]
-      a["a = 1<br/>value<br/>when deep(1)"]
-      b["b<br/>opaque at deep(1)<br/>membership when deep(2)"]
-      list["list<br/>opaque at deep(1)<br/>membership when deep(2)"]
-      subgraph T0["deep(0): depth 0"]
-        root["root<br/>membership<br/>when deep(0)"]
-      end
-    end
-  end
-  subgraph OFF["depth 3+: not read"]
-    e["e = 3"]
-  end
-  root --> a & b & list
-  b --> c & d
-  list --> l0
-  d -.-> e
-  classDef r0 fill:#d6eaff,stroke:#2b6cb0,stroke-width:2px
-  classDef r1 fill:#d9f5e1,stroke:#2f855a,stroke-width:2px
-  classDef r2 fill:#fff3cd,stroke:#b7791f,stroke-width:2px
-  classDef opaque fill:#fff,stroke:#555,stroke-dasharray:5 3
-  classDef off fill:#f4f4f4,stroke:#999,color:#888,stroke-dasharray:2 4
-  class root r0
-  class a r1
-  class b,list,c,l0 r2
-  class d opaque
-  class e off
-  style T0 fill:none,stroke:#888
-  style T1 fill:none,stroke:#888
-  style T2 fill:none,stroke:#888
-  style OFF fill:none,stroke:#bbb
-```
-
-Each `deep(n)` tracks everything `deep(n - 1)` does, plus a ring more. A box is what that level adds; the boxes nest, so
-`deep(2)` is everything inside its box, including `deep(1)` and `deep(0)`:
-
-```mermaid
-flowchart TD
-  subgraph D3["deep(3) adds: d membership, e value"]
-    d["d<br/>membership"]
-    e["e = 3<br/>value"]
-    subgraph D2["deep(2) adds: b, list membership; c, list[0] values"]
-      b["b<br/>membership"]
-      list["list<br/>membership"]
-      c["c = 2<br/>value"]
-      l0["list[0] = 10<br/>value"]
-      subgraph D1["deep(1) adds: a value"]
-        a["a = 1<br/>value"]
-        subgraph D0["deep(0): root membership"]
-          root["root<br/>membership"]
-        end
-      end
-    end
-  end
-  classDef r0 fill:#d6eaff,stroke:#2b6cb0
-  classDef r1 fill:#d9f5e1,stroke:#2f855a
-  classDef r2 fill:#fff3cd,stroke:#b7791f
-  classDef r3 fill:#fde2e2,stroke:#c53030
-  class root r0
-  class a r1
-  class b,list,c,l0 r2
-  class d,e r3
-```
-
-Every node, by the smallest `n` that tracks it:
-
-| Node | Tracks | `deep(0)` | `deep(1)` | `deep(2)` | `deep(3)` |
-| --- | --- | :-: | :-: | :-: | :-: |
-| `root` | membership | yes | yes | yes | yes |
-| `a` (leaf, depth 1) | value | | yes | yes | yes |
-| `b` (object, depth 1) | membership | | | yes | yes |
-| `list` (array, depth 1) | membership | | | yes | yes |
-| `c` (leaf, depth 2) | value | | | yes | yes |
-| `list[0]` (leaf, depth 2) | value | | | yes | yes |
-| `d` (object, depth 2) | membership | | | | yes |
-| `e` (leaf, depth 3) | value | | | | yes |
-
-A container at depth `k` is tracked from `deep(k + 1)`, a leaf at depth `k` from `deep(k)`. `deep()` is every row.
-The one exception is the node you read: it is always opened, so its membership is tracked from `deep(0)`, which is also the
-only level that looks at no children. That is by design: `deep(0)` is `get()` plus structure, and `deep(1)` is `deep(0)` plus leaf values.
-A container child stays opaque at the last level so that `deep(1)` on a long list of
-object rows does not subscribe to every row.
-
-`x.get()` is none of these. It tracks only replacement of `x` itself, so a key deleted or an item pushed does not re-run it.
-
-Leaves (`StateLeaf`) are core `Signal`s with `deep()` added; every read of a leaf is the same.
+Leaves (`StateLeaf`) are core `Signal`s with the tree-node brand added; every read of a leaf is the same, whatever the options.
 Child nodes are reached through properties (`x.key`) and `list.at(i)` / `list[i]`. For signals that may come
 from outside the tree (plain `state()` / `computed()` / `toSignal()`, or future standard
-signals), use [`readValue`](./node.ts).
+signals), use [`readValue`](./node.ts): it passes the options to a tree node and calls plain `get()` on anything else.
 
 ## What counts as an object vs. a leaf
 
@@ -217,64 +100,89 @@ signals), use [`readValue`](./node.ts).
 Converts a value into its `Store`. Reach into leaves to read or write them:
 
 ```ts
-a.b.c.d();      // 1 (tracked read)
+a.b.c.d.get();  // 1 (tracked read)
 a.b.c.d.set(5); // write the leaf
-a.deep();       // { b: { c: { d: 5 } } } (tracked read)
-a.get().b === a.b;  // true: `()` on a container returns its child nodes
+a.get({ depth: 'all' });  // { b: { c: { d: 5 } } } (tracked read)
 ```
 
 `options` is forwarded to every leaf `state()` (e.g. custom `equals`); it has no effect on
-containers. `options.depth` controls how deep the tree is built:
+containers. `options.depth` and `options.structure` (the same [`DepthOptions`](../../../../core/src/reactive/signal/depth.ts)
+as reads, and the same [rule](#the-rule)) control how far the tree is built. Build defaults to `depth: 'all'`, reads to `0`:
 
-| `depth` | Result | Notifies when |
+| Options | Result | Notifies when |
 |---|---|---|
-| `'deep'` (default) | Every nested object / array is a node | any leaf changes (`deep()`), or structure (`deep(0)`) |
-| `'shallow'` | Root is a `StateObject` / `StateArray`; each member is a **leaf** holding its value as-is | a member is replaced, or a member is added / removed |
-| `'value'` | The whole value is **one leaf** `Signal`, whatever its shape | the value is replaced |
+| `{ depth: 'all' }` (default) | Every nested object / array is a node | any leaf changes (`get({ depth: 'all' })`), or structure |
+| `{ depth: 1 }` | Root is a `StateObject` / `StateArray`; each member is a **leaf** holding its value as-is | a member is replaced, or a member is added / removed |
+| `{ depth: 0 }` | The whole value is **one leaf** `Signal`, whatever its shape | the value is replaced |
+| `{ depth: 0, structure: true }` | Root is a `RawArray` / `RawObject` whose members are **bare values** (no node each) | any edit of the container (`set()` for `get()`) |
+| `{ depth: n }` | Nodes `n` levels down; a container below that is one leaf | as above, at each node |
+| `{ depth: n, structure: true }` | + the containers at the last level are `RawArray` / `RawObject` nodes | as above |
 
 ```ts
 const data = { id: 1, user: { name: 'Ada', tags: ['a'] } };
 
-const deep = store(data);                         // default
-deep.user.name.set('Bob');                              // notifies readers of user.name
+const all = store(data);                          // default
+all.user.name.set('Bob');                         // notifies readers of user.name
 
-const shallow = store(data, { depth: 'shallow' });
-shallow.user.get();                                         // data.user (raw reference, not walked)
-shallow.user.set({ name: 'Bob', tags: [] });            // replace the member: notifies
-shallow.user.get().name = 'Zed';                            // in-place mutation: no signal
-shallow.set({ id: 2 });                                 // patches members, like any container
-shallow.deep();                                         // { id: 2, user: ... }
+const shallow = store(data, { depth: 1 });
+shallow.user.get();                               // data.user (raw reference, not walked)
+shallow.user.set({ name: 'Bob', tags: [] });      // replace the member: notifies
+shallow.user.get().name = 'Zed';                  // in-place mutation: no signal
+shallow.set({ id: 2 });                           // patches members, like any container
+shallow.get({ depth: 'all' });                    // { id: 2, user: ... }
 
-const value = store(data, { depth: 'value' });    // a plain State<typeof data>
-value.set({ ...data, id: 2 });                          // only replacement notifies
+const value = store(data, { depth: 0 });          // a plain State<typeof data>
+value.set({ ...data, id: 2 });                    // only replacement notifies
+
+const ids = store([1, 2, 3], { depth: 0, structure: true }); // a list of raw items: no state per item
+ids.push(4);                                      // notifies readers of ids.get({ structure: true })
+ids.at(0);                                        // 1, the bare value; ids[0] too
 ```
 
-Use `'shallow'` / `'value'` for large or opaque data you replace wholesale (rows from a server, a
-parsed document) and don't want a node per field. Notes:
+Use `{ depth: 1 }` / `{ depth: 0 }` for large or opaque data you replace wholesale (rows from a server, a
+parsed document) and don't want a node per field, and `{ depth: 0, structure: true }` for a long list of primitives or
+records you only edit as a list. Notes:
 
-- A shallow or value tree does not walk its members, so **circular references inside a raw value
-  are not rejected** (deep trees still reject them), and calling `changes.dirty` on such a value
+- A tree built below `'all'` does not walk its raw members, so **circular references inside a raw value
+  are not rejected** (full trees still reject them), and calling `changes.dirty` on such a value
   would recurse forever when comparing it.
-- Reads collapse with the depth. On a **`'value'`** tree, `()` and `deep()` are the
-  same read, `valid` / `errors` / `pending` equal their `all*` aggregates (a leaf has no children),
-  and `changes.dirty` is the single deep comparison of the value. On a **`'shallow'`** tree
-  `deep()` is `deep(1)`: both track structure (keys / items added or removed) and replacement
+- **Bare members** (`structure` at the last level) make a `RawArray` / `RawObject`: `list.at(i)`, `list[i]` and `obj.key`
+  are the values themselves, with no signal each. Edit through the container (`push`, `splice`, `set`, `update`,
+  `delete`, ...); any edit notifies `get({ structure: true })` and `get({ depth: 'all' })`, only `set()` notifies
+  `get()`, and `at(i)` re-runs when the value at `i` changes. `check` / `changes` work on the container as a whole
+  (`changes.reset` restores it), but members have no `check` / `changes` / `formUi`, a node cannot be a member
+  (`TypeError`), and `map()` follows a raw list as described next.
+- **`map()` over a raw list, without `key`:** the list has no `[ROWS]`, so `map(list, row)` takes the plain-signal path:
+  slot `i` shows item `i`, and `row(item, index)` runs again on every edit. That path reads the list with
+  `{ structure: true }`, so `push` / `splice` / `set` all re-render it. A reorder re-renders the rows rather than moving
+  their DOM; this is the only mode for primitives.
+- **With `key`** (`store(people, { depth: 0, structure: true, key: p => p.id })`): the items must be objects and keys
+  unique (a write that repeats one, or adds a non-object, throws). The list is then a row source with the edit log
+  (`[ROWS]`, `[CHANGES]`), and `map(list, row)` keys each row by its **item object**: a reorder moves the DOM, and
+  `row(item)` runs once per object. An item you replace (`set()` with a refetched list, `splice`) is a new object, hence a
+  new row, even with the same id; there is no node to keep, so unlike a `{ depth: 'all' }` list `set()` does not reuse
+  rows by key. Editing an item in place does not notify; replace it. Use a `{ depth: 'all' }` list when rows hold state.
+- Reads collapse with the depth: the read depth is capped by the build depth. On a **`{ depth: 0 }`** tree every read is the
+  same, `valid` / `errors` / `pending` equal their `all*` aggregates (a leaf has no children),
+  and `changes.dirty` is the single deep comparison of the value. On a **`{ depth: 1 }`** tree
+  `get({ depth: 'all' })` is `get({ depth: 1 })`: both track structure (keys / items added or removed) and replacement
   of a member. A raw object / array member is not walked: mutating it in place does not notify.
   An **adopted deep node** is the exception: it is still a deep node, so writes inside it notify
-  the shallow parent through its own `deep()`. `()` tracks only replacement of the member record.
+  the shallow parent through its own read. `get()` tracks only replacement of the member record.
 - Depth is fixed at build time and applies to members created later too (`set()` with a new key,
-  `push()`): in a shallow tree they are leaves.
+  `push()`): in a `{ depth: 1 }` tree they are leaves.
 - Depth composes: an existing node passed as a member is adopted with the depth it was built
-  with, so a deep parent can hold shallow children:
+  with, so a full parent can hold shallow children:
 
   ```ts
-  const big = store({ rows: [...] }, { depth: 'shallow' });
-  const page = store({ title: 'T', big });  // deep parent, `big` stays shallow
-  page.big.rows.get();                                // raw array (one leaf)
-  page.deep();                                    // includes big's rows
+  const big = store({ rows: [...] }, { depth: 1 });
+  const page = store({ title: 'T', big });  // full parent, `big` stays at depth 1
+  page.big.rows.get();                      // raw array (one leaf)
+  page.get({ depth: 'all' });               // includes big's rows
   ```
-- Types follow the depth: `StoreOf<T, D>` (members of a shallow tree are `StateLeaf`s;
-  `'value'` gives `StateLeaf<T>`). Shallow `set()` takes `Partial<T>`.
+- Types follow the options: `StoreOf<T, O>` (members of a `{ depth: 1 }` tree are `StateLeaf`s;
+  `{ depth: 0 }` gives `StateLeaf<T>`). The type tracks literal depths up to 12; a non-literal `depth: number` reads as
+  `'all'`. A partial-depth `set()` takes `Partial<T>`.
 
 ### `node.set(partial)`
 
@@ -300,11 +208,11 @@ a.b.c.d.set(11);               // leaf: replace the whole value
 | --- | --- | --- |
 | **Leaf** | `leaf.set(undefined)` / `leaf.set(null)` | `undefined` / `null` |
 | **Leaf** (via object partial) | `obj.set({ leaf: undefined })` | Same — value is forwarded to the member |
-| **Object** (whole node) | `obj.set(undefined)` / `obj.set(null)` | `deep()` / `peek()` read as `undefined` / `null` until restored |
+| **Object** (whole node) | `obj.set(undefined)` / `obj.set(null)` | `get()` / `peek()` read as `undefined` / `null` until restored |
 | **Object** (restore) | `obj.set({ ... })` with an object partial | Reassembled from members |
 
 Clearing an object keeps its member nodes (`a.b.c.d` still works); writes to them are hidden from
-the object's `deep()` until it is restored. At **init**, `null` and `undefined` are leaves — include
+the object's deep read until it is restored. At **init**, `null` and `undefined` are leaves — include
 the key explicitly if you need a reactive slot that starts empty.
 
 ### `node.update(fn)`
@@ -318,7 +226,7 @@ a.b.c.update((prev) => ({ d: prev.d + 1 }));
 
 ## Validation
 
-Every node (leaf, object, array) can carry validators. Reads (`()`, `deep()`) always
+Every node (leaf, object, array) can carry validators. Reads (`get()` at any depth) always
 return the plain value; errors live on the node, not on the value.
 
 | Member | Role |
@@ -362,7 +270,7 @@ Plain signals mixed into a tree have no validation and count as valid.
 ## Change tracking: `dirty` and `reset()`
 
 Provided by `@std-ui/ext`: `store(...).with(changes)` adds `node.changes` (`dirty.get()`, `initial.get()`,
-`reset(next?)`) to every node, next to `node.check`. Not part of the data: `deep()` never contains it.
+`reset(next?)`) to every node, next to `node.check`. Not part of the data: a deep read never contains it.
 Details: [`changes`](../features/changes/README.md).
 
 ## Form UI: `touched`, `readonly`, `disabled`
@@ -375,12 +283,12 @@ Provided by `@std-ui/ext`: `store(...).with(formUi)` adds `node.formUi` (`touche
 ## Notes / gotchas
 
 - Member access (`a.b`) is untracked; it returns the node. API names (`set`, `update`, `peek`,
-  `deep`, `delete`, `check`, `changes`, `_`) win over members of
+  `delete`, `check`, `changes`, `_`) win over members of
   the same name; reach a shadowed member with `a._.name` (see [`object/`](./object/README.md)).
 - Object partial `.set()` assumes the value under an existing key matches that member's kind
   (object vs leaf); it does not convert a leaf into an object or vice versa.
 - **Existing nodes are adopted (composition).** A member that is already a tree node, e.g.
-  `store({ a: store({ x: 1 }) })`, is used as-is: the parent's `deep()`, `check` and
+  `store({ a: store({ x: 1 }) })`, is used as-is: the parent's deep read, `check` and
   `changes` include it, so you can build a tree from independently owned nodes. The node is
   **shared, not copied**; writes through either owner affect both, and it can sit under several
   parents (a node under two keys reports its validation errors under both paths). Plain core
@@ -396,7 +304,7 @@ Provided by `@std-ui/ext`: `store(...).with(formUi)` adds `node.formUi` (`touche
 - **A node can't be written into an existing member.** `set()` on an existing key (object) or
   index (array) with a node throws a `TypeError` instead of storing it. Without the guard a leaf
   would keep the node *function* as its value (not reactive, dropped by `JSON.stringify`), and
-  an object member would read the node's method names (`deep`, `peek`, ...) as keys. The check
+  an object member would read the node's method names (`get`, `peek`, ...) as keys. The check
   runs before anything is written, so a rejected `set()` leaves the tree unchanged.
 
   ```ts
@@ -409,7 +317,7 @@ Provided by `@std-ui/ext`: `store(...).with(formUi)` adds `node.formUi` (`touche
   `TypeError` if an object/array contains itself, e.g. `b.parent === a` where `a.b === b`. Why:
   the tree is finite plain data, so a back-reference can't be a node (infinite tree), and
   treating it as a leaf would hold a raw, non-reactive copy that goes stale and makes
-  `deep()` / `check` / `changes` skip everything behind it. Store an id instead, or keep the
+  deep reads, `check` and `changes` skip everything behind it. Store an id instead, or keep the
   back-reference outside the state. Shared non-circular references are fine; each occurrence
   becomes its own independent node (identity is not preserved).
 

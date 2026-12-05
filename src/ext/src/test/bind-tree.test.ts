@@ -113,7 +113,7 @@ describe('bind()', () => {
 
 		div.document = { title: 'b' };
 		div.dispatchEvent(new Event('document-change', { bubbles: true }));
-		expect(model.payload.deep()).toEqual({ title: 'b' });
+		expect(model.payload.get({ depth: 'all' })).toEqual({ title: 'b' });
 	});
 
 	it('supports { get, set } accessors', () => {

@@ -63,7 +63,7 @@ describe('validators', () => {
 		expect(typeof s.check.valid).toBe('object');
 		expect(s.check.valid.peek()).toBe(true); // validation computed, not the member
 		s._.check.set(2);
-		expect(s.deep().check).toBe(2);
+		expect(s.get({ depth: 'all' }).check).toBe(2);
 		expect(s._._.get()).toBe(1);
 		expect(s._.user.name.get()).toBe('a');
 	});
@@ -88,7 +88,7 @@ describe('validators', () => {
 
 	describe('changes.dirty / changes.reset()', () => {
 		it('a leaf with an explicit equals uses it for dirty', () => {
-			const s = store({ id: 1, tag: 'a' }, { depth: 'value', equals: (a: { id: number }, b: { id: number }) => a.id === b.id }).with(check).with(changes);
+			const s = store({ id: 1, tag: 'a' }, { depth: 0, equals: (a: { id: number }, b: { id: number }) => a.id === b.id }).with(check).with(changes);
 			s.set({ id: 1, tag: 'b' });
 			expect(s.changes.dirty.get()).toBe(false);
 			s.set({ id: 2, tag: 'b' });
@@ -120,7 +120,7 @@ describe('validators', () => {
 			expect(s.changes.dirty.get()).toBe(true);
 			expect(s.user.changes.dirty.get()).toBe(true);
 			s.changes.reset();
-			expect(s.deep()).toEqual({ user: { name: 'a' }, tags: ['x'], n: 1 });
+			expect(s.get({ depth: 'all' })).toEqual({ user: { name: 'a' }, tags: ['x'], n: 1 });
 			expect(s.changes.dirty.get()).toBe(false);
 		});
 
@@ -129,7 +129,7 @@ describe('validators', () => {
 			s.set(null as any);
 			expect(s.changes.dirty.get()).toBe(true);
 			s.changes.reset();
-			expect(s.deep()).toEqual({ a: 1 });
+			expect(s.get({ depth: 'all' })).toEqual({ a: 1 });
 		});
 
 		it('array: reorder is dirty, reset restores and keeps validators', () => {
@@ -138,7 +138,7 @@ describe('validators', () => {
 			s.list.set([2, 1]);
 			expect(s.list.changes.dirty.get()).toBe(true);
 			s.list.changes.reset();
-			expect(s.list.deep()).toEqual([1, 2]);
+			expect(s.list.get({ depth: 'all' })).toEqual([1, 2]);
 			expect(s.list.check.validators.peek()).toHaveLength(1);
 		});
 
@@ -148,7 +148,7 @@ describe('validators', () => {
 			s.user.set({ extra: 1 });
 			s.changes.reset({ user: { name: 'b' }, tags: ['y', 'z'] });
 			expect(s.changes.initial.get()).toEqual({ user: { name: 'b' }, tags: ['y', 'z'] });
-			expect(s.deep()).toEqual({ user: { name: 'b' }, tags: ['y', 'z'] });
+			expect(s.get({ depth: 'all' })).toEqual({ user: { name: 'b' }, tags: ['y', 'z'] });
 			expect(s.changes.dirty.get()).toBe(false);
 			expect(s.user.name.changes.dirty.get()).toBe(false);
 			s.user.name.set('c');
@@ -166,7 +166,7 @@ describe('validators', () => {
 			s.n.set(3);
 			expect(s.n.changes.dirty.get()).toBe(true);
 			s.changes.reset();
-			expect(s.deep()).toEqual({ n: 2, list: [1, 2] });
+			expect(s.get({ depth: 'all' })).toEqual({ n: 2, list: [1, 2] });
 		});	});
 });
 
@@ -206,7 +206,7 @@ describe('lazy check', () => {
 
 describe('check on a depth: "value" tree', () => {
 	it('validity aggregates equal the node ones (a leaf has no children)', () => {
-		const s = store({ n: 1 }, { depth: 'value' }).with(check).with(changes);
+		const s = store({ n: 1 }, { depth: 0 }).with(check).with(changes);
 		s.check.validators.set([(v) => (v.n > 1 ? { flag: flags.rangeOverflow, message: 'too big' } : null)]);
 		expect(s.check.valid.get()).toBe(s.check.valid.own.get());
 		s.set({ n: 2 });

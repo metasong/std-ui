@@ -1,19 +1,20 @@
 // Observable record: `stateObject()` is the signal-tree version of a plain object, mirroring
 // `../array`. Each property is its own member node (built by the supplied `makeMember`), and which
 // members exist is tracked by one signal. Consequently:
-//   - `obj.get()` and `obj.deep(levels)` return the plain value; they differ in tracking:
+//   - `obj.get(options)` returns the plain value; the options (`DepthOptions`) choose what it tracks:
 //   - `obj.get()` re-runs only when `set()` replaces the member record (new key, clear);
-//   - `obj.deep(0)` also re-runs when members are added (`set()` with a new key) or `delete`d;
-//   - `obj.deep(1)` also re-runs on a leaf member's value change; `obj.deep()` on any member's, recursively;
+//   - `obj.get({ structure: true })` also re-runs when members are added (`set()` with a new key) or `delete`d;
+//   - `obj.get({ depth: 1 })` also re-runs on a leaf member's value change; `{ depth: 'all' }` on any member's, recursively;
 //   - `obj.key` is the member node itself (untracked access), e.g. `obj.user.label.set('x')`.
 
-import { computed, markSignal, state, type State } from '@std-ui/core';
+import { computed, markSignal, state, type DepthAware, type DepthOptions, type State } from '@std-ui/core';
 import {
 	addWith,
 	assertAcyclic,
 	assertNotNode,
+	depthRead,
 	inheritExtensions,
-	levelRead,
+	markTreeNode,
 	readValue,
 	type Extendable,
 	type ItemNode,
@@ -21,21 +22,17 @@ import {
 
 type Members = Record<string, ItemNode<unknown>>;
 
-export interface StateObject<T, M = Members, P = Partial<T>> extends Extendable {
+export interface StateObject<T, M = Members, P = Partial<T>> extends Extendable, DepthAware<T> {
 	/**
-	 * Reads the plain value, tracking only replacement of the member record: a `set()` that adds a
-	 * key or clears / restores the object. Use `deep(0)` to also track `delete`.
+	 * Reads the plain value and tracks what `options` ask for (see `DepthOptions`; the value is the same at every depth):
+	 * - none (`get()`): replacement of the member record only, as a plain `state(value)` does: a `set()` that adds a key
+	 *   or clears / restores the object. It misses a `delete`;
+	 * - `{ structure: true }`: also which members exist (a key added or deleted, the object cleared);
+	 * - `{ depth: 1 }`: also the value of each leaf member, since replacing a leaf is replacing the item. A member that
+	 *   is itself an object or array is not tracked inside, unless `structure` also asks for which members it has;
+	 * - `{ depth: n }`: also descends `n - 1` levels into container members; `{ depth: 'all' }` is every level.
 	 */
-	get(): T;
-	/**
-	 * Reads the plain value and tracks `levels` levels below this object (default: all, recursively):
-	 * - `0`: which members exist (a key added or deleted, the object cleared). `get()` plus structure: `get()` alone
-	 *   misses a `delete`;
-	 * - `1`: `deep(0)` plus the value of each leaf member, since replacing a leaf is replacing the item. A member that is
-	 *   itself an object or array is not tracked inside;
-	 * - `n`: also descends `n - 1` levels into container members.
-	 */
-	deep(levels?: number): T;
+	get(options?: DepthOptions): T;
 	/** Deep-untracked snapshot. */
 	peek(): T;
 	/**
@@ -57,7 +54,7 @@ export interface StateObject<T, M = Members, P = Partial<T>> extends Extendable 
 // Names reserved on the node: members share its property namespace (`obj.member`), and both
 // `obj.api()` and `obj.member.api()` use the same property access, so API names must win over keys.
 // `check` is reserved even though `check()` is a separate feature, so adding it never shadows a member.
-const API = new Set(['get', 'set', 'update', 'peek', 'deep', 'delete', 'with', 'check', 'changes', '_']);
+export const OBJECT_API = new Set(['get', 'set', 'update', 'peek', 'delete', 'with', 'check', 'changes', '_']);
 const hasOwn = (o: object, key: PropertyKey): boolean => Object.prototype.hasOwnProperty.call(o, key);
 
 export function stateObject<T, M = Members, P = Partial<T>>(
@@ -85,8 +82,7 @@ export function stateObject<T, M = Members, P = Partial<T>>(
 	const recordGet = record.get; // the polyfill's own `get`, before the override below
 	// Every read returns the same plain value; they differ only in what they subscribe to.
 	const self = record as unknown as StateObject<T, M, P>;
-	self.get = () => (recordGet.call(record), deep.peek());
-	self.deep = levelRead(deep, () => members.get(), build);
+	self.get = depthRead(() => void recordGet.call(record), deep, () => members.get(), build);
 	self.peek = () => build(members.peek(), (n) => n.peek());
 	// Only a membership change (new key, clear, restore) swaps in a new record; patching existing
 	// members just notifies those members, so untouched siblings keep their deep value identity.
@@ -106,8 +102,9 @@ export function stateObject<T, M = Members, P = Partial<T>>(
 				next = { ...prev };
 			}
 			for (const [key, value] of entries) {
-				if (hasOwn(prev, key)) prev[key].set(value);
-				else {
+				if (hasOwn(prev, key)) {
+					prev[key].set(value);
+				} else {
 					// A new member is built like at construction; a node inside `value` is adopted.
 					const member = makeMember(value);
 					assertAcyclic(proxy, member);
@@ -131,6 +128,7 @@ export function stateObject<T, M = Members, P = Partial<T>>(
 	};
 
 	addWith(self);
+	markTreeNode(self);
 	markSignal(self, record); // the proxy reads this brand through to `self`; the raw computed is what a Watcher takes
 
 	// Escape hatch for members whose names collide with the API: a members-only view (`obj._.key`).
@@ -147,7 +145,7 @@ export function stateObject<T, M = Members, P = Partial<T>>(
 
 	// Member access by property name (untracked), e.g. `obj.user`. API names win over members.
 	const isMember = (key: string | symbol): key is string =>
-		typeof key === 'string' && !API.has(key) && hasOwn(members.peek(), key);
+		typeof key === 'string' && !OBJECT_API.has(key) && hasOwn(members.peek(), key);
 
 	const proxy: StateObject<T, M, P> = new Proxy(self, {
 		get: (target, key, receiver) =>

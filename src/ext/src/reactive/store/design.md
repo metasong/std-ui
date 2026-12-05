@@ -17,11 +17,23 @@ How `store()` in [`main.ts`](./main.ts) is implemented. For usage and API, see [
 ## Build algorithm
 
 ```ts
-const child = (item) => store(item, signalOptions);
-if (Array.isArray(value)) return stateArray(value, child);
-if (isPlainObject(value)) return stateObject(value, child);
-return state(value, signalOptions);
+if (isTreeNode(value)) return value;                                    // adopt
+if (!container || (depth === 0 && !structure)) return state(value, signalOptions);   // past the last level: one leaf
+if (depth === 0) return Array.isArray(value) ? rawArray(value) : rawObject(value);   // structure at the last level: bare members
+const child = (item) => build(item, signalOptions, depth - 1, structure);            // 'all' stays 'all'
+return Array.isArray(value) ? stateArray(value, child) : stateObject(value, child);
 ```
+
+`depth` and `structure` are the same [`DepthOptions`](../../../../core/src/reactive/signal/depth.ts) a read takes, counted
+down one per level. [`array/raw.ts`](./array/raw.ts) and [`object/raw.ts`](./object/raw.ts) hold their members as bare
+values in one `State` with `equals: () => false`, edited in place; they reuse `depthRead`, are branded as tree nodes and
+carry `RAW`, which makes `childEntries` return none, so `check` / `changes` treat them as one node. They are not
+`stateArray` / `stateObject` modes: those assume a node per member (`ItemNode`, `ROWS` rows keyed by node identity, which
+duplicate primitives would break). With a `key`, `rawArray` is a row source (`[ROWS]` + `[CHANGES]` through the shared
+`ChangeLog`) over distinct item objects: the object is the row key, so a replaced item is a new row and never stale. Without
+`key` it has no `[ROWS]`, and `map()` follows it by position, re-running `row(item, index)` on each edit.
+Every tree node, including derived arrays, carries the `DEPTH_AWARE` brand, which is what `isTreeNode` and core's
+`readSignal` look for: a method name could be shadowed by a member key, a symbol cannot.
 
 `isPlainObject` requires `typeof object`, non-array, and prototype `Object.prototype` or `null`.
 `null` is not an object node at runtime (despite TS `object` including `null` in `IsBranch`).
@@ -34,14 +46,14 @@ return state(value, signalOptions);
   changes (array mutators, object `delete`) and swapped for a **new instance** on replacement;
 - `()` = `computed(() => children.get())` — the core's `Object.is` equality cutoff lets only a new
   instance through (see [`../signal/computed-lazy.md`](../signal/computed-lazy.md));
-- `deep()` = `computed` mapping each child through `readValue`;
-- `deep(levels)` = [`levelRead`](./node.ts): `0` is `children.get()` (every structural change), `n >= 1` a computed per `n`
-  that reads each child through `readMember` (a leaf's value, tracked; a container descended into with `n - 1`, or read
-  untracked when `n` is 1). A leaf is marked with `LEAF`, since replacing a leaf is replacing the item. The
-  [README](./README.md#reads-on-every-container) has a diagram of which node each `n` reaches;
+- the deep value = `computed` mapping each child through `readValue`;
+- `get(options)` = [`depthRead`](./node.ts): no options is replacement only, `{ structure: true }` is `children.get()` (every structural change), `depth: n >= 1` a computed per `(n, structure)`
+  that reads each child through `readMember` (a leaf's value, tracked; a container descended into with `n - 1`, or at the last level read
+  untracked, or for its membership with `structure`). A leaf is marked with `LEAF`, since replacing a leaf is replacing the item. The
+  [README](./README.md#reads-on-every-container) has a table of which node each read reaches;
 - a `Proxy` for untracked child access (`list[i]`, `obj.key`).
 
-`readValue(node)` calls `node.deep()` when present (containers) and `node()` otherwise (leaves), so
+`readValue(node)` calls `node.get({ depth: 'all' })` on a tree node (the `DEPTH_AWARE` brand) and plain `node.get()` otherwise, so
 containers nest without knowing each other.
 
 ## Types vs runtime
@@ -65,9 +77,9 @@ Members added at runtime via `set()` are not reflected in the static type.
 ## Notification sketch
 
 ```
-leaf.set(v)              →  leaf notifies  →  ancestors' deep() dirty  →  effects on deep()
+leaf.set(v)              →  leaf notifies  →  ancestors' deep reads dirty  →  effects on deep reads
 obj.set({ k: v })        →  only touched members notify (record unchanged)
-obj.set({ newKey: v })   →  new record  →  (), deep(0), deep(1), deep()
-obj.delete(k)            →  in-place edit  →  deep(0), deep(1), deep()
-obj.set(undefined|null)  →  new record + empty flag  →  (), deep(0), deep(1), deep()
+obj.set({ newKey: v })   →  new record  →  every read
+obj.delete(k)            →  in-place edit  →  structure and depth reads
+obj.set(undefined|null)  →  new record + empty flag  →  every read
 ```

@@ -9,7 +9,7 @@
 // `touchAll()` marks a whole subtree, e.g. on submit).
 
 import { computed, state, type SignalLike } from '@std-ui/core';
-import { childEntries, extendTree } from '../../store/node.js';
+import { childEntries, extendTree, trackStructure } from '../../store/node.js';
 import type { Flag, FormUi, WithFormUi } from './interface.js';
 
 // Parent links, for the cascade. A node adopted into several trees has several parents, and is
@@ -62,7 +62,7 @@ export function formUi<S extends SignalLike>(node: S): WithFormUi<S> {
 }
 
 function attach(node: object): void {
-	const n = node as SignalLike & { deep?: (levels: number) => unknown };
+	const n = node as SignalLike;
 	const flag = (resolve: (own: boolean) => boolean): Flag => {
 		const own = state(false);
 		return Object.assign(computed(() => resolve(own.get())), { own });
@@ -75,7 +75,7 @@ function attach(node: object): void {
 	// touched: own OR any descendant.
 	const touched = flag((own) => {
 		if (own) return true;
-		n.deep?.(0); // tracked: which members exist
+		trackStructure(n); // tracked: which members exist
 		let any = false;
 		eachChild(n, (ui) => {
 			if (!any && ui.touched.get()) any = true;

@@ -8,10 +8,9 @@ import {
 	readProperty,
 } from './defaults.js';
 import { writeProperty } from '../../custom-attributes/property/write-property.js';
-import type { BindAccessor, BindDepth, BindOptions, BindSource, Binding } from './types.js';
+import type { BindAccessor, BindOptions, BindSource, Binding } from './types.js';
 import { DEV } from '../../../../dev/flag.js';
-import { isWritableSignal } from '../../../../reactive/signal/index.js';
-import { readSignal } from '../../../../util.js';
+import { isWritableSignal, readSignal } from '../../../../reactive/signal/index.js';
 import { usageError } from '../../../../util.js';
 
 

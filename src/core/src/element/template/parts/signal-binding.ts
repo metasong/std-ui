@@ -10,7 +10,7 @@
 // directives bind their arguments (`directives/signal-args.ts`).
 import { effect } from '../../../reactive/effect/effect.js';
 import { watchSignal } from '../../../reactive/effect/watch-signal.js';
-import { isSignalLike, peekSignal, type SignalLike } from '../../../reactive/signal/index.js';
+import { isDepthAware, isSignalLike, peekSignal, type DepthOptions, type SignalLike } from '../../../reactive/signal/index.js';
 import { untrack } from '../../../reactive/signal/tracking.js';
 /** How `SignalBinding` reads a bound input of type `I`. */
 export interface SignalSchema<I, R> {
@@ -18,9 +18,9 @@ export interface SignalSchema<I, R> {
 	signals(input: I): readonly SignalLike<unknown>[];
 	/** `input` with every signal replaced by `read(signal)`. */
 	resolve(input: I, read: (signal: SignalLike<unknown>) => unknown): R;
-	/** Read a signal that has a `deep()` (a `store()` node) through `deep(levels)`, so a change within `levels` of it
-	 *  re-runs the binding. Omit it to read `get()`, which tracks replacement only. */
-	readonly levels?: number;
+	/** Read a store node through `get(depth)`, so a change within that reach re-runs the binding. Omit it to read
+	 *  `get()`, which tracks replacement only. Plain signals are read with `get()` either way. */
+	readonly depth?: DepthOptions;
 	/** Whether `next` holds the same signals as `prev`. Optional speed-up for the per-render check: without it the
 	 *  binding compares `signals(prev)` with `signals(next)`, which allocates. */
 	sameSignals?(prev: I, next: I): boolean;
@@ -69,7 +69,7 @@ export class SignalBinding<I = readonly unknown[], R = unknown[]> {
 	readonly #name: string;
 	readonly #apply: (resolved: R) => void;
 	readonly #schema: SignalSchema<I, R>;
-	/** How the effect path reads each signal: `get()`, or `deep(levels)` for a schema that sets `levels`. */
+	/** How the effect path reads each signal: `get()`, or `get(depth)` for a schema that sets `depth`. */
 	readonly #read: (signal: SignalLike<unknown>) => unknown;
 
 	/**
@@ -86,7 +86,7 @@ export class SignalBinding<I = readonly unknown[], R = unknown[]> {
 		this.#name = name;
 		this.#apply = apply;
 		this.#schema = schema;
-		this.#read = schema.levels === undefined ? readTracked : readDeep(schema.levels);
+		this.#read = schema.depth === undefined ? readTracked : readDepth(schema.depth);
 	}
 
 	/**
@@ -117,7 +117,7 @@ export class SignalBinding<I = readonly unknown[], R = unknown[]> {
 		// The common case, one signal: watch it directly, with no effect (and no computed on top of the signal)
 		// in between. `watchSignal` already runs untracked. It only sees a node's own signal (replacement), so a deep
 		// node takes the effect below.
-		if (signals.length === 1 && !(schema.levels !== undefined && hasDeep(signals[0]))) {
+		if (signals.length === 1 && !(schema.depth !== undefined && isDepthAware(signals[0]))) {
 			this.#dispose = watchSignal(signals[0], () => this.#apply(schema.resolve(this.#input, peekSignal)), this.#name);
 			return;
 		}
@@ -142,11 +142,8 @@ export class SignalBinding<I = readonly unknown[], R = unknown[]> {
 
 const readTracked = (signal: SignalLike<unknown>): unknown => signal.get();
 
-// Duck-typed, as ext's `readValue` is: core does not know the store.
-type Deep = { deep?: (levels: number) => unknown };
-const hasDeep = (signal: SignalLike<unknown>): boolean => typeof (signal as Deep).deep === 'function';
-const readDeep = (levels: number) => (signal: SignalLike<unknown>): unknown =>
-	hasDeep(signal) ? (signal as Deep).deep!(levels) : signal.get();
+const readDepth = (depth: DepthOptions) => (signal: SignalLike<unknown>): unknown =>
+	isDepthAware(signal) ? signal.get(depth) : signal.get();
 
 function sameList(a: readonly SignalLike<unknown>[], b: readonly SignalLike<unknown>[]): boolean {
 	if (a.length !== b.length) return false;

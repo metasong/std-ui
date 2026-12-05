@@ -1,4 +1,5 @@
 import { DEV } from '../../../../dev/flag.js';
+import type { DepthOptions } from '../../../../reactive/signal/index.js';
 import { ResolvingDirective, directive, noChange, type AttributePartInfo, type PartInfo } from '../directive.js';
 import { PartType } from '../../parts/part.js';
 import { assertPosition } from '../assert-child-part.js';
@@ -18,8 +19,8 @@ import { assertPosition } from '../assert-child-part.js';
  * A `ResolvingDirective`: signals are accepted anywhere a value is, and `update()` only ever sees plain values.
  */
 class ClassMapDirective extends ResolvingDirective {
-	// A record or array of leaves: a store argument needs deep(1), not everything below it.
-	static override readonly levels = 1;
+	// A record or array of leaves: a store argument needs `depth: 1`, not everything below it.
+	static override readonly depth: DepthOptions = { depth: 1 };
 	/** Classes this instance added last time, so the next `update()` knows which to remove if they
 	 *  drop out or turn falsy. */
 	#previous: Set<string> | undefined;

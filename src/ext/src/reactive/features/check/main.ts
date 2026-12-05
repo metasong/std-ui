@@ -4,7 +4,7 @@
 // node's `check` is first read: it is a lazy getter, so nodes nobody validates cost nothing.
 
 import { computed, state, type SignalLike, type State } from '@std-ui/core';
-import { childEntries, extendTree, isTreeNode, readValue, type ItemNode } from '../../store/node.js';
+import { childEntries, extendTree, isTreeNode, readValue, trackStructure, type ItemNode } from '../../store/node.js';
 import { sameErrors, toValidationError, type PathError, type ValidationError } from '../../validation/errors.js';
 import type { CheckTracking, Validator, WithCheck } from './interface.js';
 
@@ -31,7 +31,7 @@ function inheritedRules(parent: object, node: object): readonly Validator<any>[]
 	const fields = st.fieldRules?.get();
 	if (fields) {
 		// Tracked: which members exist. Throws when a member's source failed; that member reports it itself.
-		try { (parent as { deep?: (levels: number) => unknown }).deep?.(0); } catch { /* keep going */ }
+		try { trackStructure(parent); } catch { /* keep going */ }
 		for (const [key, child] of childEntries(parent)) if (child === node && fields[key]) out.push(...fields[key]);
 	}
 	return out;
@@ -58,7 +58,7 @@ function sourceCheckOf(n: object): SourceCheckLike | undefined {
 
 /** The `check()` extension: lazily gives one node its `check`. */
 function attach(node: object, parent?: object): void {
-	const n = node as SignalLike & { deep?: (levels: number) => unknown };
+	const n = node as SignalLike;
 	// Read before `attachCheck` defines the real `check`, which would hide it (and a built `check` is not a source).
 	const source = sourceCheckOf(n);
 	// Reading a failed source's value throws, so report its `errors` instead.
@@ -68,9 +68,9 @@ function attach(node: object, parent?: object): void {
 		n,
 		() => readValue(n),
 		() => {
-			if (failure()) return []; // `deep(0)` reads the value, which throws
+			if (failure()) return []; // the structure read reads the value, which throws
 			// Tracked: which members exist. A member with a failed source makes it throw; its members are still listed.
-			try { n.deep?.(0); } catch { /* reported by that member's own check */ }
+			try { trackStructure(n); } catch { /* reported by that member's own check */ }
 			return childEntries(n) as Entries;
 		},
 		// Duck-typed link to the form UI feature (when present): disabled nodes are not validated.

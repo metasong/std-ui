@@ -9,9 +9,9 @@ Implementation details: [`design.md`](./design.md).
 | Read | Returns | Re-runs on |
 | --- | --- | --- |
 | `obj.get()` | plain value | replacement only: `set()` adding a key, clear, or restore |
-| `obj.deep(0)` | plain value | + `delete(key)` (which members exist) |
-| `obj.deep(1)` | plain value | + the value of each leaf member. A member that is an object or array is not tracked inside. |
-| `obj.deep()` | plain value | + any member's value change, recursively (`deep(Infinity)`) |
+| `obj.get({ structure: true })` | plain value | + `delete(key)` (which members exist) |
+| `obj.get({ depth: 1 })` | plain value | + the value of each leaf member. A member that is an object or array is not tracked inside. |
+| `obj.get({ depth: 'all' })` | plain value | + any member's value change, recursively |
 | `obj.key` | member node | never (untracked) |
 
 ## Via `store()`
@@ -23,7 +23,7 @@ import { store } from '../main.js';
 
 const user = store({ label: 'Ada', age: 30 });
 user.label.set('Grace');      // only `label` notifies
-user.deep();                  // { label: 'Grace', age: 30 }
+user.get({ depth: 'all' });                  // { label: 'Grace', age: 30 }
 user.set({ zip: '1000' });    // adds member `zip`
 user.delete('zip');           // removes it
 user.get();                       // { label: 'Grace', age: 30 } (tracks replacement only)
@@ -34,7 +34,7 @@ user.get();                       // { label: 'Grace', age: 30 } (tracks replace
 | Member | Role |
 | --- | --- |
 | `obj.get()` | Plain value; notifies only when the member record is replaced. |
-| `obj.deep(levels?)` | Tracked plain value. `levels` counts how far below the object to track: `0` membership changes, `1` also leaf members' values, `n` also descends `n - 1` levels into object / array members; default every level. |
+| `obj.get(options?)` | Tracked plain value, like [`DepthOptions`](../../../../../core/src/reactive/signal/depth.ts): `{ structure: true }` adds membership changes, `{ depth: 1 }` also leaf members' values, `{ depth: n }` also descends `n - 1` levels into object / array members, `{ depth: 'all' }` every level. |
 | `obj.peek()` | Untracked deep snapshot. |
 | `obj.set(partial)` | Patch existing members, add unknown keys; `set(undefined \| null)` clears. |
 | `obj.update(fn)` | `set(fn(peek()))`, returns the new snapshot. |
@@ -47,5 +47,5 @@ user.get();                       // { label: 'Grace', age: 30 } (tracks replace
 ## Limitations
 
 - Patching existing members does **not** replace the record, so `obj.get()` does not re-run for value
-  changes; read `deep()` (or the member) for those.
+  changes; read `get({ depth: 'all' })` (or the member) for those.
 - Members added at runtime are not part of the static type.

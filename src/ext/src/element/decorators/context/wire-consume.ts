@@ -17,7 +17,7 @@ import { ContextRequestEvent } from './request-event.js';
  */
 export function wireConsumedContexts(host: HTMLElement): void {
 	for (const { key, contextKey } of consumedContexts.get(host.constructor)) {
-		const value = store<unknown, 'value'>(undefined, { depth: 'value' });
+		const value = store<unknown, { depth: 0 }>(undefined, { depth: 0 });
 		let found = false;
 		host.dispatchEvent(new ContextRequestEvent(contextKey as ContextKey<unknown>, next => {
 			found = true;

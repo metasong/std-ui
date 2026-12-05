@@ -31,29 +31,30 @@ To receive the signal itself from a `ResolvingDirective`, wrap it in [`raw()`](.
 - `update()` runs once per render as it always did, and again whenever a followed signal changes. The host template does not re-render.
 - Types come from `update()`: `directive(ReactiveClass)` returns a function taking [`ReactiveArgs`](./signal-args.ts), each parameter
   `Reactive<T>` = `T | SignalLike<T> | one level of signals inside T | RawValue`. `directive(PlainClass)` takes exactly what `update()` declares.
-- A `store()` node counts as a signal and is read with `deep(levels)`, where `levels` is the directive's `static levels`
-  (default `Infinity`: a write anywhere inside re-runs `update()`). A directive that reads only a record of leaves sets
-  `static override readonly levels = 1`, as `classMap` and `styleMap` do, so a write nested below a member does not re-run it.
-  See the store [README](../../../../../../ext/src/reactive/store/README.md) for what each level covers. A store built with
-  `depth: 'shallow'` or `'value'` narrows it further.
+- A `store()` node counts as a signal and is read with `get(depth)`, where `depth` is the directive's `static depth`, a
+  `DepthOptions` (default `{ depth: 'all' }`: a write anywhere inside re-runs `update()`). A directive that reads only a record
+  of leaves sets `static override readonly depth: DepthOptions = { depth: 1 }`, as `classMap` and `styleMap` do, so a write
+  nested below a member does not re-run it. Declare it once as a constant: it is compared by identity.
+  See the store [README](../../../../../../ext/src/reactive/store/README.md) for what each option covers. A store built with
+  a smaller `depth` narrows it further. Plain signals are read with `get()` and never see the options.
 - Following stops when a render passes only plain arguments, when the directive at the position is replaced, and on disconnect.
 
 ## Who does what
 
 | Module | Owns |
 | --- | --- |
-| [`signal-args.ts`](./signal-args.ts) | Where signals and `raw()` wrappers may sit among the arguments: `Reactive` types, `hasSignalArgs()`, `argsSchema(levels)`, `unwrapRawArgs()`. Knows nothing about parts or DOM. |
+| [`signal-args.ts`](./signal-args.ts) | Where signals and `raw()` wrappers may sit among the arguments: `Reactive` types, `hasSignalArgs()`, `argsSchema(depth)`, `unwrapRawArgs()`. Knows nothing about parts or DOM. |
 | [`../parts/signal-binding.ts`](../parts/signal-binding.ts) | `SignalBinding`: subscribes to the signals a `SignalSchema` finds, rebinds only when they change, calls `apply` with the resolved input. Knows nothing about directives. |
-| [`directive.ts`](./directive.ts): `ResolvingDirective`, `directive()` | The marker class with its `static levels`, and the one-time check `Ctor.prototype instanceof ResolvingDirective` that copies `levels` onto the result. |
+| [`directive.ts`](./directive.ts): `ResolvingDirective`, `directive()` | The marker class with its `static depth`, and the one-time check `Ctor.prototype instanceof ResolvingDirective` that copies `depth` onto the result. |
 | [`directive.ts`](./directive.ts): `DirectiveSlot` | The glue: holds the instance and a `SignalBinding` for the position, runs `update()` with resolved arguments. |
 | parts: [`ChildPart`](../parts/child-part.ts), [`AttributePart`](../custom-attributes/attribute/attribute-part.ts), [`PropertyPart`](../custom-attributes/property/property-part.ts) | Pass `DirectiveSlot` an `onSignalChange` callback that commits the value `update()` returns, the same way they commit it on a render. |
 | the directive | Plain `update()`. Nothing about signals beyond extending `ResolvingDirective`. |
 
 ```mermaid
 flowchart LR
-  R["render: part calls slot.apply(part, result)"] --> Q{"result.levels set and a signal among args?"}
+  R["render: part calls slot.apply(part, result)"] --> Q{"result.depth set and a signal among args?"}
   Q -- no --> U["update(part, ...args)"]
-  Q -- yes --> B["SignalBinding.follow(args) with argsSchema(levels)"]
+  Q -- yes --> B["SignalBinding.follow(args) with argsSchema(depth)"]
   B --> U2["update(part, ...resolved args)"]
   U --> C["part commits the return value"]
   U2 -- "during apply()" --> C

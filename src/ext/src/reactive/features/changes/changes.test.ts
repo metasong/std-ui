@@ -4,7 +4,7 @@ import { changes } from './index.js';
 
 describe("changes: depth 'value'", () => {
 	it('dirty is one deep comparison', () => {
-		const s = store({ n: 1 }, { depth: 'value' }).with(changes);
+		const s = store({ n: 1 }, { depth: 0 }).with(changes);
 		s.set({ n: 2 });
 		expect(s.changes.dirty.get()).toBe(true);
 		s.set({ n: 1 });

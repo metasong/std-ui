@@ -1,4 +1,5 @@
 import { DEV } from '../../../../dev/flag.js';
+import type { DepthOptions } from '../../../../reactive/signal/index.js';
 import { ResolvingDirective, directive, noChange, type AttributePartInfo, type PartInfo } from '../directive.js';
 import { PartType } from '../../parts/part.js';
 import { assertPosition } from '../assert-child-part.js';
@@ -58,8 +59,8 @@ function splitPriority(value: string): { value: string; priority: '' | 'importan
  * A `ResolvingDirective`: signals are accepted anywhere a value is, and `update()` only ever sees plain values.
  */
 class StyleMapDirective extends ResolvingDirective {
-	// A record of leaves: a store argument needs deep(1), not everything below it.
-	static override readonly levels = 1;
+	// A record of leaves: a store argument needs `depth: 1`, not everything below it.
+	static override readonly depth: DepthOptions = { depth: 1 };
 	/** CSS property names this instance set last time, so the next `update()` knows which to remove
 	 *  via `removeProperty` if they drop out or go nullish. */
 	#previous: Set<string> | undefined;

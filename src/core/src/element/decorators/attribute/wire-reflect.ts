@@ -4,11 +4,10 @@
 // host attribute (opt-in; plain store fields never appear here).
 
 import { effect as createEffect } from '../../../reactive/index.js';
-import { readSignal } from '../../../util.js';
 import type { UIElementHooks } from '../../ui-element-hooks.js';
 import { parseAttribute, serializeAttribute } from './converter.js';
 import { warnReflectNeedsStore } from './dev/warn-attribute.js';
-import { isWritableSignal } from '../../../reactive/signal/index.js';
+import { isWritableSignal, readSignal } from '../../../reactive/signal/index.js';
 import { attributeDefs, resolveInferredConverter } from './metadata.js';
 
 /** The attribute write the reflect effect is performing right now (see its use in `wireReflectedAttributes`). */
@@ -29,7 +28,7 @@ export function wireReflectedAttributes(host: HTMLElement, registerEffectDispose
 		resolveInferredConverter(host, def);
 		let prev: unknown; // previous property value; `undefined` on the first run
 		registerEffectDisposer(createEffect(() => {
-			// `deep` so any nested change of a store field re-runs the effect.
+			// All levels, so any nested change of a store field re-runs the effect.
 			const value = readSignal((host as unknown as Record<PropertyKey, { get(): unknown }>)[def.key]);
 			const oldValue = prev;
 			prev = value;

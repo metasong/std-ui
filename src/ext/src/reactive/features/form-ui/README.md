@@ -52,7 +52,7 @@ form.formUi.untouchAll();         // reset
 
 ## Notes
 
-- Not part of the data: `deep()`, `check` and `changes` never see `formUi`.
+- Not part of the data: a deep read, `check` and `changes` never see `formUi`.
 - **Parent links** for the cascade are learned when `formUi` is applied. A node with no known parent
   (e.g. a member added later) triggers a re-scan from the roots; that re-scan also drops links to removed
   members. Until then a removed member can keep an old cascade alive.

@@ -9,9 +9,9 @@ How `stateObject()` in [`main.ts`](./main.ts) is implemented. For usage, see [`R
    from `set()` (new key, clear, restore) swaps in a **new** record.
 2. **`()`** — `computed(() => members.get())`. In-place edits recompute to the same instance and are
    cut off by `Object.is`; only a new record gets through.
-3. **`deep(0)`** — reads `members.get()` directly: every membership change.
-4. **`deep()`** — `computed` building `{ [key]: readValue(member) }`, or the empty value when cleared. `deep(n)` for
-   `n >= 1` builds the same value with `readMember` (see [`levelRead`](../node.ts)), cached per `n`.
+3. **`get({ structure: true })`** — reads `members.get()` directly: every membership change.
+4. **`get({ depth: 'all' })`** — `computed` building `{ [key]: readValue(member) }`, or the empty value when cleared. `{ depth: n }` for
+   `n >= 1` builds the same value with `readMember` (see [`depthRead`](../node.ts)), cached per `(n, structure)`.
 5. **`empty`** — `false`, or `{ value: undefined | null }` after `set(undefined | null)`. A plain
    variable is enough: every change to it is paired with a new `members` record, which notifies.
 
@@ -21,9 +21,9 @@ How `stateObject()` in [`main.ts`](./main.ts) is implemented. For usage, see [`R
 - object → if cleared, un-clear and swap in a copied record; for each entry, an existing member
   gets `member.set(value)`, an unknown key gets `makeMember(value)` in a copied record.
 - Only swap the record when membership changed, so a patch of existing members notifies just those
-  members and untouched siblings keep their `deep()` identity.
+  members and untouched siblings keep their deep value identity.
 
 ## Member access
 
 A `Proxy` `get` / `has` trap returns `members.peek()[key]` (untracked) when `key` is an own member
-and not an API name (`set`, `update`, `peek`, `deep`, `delete`).
+and not an API name (`set`, `update`, `peek`, `delete`).
