@@ -2,7 +2,8 @@
 // `list.at(i)` / `list[i]` are the values themselves and any edit notifies the list.
 //
 // With a `key`, the items must be distinct objects: the list is then a `RowSource`, so `map()` keys each row by its
-// object (an item you replace is a new row). Without `key` it is not, and `map()` follows it by position.
+// object (an item you replace is a new row). Without `key` it has no `[ROWS]`, and `map()` follows it by position;
+// either way it reports its edits (`[CHANGES]`), so `map()` redoes only the rows an edit touches.
 
 import {
 	CHANGES,
@@ -97,11 +98,9 @@ export function rawArray<T>(initial: readonly T[], options: RawArrayOptions<T> =
 
 	// Made by the first `map` reader, so a list nobody follows never logs. `items` notifies on every edit.
 	let changeLog: ChangeLog<T> | undefined;
-	if (keyOf) {
-		const rows = self as unknown as { [ROWS]: () => readonly T[]; [CHANGES]: () => RowChangeReader<T> };
-		rows[ROWS] = () => items.get();
-		rows[CHANGES] = () => (changeLog ??= new ChangeLog<T>(() => items.peek().length)).reader(() => void items.get());
-	}
+	const rows = self as unknown as { [ROWS]?: () => readonly T[]; [CHANGES]: () => RowChangeReader<T> };
+	rows[CHANGES] = () => (changeLog ??= new ChangeLog<T>(() => items.peek().length)).reader(() => void items.get());
+	if (keyOf) rows[ROWS] = () => items.get();
 
 	/** Edits the list in place and notifies. Validate before calling: a rejected value must leave the list untouched. */
 	const edit = <R>(fn: (list: T[]) => R): R => {

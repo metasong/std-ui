@@ -29,9 +29,10 @@ down one per level. [`array/raw.ts`](./array/raw.ts) and [`object/raw.ts`](./obj
 values in one `State` with `equals: () => false`, edited in place; they reuse `depthRead`, are branded as tree nodes and
 carry `RAW`, which makes `childEntries` return none, so `check` / `changes` treat them as one node. They are not
 `stateArray` / `stateObject` modes: those assume a node per member (`ItemNode`, `ROWS` rows keyed by node identity, which
-duplicate primitives would break). With a `key`, `rawArray` is a row source (`[ROWS]` + `[CHANGES]` through the shared
-`ChangeLog`) over distinct item objects: the object is the row key, so a replaced item is a new row and never stale. Without
-`key` it has no `[ROWS]`, and `map()` follows it by position, re-running `row(item, index)` on each edit.
+duplicate primitives would break). `rawArray` always reports its edits (`[CHANGES]`, through the shared `ChangeLog`). With a
+`key` it is also a row source (`[ROWS]`) over distinct item objects: the object is the row key, so a replaced item is a new
+row and never stale. Without `key` it has no `[ROWS]`, and `map()` follows it by position (`IndexMapRenderer`), which uses
+the edits to run `row(item, index)` only for the slots whose item changed.
 Every tree node, including derived arrays, carries the `DEPTH_AWARE` brand, which is what `isTreeNode` and core's
 `readSignal` look for: a method name could be shadowed by a member key, a symbol cannot.
 

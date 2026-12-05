@@ -18,7 +18,7 @@ The source decides how rows are identified. The same call, a different row model
 | Source | A row is | The row function gets | The row function runs |
 |---|---|---|---|
 | a `RowSource`, such as `stateArray` | the row object | that object, a signal tree | once per new row |
-| any other `SignalLike` of an array | a position | the item and its index | on every list change |
+| any other `SignalLike` of an array | a position | the item and its index | on every list change, or only for the slots an edit changed if the signal reports its edits |
 
 ### `RowSource` (a `stateArray`)
 
@@ -34,6 +34,18 @@ Each row is keyed by its node, so a reorder moves DOM and keeps input values, fo
 `state(['a', 'b'])`, `computed(() => ...)`. Slot `i` shows item `i`, so removing or reordering rewrites slots in place and does **not** keep per-row DOM state. The row function runs inside the directive's effect, so any signal it reads re-renders the list, not the host. `null` or `undefined` counts as empty.
 
 Replace the array to update it: `list.set([...list.peek(), x])`. Mutating it in place (`push`) does not notify. For a list you mutate, use a `stateArray`.
+
+**A signal that reports its edits.** If the signal has `[CHANGES]` but no `[ROWS]` (a store raw list, `store(list, { depth: 0, structure: true })`), `map` still shows item `i` in slot `i`, but runs the row function only for the slots whose item an edit changed, and patches only those:
+
+| Edit | Rows run |
+|---|---|
+| `push` | the new slot |
+| insert or remove at `i` | slots `i` to the end (their items shifted) |
+| replace one item (`splice(i, 1, x)`) | slot `i` only |
+| `move` | the slots the move crosses |
+| `set()`, or the host template re-ran | every slot |
+
+For such a source a row that reads a signal re-runs alone when that signal changes. A source that reports nothing runs every row on every change, and a signal read in a row re-renders the whole list.
 
 ## Derived lists (`filter`, `toSorted`, `map`)
 
