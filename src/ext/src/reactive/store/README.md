@@ -153,9 +153,10 @@ records you only edit as a list. Notes:
   (`changes.reset` restores it), but members have no `check` / `changes` / `formUi`, a node cannot be a member
   (`TypeError`), and `map()` follows a raw list as described next.
 - **`map()` over a raw list, without `key`:** the list has no `[ROWS]`, so `map(list, row)` takes the plain-signal path:
-  slot `i` shows item `i`, and `row(item, index)` runs again on every edit. That path reads the list with
-  `{ structure: true }`, so `push` / `splice` / `set` all re-render it. A reorder re-renders the rows rather than moving
-  their DOM; this is the only mode for primitives.
+  slot `i` shows item `i`. That path reads the list with `{ structure: true }`, so `push` / `splice` / `set` all re-render
+  it, and the list reports its edits (`[CHANGES]`), so `row(item, index)` runs only for the slots an edit changes: a `push`
+  runs one row, an insert or remove runs the rows from there to the end, a replaced item runs one, `set()` runs all. A
+  reorder re-renders the slots it crosses rather than moving their DOM; this is the only mode for primitives.
 - **With `key`** (`store(people, { depth: 0, structure: true, key: p => p.id })`): the items must be objects and keys
   unique (a write that repeats one, or adds a non-object, throws). The list is then a row source with the edit log
   (`[ROWS]`, `[CHANGES]`), and `map(list, row)` keys each row by its **item object**: a reorder moves the DOM, and

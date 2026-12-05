@@ -239,18 +239,33 @@ describe('store depth: 0 with structure', () => {
 		expect(tree.peek()).toEqual({ a: 1 });
 	});
 
-	it('map() follows a bare list by position', async () => {
+	it('map() follows a bare list by position, running the row only for the slots an edit changes', async () => {
 		const host = document.createElement('div');
-		const ids = store([1, 2], { depth: 0, structure: true });
-		render(t`<ul>${map(ids, (x) => t`<li>${x}</li>`)}</ul>`, host);
+		const ids = store([1, 2, 3], { depth: 0, structure: true });
+		const runs: string[] = [];
+		render(t`<ul>${map(ids, (x, i) => (runs.push(`${i}:${x}`), t`<li>${x}</li>`))}</ul>`, host);
 		const texts = () => [...host.querySelectorAll('li')].map((li) => li.textContent);
-		expect(texts()).toEqual(['1', '2']);
-		ids.push(3);
-		await flushEffects();
 		expect(texts()).toEqual(['1', '2', '3']);
-		ids.splice(0, 1, 9);
+		runs.length = 0;
+		ids.push(4);
 		await flushEffects();
-		expect(texts()).toEqual(['9', '2', '3']);
+		expect(texts()).toEqual(['1', '2', '3', '4']);
+		expect(runs).toEqual(['3:4']);
+		runs.length = 0;
+		ids.splice(1, 1, 9); // replace: one slot
+		await flushEffects();
+		expect(texts()).toEqual(['1', '9', '3', '4']);
+		expect(runs).toEqual(['1:9']);
+		runs.length = 0;
+		ids.unshift(0); // shifts every slot
+		await flushEffects();
+		expect(texts()).toEqual(['0', '1', '9', '3', '4']);
+		expect(runs).toHaveLength(5);
+		runs.length = 0;
+		ids.set([7, 8]); // a reset runs every row
+		await flushEffects();
+		expect(texts()).toEqual(['7', '8']);
+		expect(runs).toEqual(['0:7', '1:8']);
 	});
 
 	describe('with a key', () => {

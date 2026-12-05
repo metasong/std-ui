@@ -437,3 +437,143 @@ describe('map() over a source that reports its edits', () => {
 		expect(CHANGES in source).toBe(false);
 	});
 });
+/** A signal of strings that also reports its edits (no `[ROWS]`), like a store raw list: `edit()` applies and logs them. */
+const loggedList = (initial: string[]) => {
+	const list = state<string[]>(initial, { equals: () => false });
+	let pending: RowOp<string>[] = [];
+	let reset = false;
+	const readers = { made: 0, released: 0 };
+	const signal = Object.assign(computed(() => list.get()), {
+		[CHANGES]: () => {
+			readers.made++;
+			return {
+				read: () => {
+					list.get();
+					const ops = reset ? null : pending;
+					pending = [];
+					reset = false;
+					return ops;
+				},
+				release: () => void readers.released++,
+			};
+		},
+	});
+	const edit = (apply: (l: string[]) => void, ops: RowOp<string>[] | 'reset') => {
+		const l = list.peek();
+		apply(l);
+		if (ops === 'reset') reset = true;
+		else pending.push(...ops);
+		list.set(l);
+	};
+	return { signal, edit, readers };
+};
+
+describe('map() over a signal that reports its edits', () => {
+	const setup = (initial: string[]) => {
+		const c = box();
+		const s = loggedList(initial);
+		const runs: string[] = [];
+		const handle = render(t`<ul>${map(s.signal, (x, i) => (runs.push(`${i}:${x}`), t`<li>${x}</li>`))}</ul>`, c);
+		runs.length = 0; // after the first render
+		return { c, s, runs, handle };
+	};
+
+	it('runs the row only for the pushed slot', async () => {
+		const { c, s, runs } = setup(['a', 'b']);
+		s.edit(l => l.push('c'), [{ type: RowOpType.Insert, index: 2, items: ['c'] }]);
+		await whenFlushed();
+		expect(texts(c)).toEqual(['a', 'b', 'c']);
+		expect(runs).toEqual(['2:c']);
+	});
+
+	it('runs the row from the insert position to the end', async () => {
+		const { c, s, runs } = setup(['a', 'b', 'c']);
+		s.edit(l => l.splice(1, 0, 'x'), [{ type: RowOpType.Insert, index: 1, items: ['x'] }]);
+		await whenFlushed();
+		expect(texts(c)).toEqual(['a', 'x', 'b', 'c']);
+		expect(runs).toEqual(['1:x', '2:b', '3:c']);
+	});
+
+	it('runs the row from the removed position to the end', async () => {
+		const { c, s, runs } = setup(['a', 'b', 'c', 'd']);
+		s.edit(l => l.splice(1, 1), [{ type: RowOpType.Remove, index: 1, items: ['b'] }]);
+		await whenFlushed();
+		expect(texts(c)).toEqual(['a', 'c', 'd']);
+		expect(runs).toEqual(['1:c', '2:d']);
+	});
+
+	it('runs the row for one slot when an item is replaced', async () => {
+		const { c, s, runs } = setup(['a', 'b', 'c']);
+		s.edit(l => l.splice(1, 1, 'B'), [
+			{ type: RowOpType.Remove, index: 1, items: ['b'] },
+			{ type: RowOpType.Insert, index: 1, items: ['B'] },
+		]);
+		await whenFlushed();
+		expect(texts(c)).toEqual(['a', 'B', 'c']);
+		expect(runs).toEqual(['1:B']);
+	});
+
+	it('runs the row for the slots a move crosses', async () => {
+		const { c, s, runs } = setup(['a', 'b', 'c', 'd']);
+		s.edit(l => l.splice(2, 0, ...l.splice(0, 1)), [{ type: RowOpType.Move, from: 0, to: 2 }]);
+		await whenFlushed();
+		expect(texts(c)).toEqual(['b', 'c', 'a', 'd']);
+		expect(runs).toEqual(['0:b', '1:c', '2:a']);
+	});
+
+	it('runs every row after a reset, and keeps the DOM it can', async () => {
+		const { c, s, runs } = setup(['a', 'b']);
+		const first = c.querySelector('li');
+		s.edit(l => l.splice(0, l.length, 'x', 'y'), 'reset');
+		await whenFlushed();
+		expect(texts(c)).toEqual(['x', 'y']);
+		expect(runs).toEqual(['0:x', '1:y']);
+		expect(c.querySelector('li')).toBe(first); // slot 0 is patched in place
+	});
+
+	it('drops the tail slots when the list shrinks, and renders empty', async () => {
+		const c = box();
+		const s = loggedList(['a', 'b']);
+		render(t`<ul>${map(s.signal, x => t`<li>${x}</li>`, { empty: () => t`<li>none</li>` })}</ul>`, c);
+		s.edit(l => l.pop(), [{ type: RowOpType.Remove, index: 1, items: ['b'] }]);
+		await whenFlushed();
+		expect(texts(c)).toEqual(['a']);
+		s.edit(l => l.pop(), [{ type: RowOpType.Remove, index: 0, items: ['a'] }]);
+		await whenFlushed();
+		expect(texts(c)).toEqual(['none']);
+		s.edit(l => l.push('z'), [{ type: RowOpType.Insert, index: 0, items: ['z'] }]);
+		await whenFlushed();
+		expect(texts(c)).toEqual(['z']);
+	});
+
+	it('re-runs only the row that reads a signal, when that signal changes', async () => {
+		const c = box();
+		const s = loggedList(['a', 'b']);
+		const suffix = state('!');
+		const runs: string[] = [];
+		render(t`<ul>${map(s.signal, (x, i) => (runs.push(x), t`<li>${i === 1 ? x + suffix.get() : x}</li>`))}</ul>`, c);
+		runs.length = 0;
+		suffix.set('?');
+		await whenFlushed();
+		expect(texts(c)).toEqual(['a', 'b?']);
+		expect(runs).toEqual(['b']);
+	});
+
+	it('rebuilds every row when the host re-renders, and keeps one reader that it releases', async () => {
+		const c = box();
+		const s = loggedList(['a', 'b']);
+		const mark = state('x');
+		let handle: ReturnType<typeof render> | undefined;
+		const stop = effect(() => {
+			const m = mark.get();
+			handle = render(t`<ul>${map(s.signal, v => t`<li>${v + m}</li>`)}</ul>`, c);
+		});
+		mark.set('y');
+		await whenFlushed();
+		expect(texts(c)).toEqual(['ay', 'by']);
+		expect(s.readers.made).toBe(1);
+		handle!.dispose();
+		stop();
+		expect(s.readers.released).toBe(1);
+	});
+});
