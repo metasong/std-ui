@@ -43,7 +43,7 @@ Consequences for authors:
 | --- | --- |
 | `required`, `length`, `range`, `pattern` | Only the node's value (they read nothing else). |
 | `manual` | Its internal `state` signal, so `set` / `clear` re-run `errors`. |
-| `async` | The wrapper reads internal signals (`settled`, `wanted`) and `deps`; the `check` callback is not tracked. |
+| `async` | The wrapper reads internal signals (`settled`, `wanted`) and `params`; the `check` callback is not tracked. |
 
 ### Manual validator
 
@@ -60,10 +60,11 @@ An async function cannot be tracked end to end: reads after the first `await`, o
 no active tracking context. The validator splits the work:
 
 1. **Tracked, synchronous (inside the `errors` / `pending` computeds).**
-   `keyOf(value)` builds the cache key `{ value, deps }`, calling the user's `deps()`, so every
-   signal `deps` reads is a dependency. Then it compares the key with the cached result
-   (`settled` signal) and returns the cached errors, or nothing while the result is unknown.
-2. **Untracked, asynchronous (timer).** `check(value, { abortSignal, deps })` runs from
+   `keyOf(value)` builds the cache key `{ p: params(value) }`, calling the user's `params`, so every
+   signal it reads is a dependency (`params` defaults to the value itself). Then it compares the key
+   with the cached result (`settled` signal) and returns the cached errors, or nothing while the
+   result is unknown.
+2. **Untracked, asynchronous (timer).** `check(params, { abortSignal })` runs from
    `setTimeout`. Its result is stored with `settled.set(...)`, which notifies the computeds.
 
 Why the check is not run inside the computed: starting a request is a side effect, and a computed
@@ -78,8 +79,10 @@ Result handling, in order: ignore if aborted; ignore if `requested` is no longer
 otherwise `settled.set({ key, errors })`. Rejections of aborted checks are dropped; other
 rejections go through `onError`.
 
-Because `check` is untracked, signals it needs go through the `deps` option: they are read inside
-the computed, included in the key, and handed back to `check` as `ctx.deps`.
+Because `check` is untracked, signals it needs are read in `params`: they run inside the computed,
+are part of the key, and are handed to `check` as its first argument. This is the same
+`(params, load)` split as `toSignal(params, load)`. Tracking "before the first `await`" is deliberately not
+offered: `check` runs from a timer, and one rule (read in `params`) is easier to get right.
 
 ### Pending
 
@@ -113,5 +116,5 @@ aggregates. Async checks start on that first read, and a node nobody reads is ne
   of the argument-less `pending.get()`.
 - **Latest-key cache only:** keeps memory flat and matches typical input; going back to an old
   value re-checks it.
-- **`deps` is explicit:** it asks authors to list dependencies, instead of relying on tracking
+- **`params` is explicit:** it asks authors to list dependencies, instead of relying on tracking
   through `await`, which JavaScript cannot provide.

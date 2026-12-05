@@ -32,7 +32,7 @@ How validators are tracked (and why async checks are not): [`design.md`](./desig
 | [`range`](./range/README.md) | `min`, `max` | `rangeUnderflow`, `rangeOverflow` |
 | [`pattern`](./pattern/README.md) | `pattern`, `email` | `patternMismatch`, `typeMismatch` |
 | [`manual`](./manual/README.md) | `manualValidator` | `customError` |
-| [`async`](./async/README.md) | `asyncValidator` (pending state, `deps`) | any |
+| [`async`](./async/README.md) | `asyncValidator` (pending state, tracked `params`) | any |
 | [`when`](./when/README.md) | `when` (conditional wrapper) | none |
 
 ## Enabling conditionally

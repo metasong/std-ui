@@ -1,5 +1,6 @@
 import { computed, state, subtle, type SignalOptions } from '@std-ui/core';
 import { createSourceCheck } from './status.js';
+import { toSignalParams } from './to-signal-params.js';
 import { toSubscribable } from './subscribable.js';
 import type { ToSignal, ToSignalOptions, ToSignalSource, Unsubscribable } from './types.js';
 
@@ -15,11 +16,46 @@ export function toSignal<T>(
 	source: ToSignalSource<T>,
 	options: ToSignalOptions<T, undefined>,
 ): ToSignal<T | undefined>;
-export function toSignal<T, U>(
-	source: ToSignalSource<T>,
-	options: ToSignalOptions<T, U> = {},
-): ToSignal<T | U | undefined> {
+/**
+ * Params form: `params` is tracked, `load` is not. `load` gets the params snapshot and an
+ * `abortSignal` aborted when params change or on `dispose()`, so it may be `async` and read signals
+ * freely. `params` returning `null`/`undefined` means "no source right now".
+ */
+export function toSignal<P, T>(
+	params: () => P | null | undefined,
+	load: (params: P, ctx: { abortSignal: AbortSignal }) => ToSignalSource<T>,
+): ToSignal<T | undefined>;
+export function toSignal<P, T, const U extends T | null | undefined>(
+	params: () => P | null | undefined,
+	load: (params: P, ctx: { abortSignal: AbortSignal }) => ToSignalSource<T>,
+	options: ToSignalOptions<T, U> & { initialValue: U },
+): ToSignal<T | U>;
+export function toSignal<P, T>(
+	params: () => P | null | undefined,
+	load: (params: P, ctx: { abortSignal: AbortSignal }) => ToSignalSource<T>,
+	options: ToSignalOptions<T, undefined>,
+): ToSignal<T | undefined>;
+export function toSignal(
+	first: unknown,
+	second?: unknown,
+	third?: unknown,
+): ToSignal<unknown> {
 	subtle.assertNotInReactiveContext('toSignal()');
+	// A source is never a function, so a function first argument selects the params form.
+	if (typeof first === 'function') {
+		return toSignalParams(
+			first as () => unknown,
+			second as Parameters<typeof toSignalParams>[1],
+			(third ?? {}) as ToSignalOptions<unknown, unknown>,
+		);
+	}
+	return toSignalSource(first as ToSignalSource<unknown>, (second ?? {}) as ToSignalOptions<unknown, unknown>);
+}
+
+function toSignalSource<T, U>(
+	source: ToSignalSource<T>,
+	options: ToSignalOptions<T, U>,
+): ToSignal<T | U | undefined> {
 	const userEquals = options.equals ?? Object.is;
 	const initial: State<T | U | undefined> = { kind: Kind.Value, value: options.initialValue };
 	const cell = state<State<T | U | undefined>>(initial, {

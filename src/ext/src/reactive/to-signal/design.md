@@ -76,7 +76,7 @@ Internal `state` uses custom `equals` on the **wrapped** state objects: when bot
 | Feature | Reason |
 |---------|--------|
 | `requireSync` | Rare for promises; observables that emit synchronously on subscribe already work without an option. |
-| `toSignalFrom(() => …)` | Needs an `effect` + cancel pattern; keep API small until requested. |
+| Single-function `toSignal(() => source)` | A tracked factory would track only up to its first `await`; the `(params, load)` split has one rule instead. |
 | `LoadState` union (pending/ok/error) | Errors throw on read (Angular parity). A separate non-throwing `check` (`errors` / `pending` / `valid` computeds) (like Angular `resource().error()` / `isLoading()`, Solid 1.x `resource.error`) let consumers such as `check` branch without `try/catch`. They use the `check` shapes (`ValidationError[]`, `boolean`), with the raw thrown value in `ValidationError.cause`, and live in [`status.ts`](./status.ts). The `check` path is the one `check()` exposes, so `check()` recognises a source by shape (a leaf with `check.errors.get` and `check.pending.get`) and upgrades it in place; object/array nodes are skipped because a store member may itself be called `check`. |
 | `toObservable` | Inverse bridge; separate module if added. |
 
@@ -86,7 +86,7 @@ Internal `state` uses custom `equals` on the **wrapped** state objects: when bot
 |------|------|
 | [`types.ts`](./types.ts) | Public `Subscribable`, options, `ToSignal` type. |
 | [`subscribable.ts`](./subscribable.ts) | Detection helpers + `toSubscribable()`. |
-| [`to-signal.ts`](./to-signal.ts) | State machine + `toSignal()` overloads. |
+| [`to-signal.ts`](./to-signal.ts) | State machine + `toSignal()` overloads (a function first argument selects the params form). |
 | [`index.ts`](./index.ts) | Re-exports. |
 | [`to-signal.test.ts`](./to-signal.test.ts) | Promise, sync emit, error, dispose, `onCleanup`. |
 
@@ -96,11 +96,10 @@ Depends on [`../signal/`](../signal/state.md) (`signal`, `computed`, `untrack`).
 
 `toSignal()` calls [`assertNotInReactiveContext`](../signal/tracking.ts) at entry (same rule as Angular): if `activeWatcher` is set, throw. That blocks accidental `toSignal` inside `computed`, `effect`, or template render, where each re-run would leak subscriptions.
 
-When async work **depends on signals**, use **`toSignalFrom(factory)`** (future) or an `effect` that owns `.set()` / dispose per run — not raw `toSignal` inside the tracked body.
+When async work **depends on signals**, use **`toSignal(params, load)`** (`to-signal-params.ts`), not raw `toSignal(source)` inside the tracked body.
 
 ## Future extensions
 
-- **`toSignalFrom(factory, options)`** — `effect` with per-run cancel; `factory` may read signals.
 - **Optional `AbortSignal`** in options for fetch factories (policy, not core subscribe).
 - **Dev-only `debugName`** on inner signals (parity with Angular DevTools).
 
@@ -108,4 +107,4 @@ When async work **depends on signals**, use **`toSignalFrom(factory)`** (future)
 
 - **No equireSync.** Observables that emit synchronously during subscribe already work (the value is kept), but there is no option to enforce it and no "guaranteed sync, `T` only" overload. For promises it is a poor fit anyway: native promises always settle on a microtask.
 - **`assertNotInReactiveContext`** runs on every `toSignal()` call (not dev-only), same intent as Angular. It is also exposed on `subtle` for other one-shot subscribe helpers.
-- **No signal-dependent sources.** There is no `toSignalFrom(() => fetch(...))`. Wrap `toSignal` in an `effect` with `subtle.untrack` and `onCleanup` instead.
+- **Signal-dependent sources use a split.** `toSignal(params, load)` tracks `params` and runs `load` untracked with an `abortSignal`, like Angular `resource({ params, loader })`.

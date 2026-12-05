@@ -17,38 +17,56 @@ export interface AsyncValidator<T> extends Validator<T> {
 	readonly pending: (value?: T) => boolean;
 }
 
-export interface AsyncValidatorOptions<D = unknown> {
+export interface AsyncValidatorOptions {
 	/** Milliseconds to wait after the value last changed before the check starts. Default `0`. */
 	debounce?: number;
-	/**
-	 * Extra inputs the check depends on besides the node's value, e.g. `() => country()`. It is read
-	 * (and tracked) with the validator, so when any signal it reads changes the check runs again.
-	 * The result is handed to `check` as `ctx.deps`. A signal read inside `check` itself is NOT
-	 * tracked (it runs asynchronously), so list such signals here instead.
-	 */
-	deps?: () => D;
 	/** Maps a thrown / rejected check to errors. Default: one `customError` "Validation failed". */
 	onError?: (error: unknown) => Result;
 }
 
+export interface AsyncCheckContext {
+	abortSignal: AbortSignal;
+}
+
 /**
  * Creates a validator from an async check, e.g. a server round trip. Add it to `check.validators`
- * like any other. While the result for the current value is unknown the node reports `pending`
+ * like any other. While the result for the current input is unknown the node reports `pending`
  * (and `valid` / `valid.own` are false); the validator itself reports no errors until then.
  *
- * - The check runs once per value (and `deps` result); a newer one aborts the previous through `abortSignal`.
- * - Results for a value that is no longer current are ignored.
- * - Only the latest value is cached: going back to an earlier value checks it again.
+ * Two forms:
+ * - `asyncValidator(check, options?)`: `check(value, ctx)`.
+ * - `asyncValidator(params, check, options?)`: `params(value)` is tracked, so it may read other
+ *   signals; its result is what `check(params, ctx)` receives. `check` itself runs asynchronously
+ *   and untracked, so read every signal in `params`.
+ *
+ * - The check runs once per params result (deep-equal); a newer one aborts the previous through `abortSignal`.
+ * - Results for an input that is no longer current are ignored.
+ * - Only the latest input is cached: going back to an earlier value checks it again.
  */
-export function asyncValidator<T = unknown, D = undefined>(
-	check: (value: T, ctx: { abortSignal: AbortSignal; deps: D }) => Promise<Result>,
-	options: AsyncValidatorOptions<D> = {},
-): AsyncValidator<T> {
-	const { debounce = 0, onError, deps } = options;
-	type Key = { value: T; deps: D };
-	const sameKey = (a: Key, b: Key) => deepEqual(a.value, b.value) && deepEqual(a.deps, b.deps);
-	// Tracked read: `deps` runs inside the node's computed, so its signals become dependencies.
-	const keyOf = (value: T): Key => ({ value, deps: (deps ? deps() : undefined) as D });
+export function asyncValidator<T = unknown>(
+	check: (value: T, ctx: AsyncCheckContext) => Promise<Result>,
+	options?: AsyncValidatorOptions,
+): AsyncValidator<T>;
+export function asyncValidator<T, P>(
+	params: (value: T) => P,
+	check: (params: P, ctx: AsyncCheckContext) => Promise<Result>,
+	options?: AsyncValidatorOptions,
+): AsyncValidator<T>;
+export function asyncValidator(
+	first: (...args: never[]) => unknown,
+	second?: unknown,
+	third?: AsyncValidatorOptions,
+): AsyncValidator<unknown> {
+	const split = typeof second === 'function';
+	const options = ((split ? third : second) ?? {}) as AsyncValidatorOptions;
+	const { debounce = 0, onError } = options;
+	const params = (split ? first : (v: unknown) => v) as (value: unknown) => unknown;
+	const check = (split ? second : first) as (p: unknown, ctx: AsyncCheckContext) => Promise<Result>;
+
+	type Key = { p: unknown };
+	const sameKey = (a: Key, b: Key) => deepEqual(a.p, b.p);
+	// Tracked read: `params` runs inside the node's computed, so its signals become dependencies.
+	const keyOf = (value: unknown): Key => ({ p: params(value) });
 
 	const settled = state<{ key: Key; errors: ValidationError[] } | null>(null);
 	const wanted = state<Key | null>(null); // key last requested, for argument-less `pending()`
@@ -70,7 +88,7 @@ export function asyncValidator<T = unknown, D = undefined>(
 			const c = (controller = new AbortController());
 			let errors: ValidationError[];
 			try {
-				errors = toList(await check(key.value, { abortSignal: c.signal, deps: key.deps }));
+				errors = toList(await check(key.p, { abortSignal: c.signal }));
 			} catch (e) {
 				if (c.signal.aborted) return;
 				errors = toList(onError ? onError(e) : { flag: flags.customError, message: 'Validation failed' });
@@ -84,15 +102,15 @@ export function asyncValidator<T = unknown, D = undefined>(
 		return !!s && sameKey(s.key, key);
 	};
 
-	const validator = ((value: T) => {
+	const validator = ((value: unknown) => {
 		const key = keyOf(value);
 		ensure(key);
 		const s = settled.get();
 		return s && sameKey(s.key, key) ? s.errors : null;
-	}) as AsyncValidator<T>;
-	(validator as { pending: (value?: T) => boolean }).pending = (...args: [T?]) => {
+	}) as AsyncValidator<unknown>;
+	(validator as { pending: (value?: unknown) => boolean }).pending = (...args: [unknown?]) => {
 		if (args.length && args[0] !== undefined) {
-			const key = keyOf(args[0] as T);
+			const key = keyOf(args[0]);
 			ensure(key);
 			return !isSettledFor(key);
 		}

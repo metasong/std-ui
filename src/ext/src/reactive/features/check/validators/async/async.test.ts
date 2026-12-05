@@ -52,12 +52,12 @@ describe('asyncValidator', () => {
 		const calls: string[] = [];
 		const s = check(store({ name: 'bob' }));
 		s.name.check.validators.set([
-			asyncValidator<string, string>(
-				async (value, { deps }) => {
-					calls.push(`${value}@${deps}`);
+			asyncValidator(
+				(value: string) => ({ value, country: country.get() }),
+				async ({ value, country }) => {
+					calls.push(`${value}@${country}`);
 					return null;
 				},
-				{ deps: () => country.get() },
 			),
 		]);
 		s.name.check.pending.own.get();

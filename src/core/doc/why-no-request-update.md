@@ -14,7 +14,7 @@ effect, so any signal it reads re-renders the element (batched in one microtask)
 |---|---|
 | `this.count++; ` (reactive property) | `this.count.set(n)` / `this.count.update(fn)` |
 | mutate array/object, then `requestUpdate()` | `state` / `this.field.get({ depth: 'all' })` tree writes, or `.set()` a new value |
-| external mutable source, then `requestUpdate()` | bridge it with `toSignal` / `toSignalFrom`, or a small `signal` you write on change |
+| external mutable source, then `requestUpdate()` | bridge it with `toSignal`, or a small `signal` you write on change |
 | `await this.updateComplete` | `await this.updateComplete` (same) |
 
 Why not add it:

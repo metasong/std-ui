@@ -34,9 +34,6 @@ export interface ToSignalOptions<T, U = undefined> extends SignalOptions<T> {
 	onCleanup?: (cleanup: () => void) => void;
 }
 
-/** Options for `toSignalFrom` (same as `toSignal`). */
-export type ToSignalFromOptions<T, U = undefined> = ToSignalOptions<T, U>;
-
 /**
  * The signal returned by `toSignal`: callable read (throws after a source error) + `peek()` + `dispose()`, plus
  * `check`: its `errors` / `pending` / `valid` never throw, so consumers can branch without `try/catch`.

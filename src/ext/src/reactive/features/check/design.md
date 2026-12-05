@@ -69,7 +69,7 @@ Notes:
 
 ## Failed and loading sources
 
-Reading a `toSignal()` / `toSignalFrom()` / `toStore()` node whose source errored throws, and the TC39 computed
+Reading a `toSignal()` / `toStore()` node whose source errored throws, and the TC39 computed
 caches that throw, so every `check` signal that read the value would throw too, and so would every parent
 aggregate. `attach` in [`main.ts`](./main.ts) recognises a source by shape and reads its non-throwing `check.errors` / `check.pending`
 (see `SourceCheck` in [`../../to-signal/status.ts`](../../to-signal/status.ts)). The shape is a leaf node (object and array

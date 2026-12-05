@@ -2,13 +2,13 @@ import { computed, type Computed } from '@std-ui/core';
 import { sameErrors, toValidationError, type ValidationError } from '../validation/errors.js';
 
 /**
- * The non-throwing side of a `toSignal` / `toSignalFrom` result, exposed as `sig.check`. It is the subset of
+ * The non-throwing side of a `toSignal` result, exposed as `sig.check`. It is the subset of
  * `check`'s members that a source can answer; `check()` finds it by this shape and merges it into the full `check`.
  */
 export interface SourceCheck {
 	/** `[]`, or one `customError` (original thrown value in `cause`) after the source failed. */
 	errors: Computed<ValidationError[]>;
-	/** True until the source's first value, error or completion (and again while `toSignalFrom` waits on a new source). */
+	/** True until the source's first value, error or completion (and again while the params form of `toSignal` waits on a new source). */
 	pending: Computed<boolean>;
 	/** No errors and not pending. For readers of the raw `sig.check`; `check()` does not use it, so custom sources may omit it. */
 	valid: Computed<boolean>;

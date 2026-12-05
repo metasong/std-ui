@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { effect, state, subtle } from '@std-ui/core';
+import { effect, state } from '@std-ui/core';
 import { flushEffects } from '../../../../core/src/reactive/effect/test-helpers.js';
-import { toSignalFrom } from './to-signal-from.js';
+import { toSignal } from './to-signal.js';
 import type { PartialObserver, Subscribable } from './types.js';
 
 function makeSource<T>() {
@@ -16,20 +16,20 @@ function makeSource<T>() {
 	return { source, emit: (v: T) => observer.next?.(v), isUnsubscribed: () => unsubscribed };
 }
 
-describe('toSignalFrom', () => {
-	it('subscribes to the factory result and tracks values', () => {
+describe('toSignal(params, load)', () => {
+	it('subscribes to the load result and tracks values', () => {
 		const a = makeSource<number>();
-		const s = toSignalFrom(() => a.source, { initialValue: 0 });
+		const s = toSignal(() => 1, () => a.source, { initialValue: 0 });
 		a.emit(4);
 		expect(s.get()).toBe(4);
 	});
 
-	it('pending is true while a source waits for its first value, again after the factory re-runs', async () => {
+	it('pending is true while a source waits for its first value, again after params change', async () => {
 		const id = state(1);
 		const sources = new Map<number, ReturnType<typeof makeSource<number>>>();
-		const s = toSignalFrom(() => {
+		const s = toSignal(() => id.get(), n => {
 			const src = makeSource<number>();
-			sources.set(id.get(), src);
+			sources.set(n, src);
 			return src.source;
 		});
 		expect(s.check.pending.get()).toBe(true);
@@ -43,17 +43,16 @@ describe('toSignalFrom', () => {
 		expect(s.check.pending.get()).toBe(false);
 	});
 
-	it('errors reports a failed source without throwing', () => {
-		const s = toSignalFrom(() => { throw new Error('factory'); });
-		expect(s.check.errors.get()).toMatchObject([{ message: 'factory' }]);
+	it('errors reports a failed params without throwing', () => {
+		const s = toSignal(() => { throw new Error('params'); }, () => Promise.resolve(1));
+		expect(s.check.errors.get()).toMatchObject([{ message: 'params' }]);
 		expect(s.check.pending.get()).toBe(false);
 	});
 
-	it('re-subscribes when signals read in the factory change, keeping the last value', async () => {
+	it('re-subscribes when signals read in params change, keeping the last value', async () => {
 		const id = state(1);
 		const sources = new Map<number, ReturnType<typeof makeSource<string>>>();
-		const s = toSignalFrom(() => {
-			const n = id.get();
+		const s = toSignal(() => id.get(), n => {
 			const src = makeSource<string>();
 			sources.set(n, src);
 			return src.source;
@@ -72,8 +71,7 @@ describe('toSignalFrom', () => {
 	it('ignores late values from a superseded source', async () => {
 		const id = state(1);
 		const made: ReturnType<typeof makeSource<number>>[] = [];
-		const s = toSignalFrom(() => {
-			id.get();
+		const s = toSignal(() => id.get(), () => {
 			const src = makeSource<number>();
 			made.push(src);
 			return src.source;
@@ -84,9 +82,9 @@ describe('toSignalFrom', () => {
 		expect(s.get()).toBeUndefined();
 	});
 
-	it('supports null (no source) and promises', async () => {
+	it('supports null params (no source) and promises', async () => {
 		const id = state<number | null>(null);
-		const s = toSignalFrom(() => (id.get() === null ? null : Promise.resolve(id.get()! * 2)), { initialValue: -1 });
+		const s = toSignal(() => id.get(), n => Promise.resolve(n * 2), { initialValue: -1 });
 		expect(s.get()).toBe(-1);
 		id.set(5);
 		await flushEffects();
@@ -94,12 +92,12 @@ describe('toSignalFrom', () => {
 		expect(s.get()).toBe(10);
 	});
 
-	it('a factory error is thrown on read and cleared on re-run', async () => {
+	it('a params error is thrown on read and cleared on re-run', async () => {
 		const id = state(0);
-		const s = toSignalFrom(() => {
+		const s = toSignal(() => {
 			if (id.get() === 0) throw new Error('nope');
-			return Promise.resolve(id.get());
-		}, { initialValue: 0 });
+			return id.get();
+		}, n => Promise.resolve(n), { initialValue: 0 });
 		expect(() => s.get()).toThrow('nope');
 		id.set(3);
 		await flushEffects();
@@ -107,11 +105,39 @@ describe('toSignalFrom', () => {
 		expect(s.get()).toBe(3);
 	});
 
+	it('does not track signals read in load', async () => {
+		const id = state(1);
+		const other = state(10);
+		let loads = 0;
+		toSignal(() => id.get(), async n => {
+			loads++;
+			return n + other.get();
+		});
+		await flushEffects();
+		other.set(20);
+		await flushEffects();
+		expect(loads).toBe(1);
+	});
+
+	it('aborts the previous load when params change and on dispose', async () => {
+		const id = state(1);
+		const signals: AbortSignal[] = [];
+		const s = toSignal(() => id.get(), (_, { abortSignal }) => {
+			signals.push(abortSignal);
+			return new Promise<number>(() => {});
+		});
+		id.set(2);
+		await flushEffects();
+		expect(signals[0].aborted).toBe(true);
+		expect(signals[1].aborted).toBe(false);
+		s.dispose();
+		expect(signals[1].aborted).toBe(true);
+	});
+
 	it('notifies effects and dispose() stops everything', async () => {
 		const id = state(1);
 		const made: ReturnType<typeof makeSource<number>>[] = [];
-		const s = toSignalFrom(() => {
-			id.get();
+		const s = toSignal(() => id.get(), () => {
 			const src = makeSource<number>();
 			made.push(src);
 			return src.source;
@@ -131,10 +157,10 @@ describe('toSignalFrom', () => {
 	});
 
 	it('throws inside a reactive context and registers onCleanup', () => {
-		expect(() => effect(() => { toSignalFrom(() => null); })).toThrow(/toSignalFrom\(\) must not run/);
+		expect(() => effect(() => { toSignal(() => null, () => Promise.resolve(1)); })).toThrow(/toSignal\(\) must not run/);
 		let registered: (() => void) | undefined;
 		const a = makeSource<number>();
-		toSignalFrom(() => a.source, { onCleanup: fn => (registered = fn) });
+		toSignal(() => 1, () => a.source, { onCleanup: fn => (registered = fn) });
 		registered?.();
 		expect(a.isUnsubscribed()).toBe(true);
 	});
