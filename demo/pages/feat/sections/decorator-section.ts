@@ -30,8 +30,8 @@ export class DemoFeatDecoratorSection extends UIElement {
 						<code>@hotkeys()</code> calls <code>UIFeat.attachTo()</code>: each instance below gets its own feature,
 						created on its first connect. The class body has no key-handling code.
 					</p>
-					<demo-feat-counter></demo-feat-counter>
-					<demo-feat-counter></demo-feat-counter>
+					<demo-feat-counter class="demo-block"></demo-feat-counter>
+					<demo-feat-counter class="demo-block"></demo-feat-counter>
 				</section>
 			`;
 		};

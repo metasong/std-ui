@@ -49,7 +49,7 @@ export const PAGES: readonly Page[] = [
 	{
 		path: '/feat', label: 'feat', element: 'demo-feat-page', load: () => import('../pages/feat/index.js'),
 		heading: 'feat', lead: 'Reusable UIFeat objects composed into elements, by field initializer or decorator.',
-		sections: [['clock', 'Feature objects'], ['decorator', 'Decorator']],
+		sections: [['clock', 'Feature objects'], ['decorator', 'Decorator'], ['computed-skip', 'Computed early return'], ['signal-binding', 'Signal bindings'], ['link', 'Linking signals']],
 	},
 	{
 		path: '/structure', label: 'structure', element: 'demo-structure-page', load: () => import('../pages/structure/index.js'),

@@ -55,6 +55,23 @@ code-preview > * code {
 	border-radius: 4px;
 }
 
+/* One small demo inside a section: a tinted block so neighbouring demos read as separate. */
+.demo-block {
+	display: block;
+	margin: 0.75rem 0;
+	padding: 0.75rem 1rem;
+	border-radius: var(--std-shape-corner-medium, 12px);
+	background: var(--std-sys-color-surface-container);
+}
+
+.demo-block > :first-child {
+	margin-top: 0;
+}
+
+.demo-block > :last-child {
+	margin-bottom: 0;
+}
+
 .demo-actions {
 	display: flex;
 	flex-wrap: wrap;

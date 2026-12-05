@@ -52,7 +52,7 @@ export class DemoFeatClockSection extends UIElement {
 						Both are created in field initializers, so the element class only wires them together.
 						Remove the element and the interval and key listener are gone.
 					</p>
-					<demo-feat-clock></demo-feat-clock>
+					<demo-feat-clock class="demo-block"></demo-feat-clock>
 				</section>
 			`;
 		};

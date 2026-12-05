@@ -28,9 +28,10 @@ export class StdRouter extends UIElement {
 	 * Reactive: reading it inside an effect re-runs when `router` is assigned later.
 	 */
 	get router(): Router {
-		let router = this.#current.get();
-		if (!router) {
-			router = createRouter({
+		// Build (and write) before the tracked read: a write after a read in the same effect (the parent's render
+		// runs this during connect) is the "wrote a signal it has already read" pitfall.
+		if (!this.#current.peek()) {
+			const router = createRouter({
 				routes: this.routes,
 				base: this.base.peek(),
 				navigation: this.navigation,
@@ -40,7 +41,7 @@ export class StdRouter extends UIElement {
 			this.#defaultRouter = router;
 			this.#current.set(router);
 		}
-		return router;
+		return this.#current.get()!;
 	}
 
 	/** Replaces the router (descendants re-bind). The previous one is stopped; the new one starts if this element already did. */

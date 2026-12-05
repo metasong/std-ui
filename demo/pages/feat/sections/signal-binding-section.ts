@@ -99,11 +99,11 @@ export class DemoFeatSignalBindingSection extends UIElement {
 						In a <code>.prop</code> binding, <code>raw(sig)</code> passes the signal object itself.
 					</p>
 					<h3>Bare signals</h3>
-					<demo-feat-signal-binding-bare></demo-feat-signal-binding-bare>
+					<demo-feat-signal-binding-bare class="demo-block"></demo-feat-signal-binding-bare>
 					<h3>Read in the template</h3>
-					<demo-feat-signal-binding-read></demo-feat-signal-binding-read>
+					<demo-feat-signal-binding-read class="demo-block"></demo-feat-signal-binding-read>
 					<h3><code>.prop</code> and <code>raw()</code></h3>
-					<demo-feat-signal-binding-raw></demo-feat-signal-binding-raw>
+					<demo-feat-signal-binding-raw class="demo-block"></demo-feat-signal-binding-raw>
 				</section>
 			`;
 		};

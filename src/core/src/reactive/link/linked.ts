@@ -73,7 +73,9 @@ function linkDerived<S, T>(
 	const cutOnSet = toTargetRef === 'target';
 	const cutTargetSignal = toTargetRef === 'source' ? src : toTargetRef === 'target' ? undefined : toTargetRef;
 	const cutSourceOnSet = cut?.toSource === 'target';
-	const cutSourceSignal = cut?.toSource === 'source' ? src : cutSourceOnSet ? undefined : cut?.toSource;
+	const toSourceRef = cut?.toSource;
+	const cutSourceSignal: SignalLike | undefined =
+		toSourceRef === 'source' ? src : toSourceRef === 'target' ? undefined : toSourceRef;
 	let targetCut = false;
 	let targetBaseline: unknown;
 	let targetStarted = false;

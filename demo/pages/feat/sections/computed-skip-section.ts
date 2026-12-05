@@ -53,7 +53,7 @@ export class DemoFeatComputedSkipSection extends UIElement {
 						<code>+2</code> changes the leaf but <code>mid</code> returns the same parity: only <code>mid</code> reruns;
 						<code>parent</code> and the effect are skipped. <code>+1</code> flips it, so all three run.
 					</p>
-					<demo-feat-computed-skip></demo-feat-computed-skip>
+					<demo-feat-computed-skip class="demo-block"></demo-feat-computed-skip>
 				</section>
 			`;
 		};

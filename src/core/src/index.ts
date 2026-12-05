@@ -74,6 +74,12 @@ export {
 	peekSignal,
 	type SignalOptions,
 	State,
+	LinkedSignal,
+	linkSignal,
+	type CutRef,
+	type LinkBaseOptions,
+	type LinkSignalOptions,
+	type LinkSignalsOptions,
 } from './reactive/index.js';
 export { ChildRenderer, TemplateRenderer, renderWith } from './element/template/parts/child-renderers/index.js';
 export { AttributePart, ChildPart, EventPart, EVENT_OPTIONS, withEventOptions } from './element/template/parts/index.js';
