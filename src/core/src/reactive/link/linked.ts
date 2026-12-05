@@ -5,21 +5,11 @@ import { Computed } from '../signal/computed.js';
 import { isWritableSignal, markSignal, peekSignal, type SignalLike, type WritableSignal } from '../signal/signal-type.js';
 import { state, type SignalOptions } from '../signal/state.js';
 import { untrack } from '../signal/tracking.js';
-import { linkExisting, type LinkSignalsOptions } from './link-signals.js';
+import { assertTwoWayOptions, linkExisting, type LinkBaseOptions, type LinkSignalsOptions } from './link-signals.js';
 
-export interface LinkSignalOptions<S, T> extends SignalOptions<T> {
+export interface LinkSignalOptions<S, T> extends LinkBaseOptions<S, T>, SignalOptions<T> {
 	/** Converts the source value to the linked value. `previous` is the last source/value pair, absent on the first run. */
 	convert?: (source: S, previous?: { source: S; value: T }) => T;
-	/** Converts a written value back to the source value. When the source is a writable signal, `set()` writes it
-	 * through (the linked value then follows the source) instead of overriding locally. */
-	convertBack?: (value: T) => S;
-	/** Per direction, what cuts it for good (this signal stays cut; make a new one to resume). The change that
-	 * triggers a cut is not propagated.
-	 * - `toTarget` (source to this signal): `'source'` keeps only the initial source value; `'target'` stops following
-	 *   at the first `set()` on this signal; any other signal cuts when it changes.
-	 * - `toSource` (write-through to the source): `'source'` or another signal cuts when it changes by anyone but this
-	 *   link; `set()` is then a local override. Needs `convertBack` and a writable source. */
-	cut?: { toTarget?: 'source' | 'target' | SignalLike; toSource?: 'source' | SignalLike };
 }
 
 /** A computed that can also be written. */
@@ -48,7 +38,7 @@ export function linkSignal<S, T>(
 	source: SignalLike<S> | (() => S),
 	options: LinkSignalOptions<S, T> & { convert: (source: S, previous?: { source: S; value: T }) => T },
 ): LinkedSignal<T>;
-/** Links two existing writable signals: `target` follows `source` and the reverse (`direction`, default `'twoWay'`).
+/** Links two existing writable signals: `target` follows `source`, and with `twoWay: true` the reverse too.
  * `convert` / `convertBack` are needed when the two hold different types. Returns `unlink()`. */
 export function linkSignal<S, T = S>(
 	source: WritableSignal<S>,
@@ -70,8 +60,9 @@ function linkDerived<S, T>(
 	options: LinkSignalOptions<S, T>,
 ): LinkedSignal<T> {
 	const readSource = typeof source === 'function' ? source : () => source.get();
-	const { convert, convertBack, cut, ...signalOptions } = options;
-	const writableSource = convertBack && typeof source !== 'function' && isWritableSignal(source) ? source : undefined;
+	assertTwoWayOptions(options);
+	const { convert, convertBack, cut, twoWay, ...signalOptions } = options;
+	const writableSource = twoWay && typeof source !== 'function' && isWritableSignal(source) ? source : undefined;
 	// The source is wrapped in a computed so its own `equals` decides when an override is dropped.
 	const src = new Computed<S>(readSource);
 	// Holds a manual `set()`; tagged with the source value it was made for.
@@ -81,7 +72,8 @@ function linkDerived<S, T>(
 	const toTargetRef = cut?.toTarget;
 	const cutOnSet = toTargetRef === 'target';
 	const cutTargetSignal = toTargetRef === 'source' ? src : toTargetRef === 'target' ? undefined : toTargetRef;
-	const cutSourceSignal = cut?.toSource === 'source' ? src : cut?.toSource;
+	const cutSourceOnSet = cut?.toSource === 'target';
+	const cutSourceSignal = cut?.toSource === 'source' ? src : cutSourceOnSet ? undefined : cut?.toSource;
 	let targetCut = false;
 	let targetBaseline: unknown;
 	let targetStarted = false;
@@ -118,8 +110,9 @@ function linkDerived<S, T>(
 				if (cutSourceSignal && !Object.is(peekSignal(cutSourceSignal), sourceBaseline)) {
 					sourceCut = true;
 				} else {
-					(writableSource as WritableSignal<S>).set(convertBack!(value));
+					(writableSource as WritableSignal<S>).set(convertBack ? convertBack(value) : (value as unknown as S));
 					if (cutSourceSignal) sourceBaseline = peekSignal(cutSourceSignal);
+					if (cutSourceOnSet) sourceCut = true;
 					// Without a cut-on-set the source write moves this signal by itself; with one, it must hold the value.
 					if (!cutOnSet) return;
 				}

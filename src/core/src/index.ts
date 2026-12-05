@@ -49,7 +49,7 @@ export {
 	type CSSResultGroup,
 } from './element/template/index.js';
 export { raw, type RawValue } from './element/template/parts/raw-value.js';
-export { bind, createBind, classMap, styleMap, cache, ifElse, switchCase, match, map, CHANGES, ROWS, RowOpType, rows, ref, createRef, createRefs } from './element/template/directives/index.js';
+export { bind, createBind, link, classMap, styleMap, cache, ifElse, switchCase, match, map, CHANGES, ROWS, RowOpType, rows, ref, createRef, createRefs } from './element/template/directives/index.js';
 export type { MapOptions, MatchCase, RowChangeReader, RowOp, RowSource, StructureOptions, SwitchCases, BindAccessor, BindOptions, BindPlugin, BindPluginContext, BindSource, Ref, Refs, RefCallback, RefOrCallback } from './element/template/directives/index.js';
 export {
 	computed,

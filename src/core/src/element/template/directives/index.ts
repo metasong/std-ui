@@ -7,6 +7,7 @@ export {
 	type BindPluginContext,
 	type BindSource,
 } from './bind/index.js';
+export { link } from './link/index.js';
 export { classMap } from './class-map/index.js';
 export { styleMap } from './style-map/index.js';
 export { cache } from './cache/index.js';
