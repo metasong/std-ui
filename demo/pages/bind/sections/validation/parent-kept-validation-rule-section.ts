@@ -46,7 +46,7 @@ export class DemoBindParentKeptValidationRuleSection extends UIElement {
 					<h2>Rules kept on the parent</h2>
 	
 					${card('array.check.eachValidators', 'Every tag needs 3+ characters, also new ones.', t`
-					${form.tags.deep(0).map((_, i) => t`
+					${form.tags.get({ structure: true }).map((_, i) => t`
 						<label class="demo-bind-field">
 							Tag ${i + 1}
 							<input type="text" .value=${formBind(form.tags.at(i)!)} />
@@ -59,7 +59,7 @@ export class DemoBindParentKeptValidationRuleSection extends UIElement {
 					</div>`)}
 	
 					${card('object.check.eachValidators', 'Every label is required, also new languages.', t`
-					${Object.keys(form.labels.deep(0)).map(key => t`
+					${Object.keys(form.labels.get({ structure: true })).map(key => t`
 						<label class="demo-bind-field">
 							${key}
 							<input type="text" .value=${formBind(form.labels[key])} />

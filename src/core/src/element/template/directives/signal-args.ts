@@ -9,7 +9,7 @@
 //
 // `DirectiveSlot` resolves them (see `directive.ts`) and calls `update()` with plain values, again whenever a
 // signal changes. This file is the one place that knows where signals may sit among the arguments.
-import { isSignalLike, peekSignal, type SignalLike } from '../../../reactive/signal/index.js';
+import { DEPTH_ALL, isSignalLike, peekSignal, type DepthOptions, type SignalLike } from '../../../reactive/signal/index.js';
 import { RawValue } from '../parts/raw-value.js';
 import type { SignalSchema } from '../parts/signal-binding.js';
 
@@ -79,10 +79,10 @@ function resolveContainer(container: Record<string, unknown> | unknown[], read: 
 
 type ArgsSchema = SignalSchema<readonly unknown[], readonly unknown[]>;
 
-function makeArgsSchema(levels: number): ArgsSchema {
+function makeArgsSchema(depth: DepthOptions): ArgsSchema {
 	return {
-		// A store node passed as an argument stands for its plain value, so a write within `levels` of it re-runs `update()`.
-		levels,
+		// A store node passed as an argument stands for its plain value, so a write within `depth` of it re-runs `update()`.
+		depth,
 		signals(args) {
 			const out: SignalLike<unknown>[] = [];
 			eachCandidate(args, candidate => { if (isSignal(candidate)) out.push(candidate); });
@@ -100,19 +100,20 @@ function makeArgsSchema(levels: number): ArgsSchema {
 	};
 }
 
-const schemas = new Map<number, ArgsSchema>();
+// By identity: a directive declares its `depth` once, as a static.
+const schemas = new WeakMap<DepthOptions, ArgsSchema>();
 
 /**
  * The schema `DirectiveSlot` gives `SignalBinding`. Returns `args` itself (no copy) when nothing in it needed resolving.
- * @param levels How deep a store node among the arguments is tracked (`deep(levels)`); `ResolvingDirective.levels`.
+ * @param depth What a store node among the arguments tracks (`get(depth)`); `ResolvingDirective.depth`.
  */
-export function argsSchema(levels: number): ArgsSchema {
-	let schema = schemas.get(levels);
-	if (!schema) schemas.set(levels, (schema = makeArgsSchema(levels)));
+export function argsSchema(depth: DepthOptions): ArgsSchema {
+	let schema = schemas.get(depth);
+	if (!schema) schemas.set(depth, (schema = makeArgsSchema(depth)));
 	return schema;
 }
 
 /** For arguments that hold no signal: still unwraps `raw(x)`, so a directive never sees the wrapper. */
 export function unwrapRawArgs(args: readonly unknown[]): readonly unknown[] {
-	return argsSchema(Infinity).resolve(args, peekSignal); // untracked read: `levels` does not matter
+	return argsSchema(DEPTH_ALL).resolve(args, peekSignal); // untracked read: `depth` does not matter
 }

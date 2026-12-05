@@ -1,7 +1,6 @@
 // Public and internal types for `bind()`. See `./design.md` for the mental model.
 
-/** How deep a model read tracks on a signal-tree node (see BindOptions.depth). */
-export type BindDepth = 'value' | 'deep' | number;
+import type { DepthOptions } from '../../../../reactive/signal/index.js';
 
 /** Model side for `bind({ get, set })` when you don't have a signal. */
 export interface BindAccessor {
@@ -12,15 +11,12 @@ export interface BindAccessor {
 /** View-side hooks; every one is optional and has a default derived from the element + property. */
 export interface BindOptions {
 	/**
-	 * How deep model reads track changes on a signal-tree node (signal form only; ignored for
-	 * `{ get, set }`):
-	 * - `'value'` → `node.get()`: only replacement of the node's value.
-	 * - a number `n` → `node.deep(n)`: `0` adds structural changes (key add/delete, push/splice/reorder), `1` also the
-	 *   value of each leaf member, and so on.
-	 * - `'deep'` → `node.deep()`: + any value change below, recursively.
-	 * All yield the same plain value. Plain signals without `deep()` fall back to `node.get()`. Default: `'deep'`.
+	 * What model reads track on a signal-tree node (signal form only; ignored for `{ get, set }`): the options of the
+	 * node's `get(options)`. `{}` is `get()`, replacement of the node only; `{ structure: true }` adds key / item changes;
+	 * `{ depth: n }` adds leaf values `n` levels down. All yield the same plain value. Plain signals ignore it.
+	 * Default: `{ depth: 'all' }`, any change below the node.
 	 */
-	depth?: BindDepth;
+	depth?: DepthOptions;
 	/**
 	 * DOM event that means "the user (or component) changed the bound property".
 	 * Defaults: native `.value` → `input` (`change` for `<select>`), checkbox/radio `.checked` →

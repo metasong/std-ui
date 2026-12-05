@@ -4,16 +4,15 @@ export * from '../features/form-ui/index.js';
 export {
 	store,
 	type DeepPartial,
-	type StateDepth,
 	type Store,
+	type StoreAt,
 	type StoreOf,
 	type StoreOptions,
-	type StoreShallow,
 } from './main.js';
 export { type StateLeaf } from './leaf.js';
 export { toStore, type ToStore } from './to-store.js';
-export { stateArray, type StateArray, type StateArrayOptions, type ReadonlyStateArray, type ReadNode } from './array/index.js';
-export { stateObject, type StateObject } from './object/index.js';
+export { stateArray, rawArray, type RawArray, type RawArrayOptions, type StateArray, type StateArrayOptions, type ReadonlyStateArray, type ReadNode } from './array/index.js';
+export { stateObject, rawObject, type RawObject, type StateObject } from './object/index.js';
 export {
 	readValue,
 	childEntries,

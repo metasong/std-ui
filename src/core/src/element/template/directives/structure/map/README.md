@@ -37,7 +37,7 @@ Replace the array to update it: `list.set([...list.peek(), x])`. Mutating it in 
 
 ## Derived lists (`filter`, `toSorted`, `map`)
 
-A `stateArray` can derive other arrays. Each is a read-only array with the same read API (`deep()`, `length`, `at()`, `[i]`), is chainable, and is a list `map` renders keyed:
+A `stateArray` can derive other arrays. Each is a read-only array with the same read API (`get(options)`, `length`, `at()`, `[i]`), is chainable, and is a list `map` renders keyed:
 
 ```ts
 readonly items = store(initial, { key: item => item.id });

@@ -3,10 +3,10 @@ import { whenFlushed } from '../../../../core/src/reactive/effect/scheduler.js';
 import { AttributePart } from '../../../../core/src/element/template/parts/index.js';
 import { classMap } from '../../../../core/src/element/template/directives/class-map/index.js';
 import { ResolvingDirective, directive, type DirectivePart } from '../../../../core/src/element/template/directives/directive.js';
-import { state } from '../../../../core/src/reactive/index.js';
+import { state, type DepthOptions } from '../../../../core/src/reactive/index.js';
 import { store } from './index.js';
 
-/** Counts `update()` runs; `levels` is how deep a store argument is tracked. */
+/** Counts `update()` runs; `depth` is what a store argument tracks. */
 class CountDeep extends ResolvingDirective {
 	static runs = 0;
 	update(_part: DirectivePart, _value: unknown) {
@@ -15,10 +15,10 @@ class CountDeep extends ResolvingDirective {
 	}
 }
 class CountOne extends CountDeep {
-	static override readonly levels = 1;
+	static override readonly depth: DepthOptions = { depth: 1 };
 }
 class CountZero extends CountDeep {
-	static override readonly levels = 0;
+	static override readonly depth: DepthOptions = { structure: true };
 }
 const countDeep = directive(CountDeep);
 const countOne = directive(CountOne);
@@ -58,14 +58,14 @@ describe('store node as a ResolvingDirective argument', () => {
 		expect([...el.classList].sort()).toEqual(['a', 'c']);
 	});
 
-	it('tracks as deep as the directive declares in `levels`', async () => {
-		// default Infinity: a write nested below a member re-runs it
+	it('tracks what the directive declares in `depth`', async () => {
+		// default `{ depth: 'all' }`: a write nested below a member re-runs it
 		expect(await runsAfter((s) => countDeep(s as never), (s) => s.nested.x.set(2))).toBe(1);
-		// levels = 1: a leaf member re-runs it, a write inside an object member does not
+		// depth 1: a leaf member re-runs it, a write inside an object member does not
 		expect(await runsAfter((s) => countOne(s as never), (s) => s.a.set(2))).toBe(1);
 		expect(await runsAfter((s) => countOne(s as never), (s) => s.nested.x.set(2))).toBe(0);
 		expect(await runsAfter((s) => countOne(s as never), (s) => s.list.push(2))).toBe(0);
-		// levels = 0: structure only
+		// structure only
 		expect(await runsAfter((s) => countZero(s as never), (s) => s.a.set(2))).toBe(0);
 		expect(await runsAfter((s) => countZero(s as never), (s) => s.set({ b: 1 } as never))).toBe(1);
 	});

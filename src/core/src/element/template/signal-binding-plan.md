@@ -392,4 +392,4 @@ After `raw(sig)` the element's property holds `sig`, which is a writable store. 
 
 ### Audit of existing `.prop=${...}` usages (done)
 
-Searched `src/` (code, tests, docs). No usage binds a bare signal to a property, so nothing changes behaviour: `.value=${bind(...)}` and `formBind(...)` are directive results, not signals; `.checked=${todo.done}` in the store array README iterates `.deep()`, which yields plain values; the remaining ones (`.items`, `.count=${this.tree.count.get()}`) pass plain values. Not checked: code outside `src/` (demos, other apps).
+Searched `src/` (code, tests, docs). No usage binds a bare signal to a property, so nothing changes behaviour: `.value=${bind(...)}` and `formBind(...)` are directive results, not signals; `.checked=${todo.done}` in the store array README iterates `.get({ depth: 'all' })`, which yields plain values; the remaining ones (`.items`, `.count=${this.tree.count.get()}`) pass plain values. Not checked: code outside `src/` (demos, other apps).

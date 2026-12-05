@@ -7,20 +7,20 @@ import { stateArray } from './main.js';
 describe('stateArray', () => {
 	it('reads initial values and peek snapshots without tracking', () => {
 		const list = stateArray([1, 2], state);
-		expect(list.deep()).toEqual([1, 2]);
+		expect(list.get({ depth: 'all' })).toEqual([1, 2]);
 		expect(list.peek()).toEqual([1, 2]);
 	});
 
 	it('mutates with push, pop, splice, and clear', () => {
 		const list = stateArray([1, 2], state);
 		list.push(3);
-		expect(list.deep()).toEqual([1, 2, 3]);
+		expect(list.get({ depth: 'all' })).toEqual([1, 2, 3]);
 		expect(list.pop()).toBe(3);
-		expect(list.deep()).toEqual([1, 2]);
+		expect(list.get({ depth: 'all' })).toEqual([1, 2]);
 		list.splice(0, 1, 9);
-		expect(list.deep()).toEqual([9, 2]);
+		expect(list.get({ depth: 'all' })).toEqual([9, 2]);
 		list.clear();
-		expect(list.deep()).toEqual([]);
+		expect(list.get({ depth: 'all' })).toEqual([]);
 	});
 
 	it('set() reuses item nodes by index', () => {
@@ -30,7 +30,7 @@ describe('stateArray', () => {
 		list.set([99, 20]);
 		expect(list.at(0)).toBe(n0);
 		expect(list.at(1)).toBe(n1);
-		expect(list.deep()).toEqual([99, 20]);
+		expect(list.get({ depth: 'all' })).toEqual([99, 20]);
 	});
 
 	it('length computed tracks structure only', async () => {
@@ -76,7 +76,7 @@ describe('stateArray', () => {
 		const list = stateArray([1, 2], state);
 		let allRuns = 0;
 		effect(() => {
-			list.deep();
+			list.get({ depth: 'all' });
 			allRuns++;
 		});
 		await flush();
@@ -98,7 +98,7 @@ describe('stateArray', () => {
 	it('() returns plain values and tracks only set() replacement', async () => {
 		const list = stateArray([1, 2], state);
 		expect(list.get()).toEqual([1, 2]);
-		expect(list.deep(0)).toBe(list.deep());
+		expect(list.get({ structure: true })).toBe(list.get({ depth: 'all' }));
 		let runs = 0;
 		effect(() => {
 			list.get();
@@ -140,31 +140,31 @@ describe('stateArray', () => {
 	it('remove returns false for out-of-range index', () => {
 		const list = stateArray([1], state);
 		expect(list.remove(5)).toBe(false);
-		expect(list.deep()).toEqual([1]);
+		expect(list.get({ depth: 'all' })).toEqual([1]);
 		list.remove(0);
-		expect(list.deep()).toEqual([]);
+		expect(list.get({ depth: 'all' })).toEqual([]);
 	});
 });
 
 describe('stateArray via state', () => {
 	it('exposes tags as an observable collection', () => {
 		const tree = store({ tags: ['a', 'b'] as string[] });
-		expect(tree.tags.deep()).toEqual(['a', 'b']);
+		expect(tree.tags.get({ depth: 'all' })).toEqual(['a', 'b']);
 		expect(typeof tree.tags.push).toBe('function');
 		tree.tags.push('c');
-		expect(tree.tags.deep()).toEqual(['a', 'b', 'c']);
+		expect(tree.tags.get({ depth: 'all' })).toEqual(['a', 'b', 'c']);
 	});
 
 	it('updates a tag in place via at()', () => {
 		const tree = store({ tags: ['a', 'b'] });
 		tree.tags.at(0)!.set('z');
-		expect(tree.deep()).toEqual({ tags: ['z', 'b'] });
+		expect(tree.get({ depth: 'all' })).toEqual({ tags: ['z', 'b'] });
 	});
 
 	it('accepts whole-array replace from root .set({ tags })', () => {
 		const tree = store({ count: 0, tags: ['a'] });
 		tree.set({ tags: ['x', 'y'] });
-		expect(tree.tags.deep()).toEqual(['x', 'y']);
+		expect(tree.tags.get({ depth: 'all' })).toEqual(['x', 'y']);
 		expect(tree.count.get()).toBe(0);
 	});
 
@@ -172,11 +172,11 @@ describe('stateArray via state', () => {
 		const todos = store([{ text: 'a', done: false }]);
 		expect(todos.at(0)!.text.get()).toBe('a');
 		todos.at(0)!.done.set(true);
-		expect(todos.at(0)!.deep()).toEqual({ text: 'a', done: true });
+		expect(todos.at(0)!.get({ depth: 'all' })).toEqual({ text: 'a', done: true });
 	});
 });
 
-describe('stateArray deep(levels)', () => {
+describe('stateArray get(options)', () => {
 	const runsOf = async (read: () => unknown, act: () => void): Promise<number> => {
 		let runs = 0;
 		effect(() => { read(); runs++; });
@@ -186,35 +186,35 @@ describe('stateArray deep(levels)', () => {
 		return runs;
 	};
 
-	it('deep(0) ignores a leaf item write; deep(1) reports it, like replacing the item at that index', async () => {
+	it('structure ignores a leaf item write; depth 1 reports it, like replacing the item at that index', async () => {
 		const a = store([1, 2]);
-		expect(await runsOf(() => a.deep(0), () => a[0]!.set(9))).toBe(1);
+		expect(await runsOf(() => a.get({ structure: true }), () => a[0]!.set(9))).toBe(1);
 		const b = store([1, 2]);
-		expect(await runsOf(() => b.deep(1), () => b[0]!.set(9))).toBe(2);
+		expect(await runsOf(() => b.get({ depth: 1 }), () => b[0]!.set(9))).toBe(2);
 	});
 
 	it('every level reports set(values) and a structural change', async () => {
-		for (const levels of [0, 1, Infinity]) {
+		for (const options of [{ structure: true }, { depth: 1 }, { depth: 'all' }] as const) {
 			const list = store([1, 2]);
-			expect(await runsOf(() => list.deep(levels), () => list.push(3))).toBe(2);
+			expect(await runsOf(() => list.get(options), () => list.push(3))).toBe(2);
 			const other = store([1, 2]);
-			expect(await runsOf(() => other.deep(levels), () => other.set([5, 6]))).toBe(2);
+			expect(await runsOf(() => other.get(options), () => other.set([5, 6]))).toBe(2);
 		}
 	});
 
-	it('deep(1) does not look inside an object item; deep(2) does', async () => {
+	it('depth 1 does not look inside an object item; depth 2 does', async () => {
 		const rows = store([{ text: 'a' }]);
-		expect(await runsOf(() => rows.deep(1), () => rows[0]!.text.set('b'))).toBe(1);
+		expect(await runsOf(() => rows.get({ depth: 1 }), () => rows[0]!.text.set('b'))).toBe(1);
 		const deeper = store([{ text: 'a' }]);
-		expect(await runsOf(() => deeper.deep(2), () => deeper[0]!.text.set('b'))).toBe(2);
+		expect(await runsOf(() => deeper.get({ depth: 2 }), () => deeper[0]!.text.set('b'))).toBe(2);
 		const all = store([{ text: 'a' }]);
-		expect(await runsOf(() => all.deep(), () => all[0]!.text.set('b'))).toBe(2);
+		expect(await runsOf(() => all.get({ depth: 'all' }), () => all[0]!.text.set('b'))).toBe(2);
 	});
 
 	it('returns the same plain value at every level', () => {
 		const rows = store([{ text: 'a' }, { text: 'b' }]);
-		expect(rows.deep(1)).toEqual(rows.deep());
-		expect(rows.deep(0)).toEqual(rows.deep());
+		expect(rows.get({ depth: 1 })).toEqual(rows.get({ depth: 'all' }));
+		expect(rows.get({ structure: true })).toEqual(rows.get({ depth: 'all' }));
 	});
 });
 

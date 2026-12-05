@@ -20,7 +20,7 @@ describe('isTreeNode', () => {
 	it('is false for plain signals and look-alikes', () => {
 		expect(isTreeNode(state(1))).toBe(false);
 		expect(isTreeNode(computed(() => 1))).toBe(false);
-		expect(isTreeNode({ deep: () => 1 })).toBe(false);
+		expect(isTreeNode({ get: () => 1, peek: () => 1 })).toBe(false); // same methods, no brand
 		expect(isTreeNode(null)).toBe(false);
 		expect(isTreeNode(1)).toBe(false);
 	});

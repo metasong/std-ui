@@ -1,7 +1,7 @@
 import { ChildPart } from '../../../parts/child-part.js';
 import { ChildRenderer } from '../../../parts/child-renderers/index.js';
 import { Effect } from '../../../../../reactive/effect/effect.js';
-import type { SignalLike } from '../../../../../reactive/signal/index.js';
+import { readSignal, type SignalLike } from '../../../../../reactive/signal/index.js';
 import { untrack } from '../../../../../reactive/signal/tracking.js';
 import { DEV } from '../../../../../dev/flag.js';
 import { usageError } from '../../../../../util.js';
@@ -38,7 +38,8 @@ export class IndexMapRenderer extends ChildRenderer<IndexMapSpec> {
 	}
 
 	#show(spec: IndexMapSpec): void {
-		const list = spec.source.get() ?? [];
+		// Structure, so a list that edits its items in place (a store raw list) re-renders; a plain signal just `get()`s.
+		const list = readSignal(spec.source, { structure: true }) ?? [];
 		if (DEV && !Array.isArray(list)) {
 			throw usageError(`std-ui map(): the signal must hold an array, got ${typeof list}.`, 'map');
 		}

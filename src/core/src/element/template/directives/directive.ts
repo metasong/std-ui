@@ -25,6 +25,7 @@ export type DirectiveReturn = unknown;
 
 // `PartType` lives in `parts/DirectivePart.ts` (shared with The factory); re-exported for directive authors.
 import { PartType } from '../parts/part.js';
+import { DEPTH_ALL, type DepthOptions } from '../../../reactive/signal/index.js';
 import { SignalBinding } from '../parts/signal-binding.js';
 import { argsSchema, hasSignalArgs, unwrapRawArgs, type ReactiveArgs } from './signal-args.js';
 /** Metadata + live DOM access for a plain `name=${...}` attribute binding. Passed to a
@@ -159,11 +160,12 @@ export abstract class ResolvingDirective extends Directive {
 	/** Type-level marker, so `directive()` can tell a `ResolvingDirective` from a `Directive`. Not present at runtime. */
 	declare readonly [resolvingTag]: true;
 	/**
-	 * How deep a `store()` node passed as an argument is tracked: `deep(levels)`. Override it with what `update()` reads
-	 * of the value, e.g. `1` for a record of leaves, so a write nested further down does not re-run it. Plain signals
-	 * and plain records or arrays holding signals are not affected.
+	 * What a `store()` node passed as an argument tracks: `get(depth)`. Override it with what `update()` reads of the
+	 * value, e.g. `{ depth: 1 }` for a record of leaves, so a write nested further down does not re-run it. Plain
+	 * signals and plain records or arrays holding signals are not affected. Declare it once as a constant: it is
+	 * compared by identity.
 	 */
-	static readonly levels: number = Infinity;
+	static readonly depth: DepthOptions = DEPTH_ALL;
 }
 
 type DirectiveClass = new (partInfo: PartInfo) => Directive;
@@ -186,8 +188,8 @@ export interface DirectiveResult {
 	readonly [directiveTag]: true;
 	readonly Ctor: DirectiveClass;
 	readonly args: readonly unknown[];
-	/** Set for a `ResolvingDirective` (its `levels`): `DirectiveSlot` resolves signals among `args` before `update()`. */
-	readonly levels?: number;
+	/** Set for a `ResolvingDirective` (its `depth`): `DirectiveSlot` resolves signals among `args` before `update()`. */
+	readonly depth?: DepthOptions;
 }
 
 /**
@@ -205,8 +207,8 @@ export function directive<C extends DirectiveClass>(Ctor: C): DirectiveFunction<
 export function directive(Ctor: DirectiveClass): (...args: unknown[]) => DirectiveResult {
 	// Decided once here, not on every render.
 	if (Ctor.prototype instanceof ResolvingDirective) {
-		const levels = (Ctor as unknown as typeof ResolvingDirective).levels;
-		return (...args) => ({ [directiveTag]: true, Ctor, args, levels });
+		const depth = (Ctor as unknown as typeof ResolvingDirective).depth;
+		return (...args) => ({ [directiveTag]: true, Ctor, args, depth });
 	}
 	return (...args) => ({ [directiveTag]: true, Ctor, args });
 }
@@ -257,7 +259,7 @@ export class DirectiveSlot {
 	#part!: DirectivePart;
 	#Ctor!: DirectiveClass;
 	#binding: SignalBinding<readonly unknown[], readonly unknown[]> | undefined; // created on the first signal argument
-	#levels = Infinity; // of the directive `#binding` was made for
+	#depth: DepthOptions = DEPTH_ALL; // of the directive `#binding` was made for
 	/** The value `update()` returned during the current `apply()`; see `#run`. */
 	#returned: DirectiveReturn = noChange;
 	#applying = false;
@@ -274,8 +276,8 @@ export class DirectiveSlot {
 
 	/** Applies `result` here (reusing the instance when possible) and returns what `update()` returned. */
 	apply(part: DirectivePart, result: DirectiveResult): DirectiveReturn {
-		const levels = result.levels;
-		if (levels === undefined) return this.#update(part, result.Ctor, result.args);
+		const depth = result.depth;
+		if (depth === undefined) return this.#update(part, result.Ctor, result.args);
 		if (!hasSignalArgs(result.args)) {
 			this.#binding?.release();
 			return this.#update(part, result.Ctor, unwrapRawArgs(result.args));
@@ -283,12 +285,12 @@ export class DirectiveSlot {
 		this.#part = part;
 		this.#Ctor = result.Ctor;
 		// A different directive at this position may track a store argument to another depth.
-		if (this.#binding && this.#levels !== levels) {
+		if (this.#binding && this.#depth !== depth) {
 			this.#binding.release();
 			this.#binding = undefined;
 		}
-		this.#levels = levels;
-		this.#binding ??= new SignalBinding('signal binding (directive)', args => this.#onResolved(args), argsSchema(levels));
+		this.#depth = depth;
+		this.#binding ??= new SignalBinding('signal binding (directive)', args => this.#onResolved(args), argsSchema(depth));
 		// `follow()` applies synchronously, so the value `update()` returns for this render is captured on the way.
 		this.#applying = true;
 		this.#returned = noChange;

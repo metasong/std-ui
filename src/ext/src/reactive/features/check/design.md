@@ -21,7 +21,7 @@ The tree itself (`../node.ts`, `../leaf.ts`, `../object/`, `../array/`) only kno
 `validators` signal and the computeds) are created on the first read and cached. A node nobody
 validates costs nothing beyond a small record. Every container passes:
 
-- `read`: the tracked plain value the validators see (`deep()` for containers, `()` for leaves);
+- `read`: the tracked plain value the validators see (`get({ depth: 'all' })` for containers, `get()` for leaves);
 - `children`: the node's current child entries `[key | index, node]`, tracked on structure.
 
 ## Aggregates look through unbuilt nodes
@@ -78,7 +78,7 @@ read before `attachCheck` defines the real `check`; that real `check` then merge
 means the same before and after `.with(check)` (a reference taken before stays source-only):
 
 - Failed: `ownErrors` returns the source's single `customError` (original value in `cause`) and skips validators;
-  `pendingOwn` is `false`. The node lists no children while failed (`deep(0)` reads the value).
+  `pendingOwn` is `false`. The node lists no children while failed (the structure read reads the value).
 - Loading: `pendingOwn` is `true` and validators are not started, so `valid` is false until the first value.
 - `view` builds the `check` of such a node even if nobody read it (`slot.hasSource`, set at attach), so a parent aggregate sees its loading or failure.
 - A container reads its members' values, so a failed member throws inside it. `ownErrors` and `pendingOwn` catch a

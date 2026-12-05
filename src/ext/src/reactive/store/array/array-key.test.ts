@@ -134,14 +134,14 @@ describe('stateArray filter() and toSorted()', () => {
 	it('map() is a derived array of one computed leaf per item, kept across reorders', () => {
 		const list = make([{ id: 1, text: 'a' }, { id: 2, text: 'b' }]);
 		const names = list.map((todo) => todo.text.toUpperCase());
-		expect(names.deep()).toEqual(['A', 'B']);
+		expect(names.get({ depth: 'all' })).toEqual(['A', 'B']);
 		const leafA = names[0];
 		list.push({ id: 3, text: 'c' });
-		expect(names.deep()).toEqual(['A', 'B', 'C']);
+		expect(names.get({ depth: 'all' })).toEqual(['A', 'B', 'C']);
 		list[0]!.set({ id: 1, text: 'z' });
-		expect(names.deep()).toEqual(['Z', 'B', 'C']);
+		expect(names.get({ depth: 'all' })).toEqual(['Z', 'B', 'C']);
 		list.set([{ id: 3, text: 'c' }, { id: 1, text: 'z' }, { id: 2, text: 'b' }]);
-		expect(names.deep()).toEqual(['C', 'Z', 'B']);
+		expect(names.get({ depth: 'all' })).toEqual(['C', 'Z', 'B']);
 		expect(names[1]).toBe(leafA);
 	});
 
@@ -152,7 +152,7 @@ describe('stateArray filter() and toSorted()', () => {
 		expect(view.peek().map((x) => x.text)).toEqual(['b', 'c']);
 		expect(view.at(-1)).toBe(list[2]);
 		expect(view[0]).toBe(list[1]);
-		expect(view.filter((todo) => todo.id > 2).map((todo) => todo.text).deep()).toEqual(['c']);
+		expect(view.filter((todo) => todo.id > 2).map((todo) => todo.text).get({ depth: 'all' })).toEqual(['c']);
 	});
 
 	it('map() renders a mapped array keyed, and a leaf follows its item', async () => {

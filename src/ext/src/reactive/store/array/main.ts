@@ -1,23 +1,24 @@
 // Observable collection: `stateArray()` is the signal-tree version of an array. Each element is its
 // own node (built by the supplied `makeItem`, so objects become branches and primitives leaves), and
 // the list structure (which nodes, in what order) is tracked by one signal. Consequently:
-//   - `list.get()` and `list.deep(levels)` return plain values; they differ in tracking:
+//   - `list.get(options)` returns plain values; the options (`DepthOptions`) choose what it tracks:
 //   - `list.get()` re-runs only on whole replacement via `set()`;
-//   - `list.deep(0)` also re-runs when items are added/removed/reordered;
-//   - `list.deep(1)` also re-runs when a leaf item is set; `list.deep()` on structure OR any item's value change;
+//   - `list.get({ structure: true })` also re-runs when items are added/removed/reordered;
+//   - `list.get({ depth: 1 })` also re-runs when a leaf item is set; `{ depth: 'all' }` on structure OR any item's value change;
 //   - `list.at(i)?.get()` only re-runs when that element changes (or the element at `i` is replaced).
 //
 // `filter()`, `toSorted()` and `map()` return a read-only array of the same kind, derived from this one: it keeps the
 // source's nodes (a subset, reordered) or, for `map`, one computed leaf per source node, so row identity survives.
 
-import { CHANGES, computed, markSignal, ROWS, RowOpType, state, type Computed, type RowChangeReader, type RowSource, type State } from '@std-ui/core';
+import { CHANGES, computed, markSignal, ROWS, RowOpType, state, type Computed, type DepthAware, type DepthOptions, type RowChangeReader, type RowSource, type State } from '@std-ui/core';
 import { ChangeLog } from './change-log.js';
 import {
 	addWith,
 	assertAcyclic,
 	assertNotNode,
+	depthRead,
 	inheritExtensions,
-	levelRead,
+	markTreeNode,
 	readValue,
 	type Extendable,
 	type ItemNode,
@@ -31,21 +32,18 @@ export interface ReadNode<T> {
 }
 
 /** The read side of a `StateArray`, which is also all a derived array (`filter`, `toSorted`, `map`) has. */
-export interface ReadonlyStateArray<T, N extends ReadNode<T> = ReadNode<T>> extends RowSource<N> {
+export interface ReadonlyStateArray<T, N extends ReadNode<T> = ReadNode<T>> extends RowSource<N>, DepthAware<T[]> {
 	/**
-	 * Reads the plain values, tracking only whole replacement via `set()` / `update()` (like a plain
-	 * `state(array)`). Use `deep(0)` to also track push/pop/splice etc.
+	 * Reads the plain values and tracks what `options` ask for (see `DepthOptions`; the value is the same at every depth):
+	 * - none (`get()`): whole replacement via `set()` / `update()` only, like a plain `state(array)`. It misses a
+	 *   `push` or `splice`;
+	 * - `{ structure: true }`: also structure (items added, removed, moved, or the contents set), even when the length
+	 *   is the same;
+	 * - `{ depth: 1 }`: also the value of each leaf item, since `list[i].set(v)` replaces the item at `i`. An item that is
+	 *   itself an object or array is not tracked inside, unless `structure` also asks for which members it has;
+	 * - `{ depth: n }`: also descends `n - 1` levels into container items; `{ depth: 'all' }` is every level.
 	 */
-	get(): T[];
-	/**
-	 * Reads the plain values and tracks `levels` levels below this array (default: all, recursively):
-	 * - `0`: structure only (items added, removed, moved, or the contents set), even when the length is the same.
-	 *   It is `get()` plus structure: `get()` alone misses a `push` or `splice`;
-	 * - `1`: `deep(0)` plus the value of each leaf item, since `list[i].set(v)` replaces the item at `i`. An item that is
-	 *   itself an object or array is not tracked inside;
-	 * - `n`: also descends `n - 1` levels into container items.
-	 */
-	deep(levels?: number): T[];
+	get(options?: DepthOptions): T[];
 	/** Tracked length. */
 	readonly length: Computed<number>;
 	/**
@@ -96,8 +94,8 @@ export interface StateArray<T, N extends ItemNode<T> = ItemNode<T>> extends Exte
 	 */
 	update(fn: (prev: T[]) => T[]): T[];
 
-	// Array-like mutators. `mutate` reads `nodes.peek()` so these do not subscribe; `nodes.set` still notifies `deep()`,
-	// `length`, `at`, and `deep(0)`. `pop` / `shift` / `splice` return untracked value snapshots (`node.peek()`), not
+	// Array-like mutators. `mutate` reads `nodes.peek()` so these do not subscribe; `nodes.set` still notifies the deep read,
+	// `length`, `at`, and the structure read. `pop` / `shift` / `splice` return untracked value snapshots (`node.peek()`), not
 	// tracked `node.get()` reads. Each records its edit for the `map` directives that follow the array.
 
 	/**
@@ -182,8 +180,8 @@ function readSide<T, N extends ReadNode<T>>(nodes: NodeList<N>) {
 	const instanceGet = instance.get; // the polyfill's own `get`, before the override below
 	// Every read returns the same plain values; they differ only in what they subscribe to.
 	const self = instance as unknown as ReadonlyStateArray<T, N>;
-	self.get = () => (instanceGet.call(instance), deep.peek());
-	self.deep = levelRead(deep, () => nodes.get(), (list, read) => list.map((n) => read(n)) as T[]);
+	self.get = depthRead(() => void instanceGet.call(instance), deep, () => nodes.get(), (list, read) => list.map((n) => read(n)) as T[]);
+	markTreeNode(self);
 	self.peek = () => nodes.peek().map((n) => n.peek());
 
 	// Tracked length. Use a computed rather than reading `nodes()` directly: `nodes` is created with
