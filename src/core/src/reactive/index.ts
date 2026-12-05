@@ -1,3 +1,4 @@
+export { LinkedSignal, linkSignal, type LinkDirection, type LinkSignalOptions, type LinkSignalsOptions } from './link/index.js';
 export { Computed, computed, DEPTH_ALL, DEPTH_AWARE, isDepthAware, isSignalLike, isState, isWritableSignal, markSignal, peekSignal, readSignal, State, state, type DepthAware, type DepthOptions, type ReadableSignal, type SignalLike, type SignalOptions, type WritableSignal } from './signal/index.js';
 export { effect, type OnCleanup } from './effect/index.js';
 
