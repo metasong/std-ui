@@ -81,6 +81,10 @@ export class Pipeline {
 			}
 		}
 		if (tx.stale) return;
+		// Without an `errorElement` the outlet renders nothing, so a failed load would be invisible.
+		if (error !== undefined && !plan.matches.some((m) => m.route.errorElement)) {
+			console.error(`std-ui router: loading ${plan.to.pathname} failed and no route has an errorElement.`, error);
+		}
 		const commit = (): void => this.state.commit(plan, results, error);
 		const first = !this.#committed;
 		this.#committed = true;

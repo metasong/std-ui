@@ -139,6 +139,22 @@ describe('Router', () => {
 		expect((router.error.get() as Error).message).toBe('boom');
 	});
 
+	it('logs a load error that no errorElement can show; stays quiet when one exists', async () => {
+		const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			const boom = () => { throw new Error('boom'); };
+			const { router } = setup([{ path: 'bad', load: boom }, { path: 'handled', load: boom, errorElement: 'x-error' }]);
+			await router.start();
+			await router.navigate('/handled');
+			expect(spy).not.toHaveBeenCalled();
+			await router.navigate('/bad');
+			expect(spy).toHaveBeenCalledOnce();
+			expect(String(spy.mock.calls[0]![0])).toContain('/bad');
+		} finally {
+			spy.mockRestore();
+		}
+	});
+
 	it('a superseded navigation never commits', async () => {
 		const slow: RouteDef = { path: 'slow', load: () => new Promise<void>((r) => setTimeout(r, 20)) };
 		const { router } = setup([slow, { path: 'fast' }]);
