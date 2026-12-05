@@ -559,6 +559,36 @@ describe('map() over a signal that reports its edits', () => {
 		expect(runs).toEqual(['b']);
 	});
 
+	it('keeps a row signal live after an edit that rebuilt most rows, and follows it alone after a small edit', async () => {
+		const c = box();
+		const s = loggedList(['a', 'b', 'c', 'd']);
+		const suffix = state('!');
+		const runs: string[] = [];
+		render(t`<ul>${map(s.signal, x => (runs.push(x), t`<li>${x + suffix.get()}</li>`))}</ul>`, c);
+		s.edit(l => l.shift(), [{ type: RowOpType.Remove, index: 0, items: ['a'] }]); // every slot shifts
+		await whenFlushed();
+		expect(texts(c)).toEqual(['b!', 'c!', 'd!']);
+		suffix.set('?');
+		await whenFlushed();
+		expect(texts(c)).toEqual(['b?', 'c?', 'd?']);
+		s.edit(l => l.push('e'), [{ type: RowOpType.Insert, index: 3, items: ['e'] }]);
+		await whenFlushed();
+		runs.length = 0;
+		suffix.set('.');
+		await whenFlushed();
+		expect(texts(c)).toEqual(['b.', 'c.', 'd.', 'e.']);
+		expect(runs.sort()).toEqual(['b', 'c', 'd', 'e']);
+	});
+
+	it('runs a row that reads no signal once, however many edits follow', async () => {
+		const { c, s, runs } = setup(['a', 'b', 'c', 'd']);
+		s.edit(l => l.push('e'), [{ type: RowOpType.Insert, index: 4, items: ['e'] }]);
+		s.edit(l => l.push('f'), [{ type: RowOpType.Insert, index: 5, items: ['f'] }]);
+		await whenFlushed();
+		expect(texts(c)).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+		expect(runs).toEqual(['4:e', '5:f']);
+	});
+
 	it('rebuilds every row when the host re-renders, and keeps one reader that it releases', async () => {
 		const c = box();
 		const s = loggedList(['a', 'b']);
