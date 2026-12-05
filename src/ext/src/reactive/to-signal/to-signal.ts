@@ -2,7 +2,7 @@ import { computed, state, subtle, type SignalOptions } from '@std-ui/core';
 import { createSourceCheck } from './status.js';
 import { toSignalParams } from './to-signal-params.js';
 import { toSubscribable } from './subscribable.js';
-import type { ToSignal, ToSignalOptions, ToSignalSource, Unsubscribable } from './types.js';
+import type { ToSignal, ToSignalOptions, ToSignalSource, ToSignalWithRefresh, Unsubscribable } from './types.js';
 
 const enum Kind { Value, Error }
 type State<T> = { kind: Kind.Value; value: T } | { kind: Kind.Error; error: unknown };
@@ -17,24 +17,24 @@ export function toSignal<T>(
 	options: ToSignalOptions<T, undefined>,
 ): ToSignal<T | undefined>;
 /**
- * Params form: `params` is tracked, `load` is not. `load` gets the params snapshot and an
+ * Params form: `params` is tracked, `source` is not. `source` gets the params snapshot and an
  * `abortSignal` aborted when params change or on `dispose()`, so it may be `async` and read signals
  * freely. `params` returning `null`/`undefined` means "no source right now".
  */
 export function toSignal<P, T>(
 	params: () => P | null | undefined,
-	load: (params: P, ctx: { abortSignal: AbortSignal }) => ToSignalSource<T>,
-): ToSignal<T | undefined>;
+	source: (params: P, ctx: { abortSignal: AbortSignal }) => ToSignalSource<T>,
+): ToSignalWithRefresh<T | undefined>;
 export function toSignal<P, T, const U extends T | null | undefined>(
 	params: () => P | null | undefined,
-	load: (params: P, ctx: { abortSignal: AbortSignal }) => ToSignalSource<T>,
+	source: (params: P, ctx: { abortSignal: AbortSignal }) => ToSignalSource<T>,
 	options: ToSignalOptions<T, U> & { initialValue: U },
-): ToSignal<T | U>;
+): ToSignalWithRefresh<T | U>;
 export function toSignal<P, T>(
 	params: () => P | null | undefined,
-	load: (params: P, ctx: { abortSignal: AbortSignal }) => ToSignalSource<T>,
+	source: (params: P, ctx: { abortSignal: AbortSignal }) => ToSignalSource<T>,
 	options: ToSignalOptions<T, undefined>,
-): ToSignal<T | undefined>;
+): ToSignalWithRefresh<T | undefined>;
 export function toSignal(
 	first: unknown,
 	second?: unknown,

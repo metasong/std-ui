@@ -15,7 +15,7 @@ That keeps template bindings **synchronous**, matches the rest of the signal mod
 |--------|--------------------------------------|----------------------------------------|
 | Subscription lifetime | Tied to each render or each binding instance; easy to leak or double-subscribe | One bridge per source; explicit `dispose()` / `onCleanup` |
 | Reactive reads | Template layer must know Promise vs Observable vs “latest value” | `computed()` and `template()` only see **current** signal values |
-| Signal-dependent sources | Another special case in The factory or directive protocol | `toSignal(params, load)` re-runs `load` when `params` change |
+| Signal-dependent sources | Another special case in The factory or directive protocol | `toSignal(params, source)` re-runs `source` when `params` change |
 | Errors | Often swallowed or turned into empty UI unless the pipe has branches | Reads **throw** the error (Angular parity); branch in `template()` with try/catch in a `computed` wrapper, or guard before read |
 | Directive surface | Would require async/`ElementPart` plumbing we deliberately trim | Already documented as out of scope in [`../tag-funcs/html/html.md`](../tag-funcs/html/html.md#directives) |
 
@@ -65,7 +65,7 @@ class LiveClock extends UIElement {
 
 Until the first emission, use `initialValue` (or accept `undefined` on read). After `dispose()`, the last good value remains.
 
-## Use `toSignal(params, load)` when the source depends on signals
+## Use `toSignal(params, source)` when the source depends on signals
 
 When the URL, filter, or id comes from component state, use a **params function** so the previous subscription is torn down when deps change:
 
@@ -108,7 +108,7 @@ Calling `toSignal` inside `template()`, `computed()`, or `effect()` **throws** (
 | Need | Built-in | Alternative |
 |------|----------|-------------|
 | Show latest async value | — | `toSignal`, then `${state()}` |
-| React to signal-changing sources | — | `toSignal(() => params, load)` |
+| React to signal-changing sources | — | `toSignal(() => params, source)` |
 | Conditional async UI | `ifElse`, `switchCase`, `match` | `? :` on signal reads (see [`why-structure-directives.md`](./structure/why-structure-directives.md)) |
 | DOM-specific async (e.g. virtual list measure) | `virtualize` | Not a generic async pipe |
 

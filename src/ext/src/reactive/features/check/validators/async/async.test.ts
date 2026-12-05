@@ -31,6 +31,28 @@ describe('asyncValidator', () => {
 		expect(s.name.check.valid.own.get()).toBe(false);
 	});
 
+	it('refresh() runs the check again for the same value and aborts the running one', async () => {
+		let n = 0;
+		const signals: AbortSignal[] = [];
+		const s = check(store({ name: 'bob' }));
+		const v = asyncValidator<string>(async (_, { abortSignal }) => {
+			signals.push(abortSignal);
+			return ++n === 1 ? taken : null;
+		});
+		s.name.check.validators.set([v]);
+		s.name.check.valid.own.get();
+		await tick();
+		expect(s.name.check.errors.get()).toEqual([taken]);
+
+		v.refresh();
+		expect(s.name.check.pending.own.get()).toBe(true);
+		await tick();
+		expect(s.name.check.pending.own.get()).toBe(false);
+		expect(s.name.check.errors.get()).toEqual([]);
+		expect(s.name.check.valid.own.get()).toBe(true);
+		expect(n).toBe(2);
+	});
+
 	it('can be checked directly with pending() on the validator', async () => {
 		const { s, v } = setup();
 		expect(v.pending()).toBe(false); // node has not asked yet

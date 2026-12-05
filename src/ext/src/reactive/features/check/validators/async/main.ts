@@ -15,6 +15,8 @@ export interface AsyncValidator<T> extends Validator<T> {
 	 * authoritative, immediately-updating aggregate.
 	 */
 	readonly pending: (value?: T) => boolean;
+	/** Aborts the running check and runs it again for the current input, e.g. to retry after an error. */
+	refresh(): void;
 }
 
 export interface AsyncValidatorOptions {
@@ -70,6 +72,8 @@ export function asyncValidator(
 
 	const settled = state<{ key: Key; errors: ValidationError[] } | null>(null);
 	const wanted = state<Key | null>(null); // key last requested, for argument-less `pending()`
+	// Read by the validator so refresh() makes the node's computed re-run and call ensure() again.
+	const version = state(0);
 	let requested: Key | null = null;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let controller: AbortController | undefined;
@@ -103,6 +107,7 @@ export function asyncValidator(
 	};
 
 	const validator = ((value: unknown) => {
+		version.get();
 		const key = keyOf(value);
 		ensure(key);
 		const s = settled.get();
@@ -110,6 +115,7 @@ export function asyncValidator(
 	}) as AsyncValidator<unknown>;
 	(validator as { pending: (value?: unknown) => boolean }).pending = (...args: [unknown?]) => {
 		if (args.length && args[0] !== undefined) {
+			version.get();
 			const key = keyOf(args[0]);
 			ensure(key);
 			return !isSettledFor(key);
@@ -117,6 +123,14 @@ export function asyncValidator(
 		// No value given: use the key the node last asked this validator to check.
 		const w = wanted.get();
 		return !!w && !isSettledFor(w);
+	};
+	(validator as { refresh: () => void }).refresh = () => {
+		clearTimeout(timer);
+		controller?.abort();
+		controller = undefined;
+		requested = null;
+		settled.set(null);
+		version.update(v => v + 1);
 	};
 	return validator;
 }

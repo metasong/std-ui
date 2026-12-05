@@ -45,3 +45,9 @@ export type ToSignal<V> = Computed<V> & {
 	/** Stops listening: unsubscribes (observable) or ignores the late result (promise). Keeps the last value. */
 	dispose(): void;
 };
+
+/** Params form of `toSignal`: adds `refresh()` to run `source` again with the same params. */
+export type ToSignalWithRefresh<V> = ToSignal<V> & {
+	/** Aborts the current subscription and subscribes to `source(params)` again; keeps the last value meanwhile. */
+	refresh(): void;
+};

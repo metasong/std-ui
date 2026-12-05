@@ -50,7 +50,7 @@ Errors are terminal: the subscription is released after `error` (and after `comp
 To branch without `try/catch`, read `sig.check`, the same path a checked store node uses:
 
 - **`check.errors`**: `Computed<ValidationError[]>`, same signature as `check.errors`. `[]` while fine; after a failure one `customError` whose `message` is the error's message and whose `cause` is the original thrown value (any value, including `undefined`).
-- **`check.pending`** and **`check.valid`**: `Computed<boolean>`, true until the first value, error, completion or `dispose()` (`valid` is no errors and not pending). For `toSignal(params, load)` it is true again while a new source waits for its first value.
+- **`check.pending`** and **`check.valid`**: `Computed<boolean>`, true until the first value, error, completion or `dispose()` (`valid` is no errors and not pending). For `toSignal(params, source)` it is true again while a new source waits for its first value.
 
 ```ts
 const user = toSignal(fetch$);
@@ -85,9 +85,9 @@ protected override connect(): void {
 
 Passing `onCleanup` ties disposal to the same rules as other component `effect()`s (auto-dispose on disconnect).
 
-## Signal-dependent sources: `toSignal(params, load[, options])`
+## Signal-dependent sources: `toSignal(params, source[, options])`
 
-Use it when the source depends on signals. `params` is tracked; when a signal it reads changes, the previous subscription is disposed and `load` runs again with the new params. `load(params, { abortSignal })` is **not** tracked, so it may be `async` and `await` freely.
+Use it when the source depends on signals. `params` is tracked; when a signal it reads changes, the previous subscription is disposed and `source` runs again with the new params. `source(params, { abortSignal })` is **not** tracked, so it may be `async` and `await` freely.
 
 ```ts
 const user = toSignal(
@@ -97,11 +97,11 @@ const user = toSignal(
 );
 ```
 
-- Read every signal in `params`. Signals read inside `load` are never tracked, not even before its first `await`.
+- Read every signal in `params`. Signals read inside `source` are never tracked, not even before its first `await`.
 - `abortSignal` aborts when params change or on `dispose()`.
 - `params` returning `null`/`undefined` means "no source right now".
 - The last good value is kept while the new source is pending; a previous error is cleared on re-run.
-- If `params` or `load` throws, reads throw that error until the next re-run.
+- If `params` or `source` throws, reads throw that error until the next re-run.
 - Same options and return type as `toSignal(source)`; `dispose()` stops the effect and the current subscription.
 - Like `toSignal(source)`, it throws inside a reactive context (create it once).
 

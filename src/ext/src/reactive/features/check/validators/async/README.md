@@ -69,7 +69,7 @@ Any validator can take part by exposing `pending(value)`; `asyncValidator` does.
 The `check` callback runs asynchronously (after the debounce, and after any `await`), outside any
 tracking context. A signal read inside `check` is therefore **not tracked**, not even before its
 first `await`: when it changes, nothing re-runs. Use the two-argument form and read such signals in
-`params`, the same `(params, load)` shape as `toSignal(params, load)`:
+`params`, the same `(params, source)` shape as `toSignal(params, source)`:
 
 ```ts
 const country = state('NL');
@@ -92,6 +92,12 @@ country.set('BE'); // `params` re-runs, so the check runs again for the same num
 - The cache key is the `params` result (compared deeply), so the check re-runs when it changes.
   While it runs the node is pending, as for a value change.
 - Without `params` (`asyncValidator(check, options?)`) the key is the node's value and `check` receives it.
+
+## Re-running (`refresh()`)
+
+`validator.refresh()` aborts the running check and runs it again for the current input, e.g. to retry
+after an error. The node is pending until the new result arrives. It is the same name as
+`toSignal(params, source).refresh()`.
 
 ## Behavior
 

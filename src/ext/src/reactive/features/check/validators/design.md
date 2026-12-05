@@ -81,7 +81,7 @@ rejections go through `onError`.
 
 Because `check` is untracked, signals it needs are read in `params`: they run inside the computed,
 are part of the key, and are handed to `check` as its first argument. This is the same
-`(params, load)` split as `toSignal(params, load)`. Tracking "before the first `await`" is deliberately not
+`(params, source)` split as `toSignal(params, source)`. Tracking "before the first `await`" is deliberately not
 offered: `check` runs from a timer, and one rule (read in `params`) is easier to get right.
 
 ### Pending

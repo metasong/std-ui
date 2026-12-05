@@ -16,8 +16,8 @@ function makeSource<T>() {
 	return { source, emit: (v: T) => observer.next?.(v), isUnsubscribed: () => unsubscribed };
 }
 
-describe('toSignal(params, load)', () => {
-	it('subscribes to the load result and tracks values', () => {
+describe('toSignal(params, source)', () => {
+	it('subscribes to the source result and tracks values', () => {
 		const a = makeSource<number>();
 		const s = toSignal(() => 1, () => a.source, { initialValue: 0 });
 		a.emit(4);
@@ -105,21 +105,21 @@ describe('toSignal(params, load)', () => {
 		expect(s.get()).toBe(3);
 	});
 
-	it('does not track signals read in load', async () => {
+	it('does not track signals read in source', async () => {
 		const id = state(1);
 		const other = state(10);
-		let loads = 0;
+		let calls = 0;
 		toSignal(() => id.get(), async n => {
-			loads++;
+			calls++;
 			return n + other.get();
 		});
 		await flushEffects();
 		other.set(20);
 		await flushEffects();
-		expect(loads).toBe(1);
+		expect(calls).toBe(1);
 	});
 
-	it('aborts the previous load when params change and on dispose', async () => {
+	it('aborts the previous source when params change and on dispose', async () => {
 		const id = state(1);
 		const signals: AbortSignal[] = [];
 		const s = toSignal(() => id.get(), (_, { abortSignal }) => {
@@ -132,6 +132,34 @@ describe('toSignal(params, load)', () => {
 		expect(signals[1].aborted).toBe(false);
 		s.dispose();
 		expect(signals[1].aborted).toBe(true);
+	});
+
+	it('refresh() aborts and re-runs source with the same params, keeping the last value', async () => {
+		const signals: AbortSignal[] = [];
+		let n = 0;
+		const s = toSignal(() => 'k', (_, { abortSignal }) => {
+			signals.push(abortSignal);
+			return Promise.resolve(++n);
+		}, { initialValue: 0 });
+		await flushEffects();
+		await flushEffects();
+		expect(s.get()).toBe(1);
+
+		s.refresh();
+		await flushEffects();
+		await flushEffects();
+		expect(signals[0].aborted).toBe(true);
+		expect(s.get()).toBe(2);
+		expect(signals).toHaveLength(2);
+	});
+
+	it('refresh() after dispose() does nothing', async () => {
+		let calls = 0;
+		const s = toSignal(() => 1, () => { calls++; return Promise.resolve(1); });
+		s.dispose();
+		s.refresh();
+		await flushEffects();
+		expect(calls).toBe(1);
 	});
 
 	it('notifies effects and dispose() stops everything', async () => {

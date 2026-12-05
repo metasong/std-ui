@@ -1,21 +1,21 @@
 import { computed, effect, state, subtle } from '@std-ui/core';
 import { createSourceCheck } from './status.js';
 import { toSubscribable } from './subscribable.js';
-import type { ToSignal, ToSignalOptions, ToSignalSource } from './types.js';
+import type { ToSignalOptions, ToSignalSource, ToSignalWithRefresh } from './types.js';
 
 type State = { ok: true; value: unknown } | { ok: false; error: unknown };
 
 /**
  * Params form of `toSignal`. `params` runs in an effect, so the signals it reads drive
- * re-subscription; `load` runs untracked inside `subscribe`, so it may be async and read any signal.
+ * re-subscription; `source` runs untracked inside `subscribe`, so it may be async and read any signal.
  * The last good value is kept while a new source is pending (stale-while-revalidate) and an error
  * is cleared when `params` re-runs.
  */
 export function toSignalParams(
 	params: () => unknown,
-	load: (params: unknown, ctx: { abortSignal: AbortSignal }) => ToSignalSource<unknown>,
+	source: (params: unknown, ctx: { abortSignal: AbortSignal }) => ToSignalSource<unknown>,
 	options: ToSignalOptions<unknown, unknown>,
-): ToSignal<unknown> {
+): ToSignalWithRefresh<unknown> {
 	const userEquals = options.equals ?? Object.is;
 	const initial: State = { ok: true, value: options.initialValue };
 	const cell = state<State>(initial, {
@@ -25,6 +25,8 @@ export function toSignalParams(
 	let lastValue: unknown = options.initialValue;
 	let disposed = false;
 	const loading = state(false);
+	// Bumped by refresh(); read in the effect so it re-runs with the same params.
+	const version = state(0);
 
 	const stop = effect(onCleanup => {
 		// Reset a stale error so a fresh source starts clean; keep the last good value.
@@ -35,6 +37,7 @@ export function toSignalParams(
 
 		let p: unknown;
 		try {
+			version.get();
 			p = params(); // tracked: signals read here drive re-subscription
 		} catch (error) {
 			subtle.untrack(() => cell.set({ ok: false, error }));
@@ -55,7 +58,7 @@ export function toSignalParams(
 			};
 			onCleanup(end);
 			try {
-				const result = toSubscribable(load(p, { abortSignal: controller.signal })).subscribe({
+				const result = toSubscribable(source(p, { abortSignal: controller.signal })).subscribe({
 					next: value => {
 						if (!active) return;
 						lastValue = value;
@@ -103,5 +106,8 @@ export function toSignalParams(
 		},
 		() => loading.get(),
 	);
-	return Object.assign(read, { check: sourceCheck, dispose }) as ToSignal<unknown>;
+	const refresh = (): void => {
+		if (!disposed) version.update(v => v + 1);
+	};
+	return Object.assign(read, { check: sourceCheck, dispose, refresh }) as ToSignalWithRefresh<unknown>;
 }

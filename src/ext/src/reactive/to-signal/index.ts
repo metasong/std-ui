@@ -6,5 +6,6 @@ export type {
 	ToSignal,
 	ToSignalOptions,
 	ToSignalSource,
+	ToSignalWithRefresh,
 	Unsubscribable,
 } from './types.js';
