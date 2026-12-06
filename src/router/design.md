@@ -99,7 +99,7 @@ interface RouteDef {
   load?: (ctx) => unknown;        // result exposed via router.data.get()
   guard?: (ctx) => boolean | string | void | Promise<...>; // false blocks, string redirects
   redirect?: string;      // ':param' substituted
-  errorElement?: string;
+  errorElement?: string;  // overrides the router-wide / built-in error view for this route
   title?: string;
   meta?: Record<string, unknown>;
   children?: RouteDef[];
@@ -154,6 +154,7 @@ Matching lives in `match/`, the Navigation API type view in `navigation/`, the `
 - `<std-router>`: owns the `Router` (lazy `router` getter). Properties `routes` and `navigation` must be set before connecting. Starts in a microtask so child `<std-route>`s register first.
 - `<std-route>`: inert (`hidden`). Builds its `RouteDef` lazily (`def`) so a child can reach its parent's def before the parent connects. Attributes are read once. Behaviour via properties: `guard`, `load`. Attributes: `path`, `index`, `element`, `src`, `redirect`, `error-element`, `keep-alive`, `title`, `meta-*`, child `<template>`. Registers on connect, unregisters on disconnect; the router re-resolves in a microtask.
 - `<std-outlet>`: depth = number of ancestor outlets. Renders `matches.get()[depth]`, reusing the element while the route and tag are unchanged. For `keepAlive` routes it also caches the detached element per outlet and re-attaches it when the route matches again (`disconnect()`/`connect()` run on leave/return; the instance and its state survive). It updates its `params`, `data`, `error`, `route` properties.
+- Error view: when navigation fails, the route's `errorElement` renders; otherwise `<std-router error-element="tag">` (property `errorElement`); otherwise the built-in `<std-route-error>`, which shows the message and stack in dev and a generic "Something went wrong" with Try again / Go home in production (details stay in the console). Without a route-level `errorElement`, only the deepest outlet renders the fallback, and it also does so when nothing matched. A custom error element receives `error`, `params`, `data`, `route` as properties.
 - `@routeParam(name?)` / `@searchParam(name?)` (`element/param-decorators.ts`): field decorators that register into class metadata. On connect, a hook finds the ancestor `<std-router>` and defines a read-only getter over `router.params.get()` / `router.location.get().search`, so reads are reactive. They throw without an ancestor router.
 - Define order matters: `<std-router>` before the others (see `element/index.ts`; listed in `sideEffects`).
 

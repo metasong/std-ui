@@ -30,6 +30,20 @@ user.load = async ({ params, signal }) => fetchUser(params.id, signal); // -> ou
 
 Outlets set `params`, `data`, `error` and `route` on the element they render. Use `error-element` on a route for its failure page.
 
+### Error page
+
+When navigation fails (a throwing `lazy`/`load`/guard, a redirect loop), the outlet renders, in order of precedence:
+
+1. the route's `error-element` / `errorElement`;
+2. the router-wide `<std-router error-element="my-error">` (or `el.errorElement = 'my-error'`);
+3. the built-in `<std-route-error>`: message and stack trace in development, a generic "Something went wrong" with *Try again* / *Go home* in production (details stay in the console).
+
+A custom error element gets `error`, `params`, `data` and `route` as properties. Without a route-level `error-element`, only the deepest outlet renders the fallback (also when nothing matched but navigation failed).
+
+```html
+<std-router error-element="app-error"> ... </std-router>
+```
+
 Add `keep-alive` (or `keepAlive: true` in a config route) to keep a route's element instance when you navigate away, e.g. a list page with filter state. The element is detached (`disconnect()` runs) and re-attached on return with fresh `params`/`data`; `connect()` runs again, so guard one-time setup. The cache is per outlet and unbounded; `error-element` and `<template>` routes are not kept.
 
 ```html

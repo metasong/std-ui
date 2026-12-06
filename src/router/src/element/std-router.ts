@@ -11,6 +11,11 @@ export class StdRouter extends UIElement {
 	@attribute() base = state('');
 	/** Boolean attribute `view-transition`: commit navigations inside a View Transition. Read once, when the router is built. */
 	@attribute() viewTransition = false;
+	/**
+	 * Attribute `error-element`: tag rendered when navigation fails and the failing route has no `errorElement`.
+	 * Defaults to the built-in `std-route-error` (stack trace in dev, a generic message in production).
+	 */
+	@attribute() errorElement = '';
 	/** Config-table routes; set before the element connects. */
 	routes?: RouteDef[];
 	/** Override `window.navigation`; set before the element connects. */
