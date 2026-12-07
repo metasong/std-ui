@@ -7,6 +7,8 @@
 //   - `obj.get({ depth: 1 })` also re-runs on a leaf member's value change; `{ depth: 'all' }` on any member's, recursively;
 //   - `obj.key` is the member node itself (untracked access), e.g. `obj.user.label.set('x')`.
 
+import { DEV } from '../../../dev/flag.js';
+import { warnOnce } from '../../../element/template/custom-attributes/event/event-modifiers.js';
 import { computed, markSignal, state, type Computed, type DepthAware, type DepthOptions, type State } from '@std-ui/core';
 import {
 	addWith,
@@ -66,6 +68,12 @@ export const OBJECT_API = new Set([...BASE_API, 'at']);
 /** The names a `rawObject` reserves: it has no `at()`, since its members are bare values, not nodes. */
 export const RAW_OBJECT_API = new Set(BASE_API);
 const hasOwn = (o: object, key: PropertyKey): boolean => Object.prototype.hasOwnProperty.call(o, key);
+/** DEV: reading obj.name gave the API although a member has that name; say so once, and how to reach the member. */
+function warnShadowed(key: string, members: Members): void {
+	if (DEV && hasOwn(members, key)) {
+		warnOnce(`store: the member '${key}' is shadowed by the API of the same name; read it as obj._.${key} or obj.at('${key}'), or rename it`);
+	}
+}
 
 export function stateObject<T, M = Members, P = Partial<T>>(
 	initial: Record<string, unknown>,
@@ -174,8 +182,11 @@ export function stateObject<T, M = Members, P = Partial<T>>(
 		typeof key === 'string' && !OBJECT_API.has(key) && hasOwn(members.peek(), key);
 
 	const proxy: StateObject<T, M, P> = new Proxy(self, {
-		get: (target, key, receiver) =>
-			isMember(key) ? members.peek()[key] : Reflect.get(target, key, receiver),
+		get: (target, key, receiver) => {
+			if (isMember(key)) return members.peek()[key];
+			if (DEV && typeof key === 'string' && OBJECT_API.has(key)) warnShadowed(key, members.peek());
+			return Reflect.get(target, key, receiver);
+		},
 		has: (target, key) => isMember(key) || Reflect.has(target, key),
 		// Not a `Computed` to `instanceof`: the proxy fails the polyfill's brand check, so it must not look like one.
 		getPrototypeOf: () => Object.prototype,

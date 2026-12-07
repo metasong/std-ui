@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { effect } from '@std-ui/core';
 import { flushEffects as whenFlushed } from '../../../../../core/src/reactive/effect/test-helpers.js';
 import { store } from '../main.js';
@@ -67,5 +67,24 @@ describe('stateObject.at(key)', () => {
 	it('is typed through features such as check', () => {
 		const tags = store<Tags>({ a: { color: 'red' } }, { depth: 1 });
 		expect(tags.at('a')?.peek()).toEqual({ color: 'red' });
+	});
+});
+
+
+describe('members named like the API (DEV warning)', () => {
+	it('warns once, when obj.name is read and gives the API; unread or escaped members stay quiet', () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const o = store<Record<string, number>>({ zzcheck: 1, changes: 2, peek: 3 }, { depth: 1 });
+		o.set({ zzwith: 3 }); // adding is quiet
+		expect(o._.changes?.peek()).toBe(2); // escapes are quiet
+		expect(o.at('changes')?.peek()).toBe(2);
+		expect(warn).not.toHaveBeenCalled();
+		void o.changes;
+		void o.changes;
+		void o.get; // an API name without a member of that name is quiet
+		const names = warn.mock.calls.map((c) => String(c[0]));
+		warn.mockRestore();
+		expect(names.filter((m) => m.includes("'changes'"))).toHaveLength(1);
+		expect(names).toHaveLength(1);
 	});
 });
