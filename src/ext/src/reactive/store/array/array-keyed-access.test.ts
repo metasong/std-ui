@@ -30,6 +30,25 @@ describe('keyed stateArray: byKey', () => {
 		expect(list.hasKey(2)).toBe(true);
 		expect(list.hasKey(9)).toBe(false);
 		expect(list.byKey(9)).toBeUndefined();
+		expect(list.peekHasKey(2)).toBe(true);
+		expect(list.peekHasKey(9)).toBe(false);
+	});
+
+	it('hasKey is tracked and re-runs only when its key appears or goes; peekHasKey is not', async () => {
+		const list = docs([{ id: 1, title: 'a' }]);
+		const tracked = watch(() => list.hasKey(2));
+		const peeked = watch(() => list.peekHasKey(2));
+		await whenFlushed();
+		list.upsert({ id: 3, title: 'c' }); // another key
+		await whenFlushed();
+		list.upsert({ id: 2, title: 'b' });
+		await whenFlushed();
+		list.upsert({ id: 2, title: 'bb' }); // same key, new value: no change for hasKey
+		await whenFlushed();
+		list.removeKey(2);
+		await whenFlushed();
+		expect(tracked).toEqual([false, true, false]);
+		expect(peeked).toEqual([false]);
 	});
 
 	it('re-runs a reader only when its own key appears or goes', async () => {

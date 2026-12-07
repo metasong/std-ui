@@ -146,8 +146,10 @@ export interface KeyedStateArray<T, N extends ItemNode<T> = ItemNode<T>> extends
 	getByKey(key: unknown): T | undefined;
 	/** Untracked value of the item with that key, or `undefined`. */
 	peekByKey(key: unknown): T | undefined;
-	/** Whether an item has this key. Untracked. */
+	/** Whether an item has this key. Tracked like `byKey`: re-runs only when the key appears or goes. */
 	hasKey(key: unknown): boolean;
+	/** Untracked `hasKey`. */
+	peekHasKey(key: unknown): boolean;
 	/**
 	 * Sets the item with `value`'s key, or appends it when there is none. An existing item keeps its node and gets the
 	 * value (so it does not change the structure or the order). Returns the node.

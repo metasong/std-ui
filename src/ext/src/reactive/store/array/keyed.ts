@@ -73,7 +73,9 @@ export function keyedAccess<T, N extends ItemNode<T>>({ nodes, keyOf, make, muta
 				needKey();
 				return getIndex().get(key)?.peek();
 			};
-			self.hasKey = (key) => {
+			// Tracked like `byKey`: re-runs only when the key appears or goes.
+			self.hasKey = (key) => self.byKey(key) !== undefined;
+			self.peekHasKey = (key) => {
 				needKey();
 				return getIndex().has(key);
 			};
