@@ -3,7 +3,7 @@
 // holding `T`) and, if it has array-only / object-only members, `ArrayExtras` / `ObjectExtras`; then `WithFeature<S, 'name'>` types
 // the tree with it, keeping whatever other features are already on `S`.
 
-import type { StateArray } from '../store/array/index.js';
+import type { KeyedStateArray, StateArray } from '../store/array/index.js';
 import type { StateObject } from '../store/object/index.js';
 
 /** Mixin per feature for a node whose value is `T`. Augmented by each feature's module. */
@@ -26,6 +26,15 @@ type Mixin<K extends Feature, T> = Features<T>[K];
 type ArrayExtra<K extends Feature, U> = K extends keyof ArrayExtras<U> ? ArrayExtras<U>[K] : unknown;
 type ObjectExtra<K extends Feature, T> = K extends keyof ObjectExtras<T> ? ObjectExtras<T>[K] : unknown;
 
+/** The key lookup of a keyed array, re-typed so its items resolve to `WithFeature`; nothing for an unkeyed one. */
+type KeyedMembers<S, U, K extends Feature> = S extends KeyedStateArray<any, any>
+	? {
+			byKey(key: unknown): WithFeature<ItemOf<S>, K> | undefined;
+			peekByKey(key: unknown): WithFeature<ItemOf<S>, K> | undefined;
+			upsert(value: U): WithFeature<ItemOf<S>, K>;
+		}
+	: unknown;
+
 /**
  * A store `S` with feature `K` on every node (members and items too). Built on `S` itself, not
  * rebuilt, so other features already on it are kept.
@@ -36,12 +45,13 @@ export type WithFeature<S, K extends Feature> =
 			{
 				at(index: number): WithFeature<ItemOf<S>, K> | undefined;
 				readonly [index: number]: WithFeature<ItemOf<S>, K> | undefined;
-			} & S &
+			} & KeyedMembers<S, U, K> &
+				S &
 				Mixin<K, U[]> &
 				ArrayExtra<K, U>
 		: S extends StateObject<infer T, infer M, any>
 			? // `_` maps declared members `M`; the `T` keys below are the plain value view. Both must be wrapped.
-				{ readonly _: { readonly [P in keyof M]: WithFeature<M[P], K> } } & {
+				{ readonly _: { readonly [P in keyof M]: WithFeature<M[P], K> }; at(key: string): WithFeature<M[keyof M], K> | undefined } & {
 					readonly [P in keyof T]: WithFeature<S[P & keyof S], K>;
 				} & S &
 					Mixin<K, T> &

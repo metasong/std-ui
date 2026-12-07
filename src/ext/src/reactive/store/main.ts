@@ -11,7 +11,7 @@
 import type { Computed, DepthAware, DepthOptions, State, SignalOptions } from '@std-ui/core';
 
 import { DEV } from '../../dev/flag.js';
-import { rawArray, stateArray, type RawArray, type StateArray } from './array/index.js';
+import { rawArray, stateArray, type KeyedStateArray, type RawArray, type StateArray } from './array/index.js';
 import { stateLeaf, type StateLeaf } from './leaf.js';
 import { assertDepthOptions, isTreeNode, type ItemNode } from './node.js';
 import { rawObject, stateObject, type RawObject, type StateObject } from './object/index.js';
@@ -152,6 +152,12 @@ export type StoreOf<T, O extends DepthOptions = {}> = DepthOf<O> extends infer D
 		: StoreAt<Plain<T>, D, O extends { readonly structure: true } ? true : false>
 	: Store<Plain<T>>;
 
+/** A `key` option: the identity of a list item. */
+type KeyFn = (item: any) => unknown;
+
+/** A list node built with a `key` is a `KeyedStateArray` (lookup and edits by key); any other node is unchanged. */
+export type KeyedOf<S> = S extends StateArray<infer U, infer N> ? KeyedStateArray<U, N> : S;
+
 /**
 * A store is structured state: a tree/list of states.
 *
@@ -182,18 +188,21 @@ export type StoreOf<T, O extends DepthOptions = {}> = DepthOf<O> extends infer D
 // TypeScript can't infer only some type arguments: `store<string[]>(v, { depth: 0 })` gives `T` explicitly, so `O` falls
 // back to `{}` and the result would be typed as a full tree. These overloads take only `T`, so the common option shapes
 // still type correctly when the value type is written out (`store<string[]>([], { depth: 0, structure: true })`).
+export function store<T>(value: T, options: StoreOptions & { readonly depth: 1; readonly structure: true; readonly key: KeyFn }): KeyedOf<StoreOf<T, { readonly depth: 1; readonly structure: true }>>;
+export function store<T>(value: T, options: StoreOptions & { readonly depth: 1; readonly structure?: false; readonly key: KeyFn }): KeyedOf<StoreOf<T, { readonly depth: 1 }>>;
 export function store<T>(value: T, options: StoreOptions & { readonly depth: 0; readonly structure: true }): StoreOf<T, { readonly depth: 0; readonly structure: true }>;
 export function store<T>(value: T, options: StoreOptions & { readonly depth: 0; readonly structure?: false }): StoreOf<T, { readonly depth: 0 }>;
 export function store<T>(value: T, options: StoreOptions & { readonly depth: 1; readonly structure: true }): StoreOf<T, { readonly depth: 1; readonly structure: true }>;
 export function store<T>(value: T, options: StoreOptions & { readonly depth: 1; readonly structure?: false }): StoreOf<T, { readonly depth: 1 }>;
+export function store<T, const O extends DepthOptions = {}>(value: T, options: StoreOptions & O & { readonly key: KeyFn }): KeyedOf<StoreOf<T, O>>;
 export function store<T, const O extends DepthOptions = {}>(value: T, options?: StoreOptions & O): StoreOf<T, O>;
 export function store<T, const O extends DepthOptions = {}>(
 	value: T,
 	options?: StoreOptions & O,
-): StoreOf<T, O> {
+): unknown {
 	if (options !== undefined) assertDepthOptions(options);
 	const { depth = 'all', structure = false, key, ...leafOptions } = options ?? {};
-	return build<unknown>(value, leafOptions, depth, structure, new Set(), key) as unknown as StoreOf<T, O>;
+	return build<unknown>(value, leafOptions, depth, structure, new Set(), key);
 }
 
 /** `ancestors` holds the containers on the current construction path (not every visited one). */

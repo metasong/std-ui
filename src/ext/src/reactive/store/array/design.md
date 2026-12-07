@@ -6,7 +6,10 @@ How `stateArray()` in [`main.ts`](./main.ts) is implemented. For usage, see [`RE
 
 | File | Role |
 | --- | --- |
-| [`main.ts`](./main.ts) | `stateArray`, `StateArray` (`ItemNode` / `readValue` live in [`../node.ts`](../node.ts)) |
+| [`main.ts`](./main.ts) | `stateArray`: the editable array and its mutators (`ItemNode` / `readValue` live in [`../node.ts`](../node.ts)) |
+| [`types.ts`](./types.ts) | `ReadonlyStateArray`, `StateArray`, `KeyedStateArray`, `StateArrayOptions` |
+| [`read-side.ts`](./read-side.ts) | The reads, `length`, `at`, rows for `map()`, `filter` / `toSorted` / `map`; shared with derived arrays |
+| [`keyed.ts`](./keyed.ts) | `byKey`, `upsert`, `upsertMany`, `removeKey(s)` and the key checks `set` / `push` / `splice` share |
 | [`index.ts`](./index.ts) | Re-exports |
 | [`array.test.ts`](./array.test.ts) | Behavior and granularity tests |
 
@@ -71,6 +74,17 @@ instance is what notifies `()`.
   the last slot as length changes, so it gets its own cache entry. Normalizing would need an untracked
   length (stale) or a tracked one (defeats the cache).
 - `length` is `computed(() => nodes.get().length)` — does **not** read item values, only structure.
+
+## Keyed access
+
+With a `key` option, `index` maps key to node. It is built lazily from `nodes.peek()` and dropped in `commit()`, the one
+place that writes `nodes` (`set()` and `mutate()`), before the notification, so a reader never sees a stale index.
+`byKey(k)` is one cached `computed` per key that reads `nodes.get()` and looks `k` up in the index: like `at(i)` it only
+re-runs its dependents when the node changes. `upsertMany` validates (no repeated key, no node values for existing keys),
+`set`s existing nodes in place (no structural notification), and appends the new nodes in one `mutate`. `removeKeys`
+removes from the highest index down inside one `mutate`, so each recorded `Remove` index is valid for `map()`. Note: the
+splice must not be an argument of `changeLog?.record(...)`, because `?.` skips evaluating its arguments when there is no
+log.
 
 ## Integration with `state`
 

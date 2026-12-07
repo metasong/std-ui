@@ -7,7 +7,7 @@
 //   - `obj.get({ depth: 1 })` also re-runs on a leaf member's value change; `{ depth: 'all' }` on any member's, recursively;
 //   - `obj.key` is the member node itself (untracked access), e.g. `obj.user.label.set('x')`.
 
-import { computed, markSignal, state, type DepthAware, type DepthOptions, type State } from '@std-ui/core';
+import { computed, markSignal, state, type Computed, type DepthAware, type DepthOptions, type State } from '@std-ui/core';
 import {
 	addWith,
 	assertAcyclic,
@@ -45,6 +45,13 @@ export interface StateObject<T, M = Members, P = Partial<T>> extends Extendable,
 	/** Removes the member `key`; returns whether anything was removed. */
 	delete(key: string): boolean;
 	/**
+	 * The member node for `key`, tracked, or `undefined` while there is none (also while the object is cleared). It
+	 * re-runs only when that key appears, is deleted, or the object is replaced or cleared, not for other keys, and not
+	 * for a value change inside the member: read the node for that. Unlike `obj.key` it is safe for a key that may not
+	 * exist yet or whose name collides with the API (`at`, `get`, ...). Like `list.at(i)` for an array.
+	 */
+	at(key: string): M[keyof M] | undefined;
+	/**
 	 * Members only, with no API names: `obj._.check` is the member `check` even though `obj.check`
 	 * is the validation API (once `check()` has been applied). Untracked, like `obj.key`. A member named `_` is `obj._._`.
 	 */
@@ -54,7 +61,10 @@ export interface StateObject<T, M = Members, P = Partial<T>> extends Extendable,
 // Names reserved on the node: members share its property namespace (`obj.member`), and both
 // `obj.api()` and `obj.member.api()` use the same property access, so API names must win over keys.
 // `check` is reserved even though `check()` is a separate feature, so adding it never shadows a member.
-export const OBJECT_API = new Set(['get', 'set', 'update', 'peek', 'delete', 'with', 'check', 'changes', '_']);
+const BASE_API = ['get', 'set', 'update', 'peek', 'delete', 'with', 'check', 'changes', '_'];
+export const OBJECT_API = new Set([...BASE_API, 'at']);
+/** The names a `rawObject` reserves: it has no `at()`, since its members are bare values, not nodes. */
+export const RAW_OBJECT_API = new Set(BASE_API);
 const hasOwn = (o: object, key: PropertyKey): boolean => Object.prototype.hasOwnProperty.call(o, key);
 
 export function stateObject<T, M = Members, P = Partial<T>>(
@@ -125,6 +135,22 @@ export function stateObject<T, M = Members, P = Partial<T>>(
 		delete m[key];
 		members.set(m);
 		return true;
+	};
+
+	// One cached computed per requested key: dependents re-run only when the node under that key changes (`Object.is`),
+	// not on every membership edit. `members` is edited in place and notifies each time, which re-checks every cached key
+	// cheaply and cuts off at the computed.
+	const atCache = new Map<string, Computed<ItemNode<unknown> | undefined>>();
+	self.at = (key) => {
+		let c = atCache.get(key);
+		if (!c) {
+			c = computed(() => {
+				const m = members.get();
+				return !empty && hasOwn(m, key) ? m[key] : undefined;
+			});
+			atCache.set(key, c);
+		}
+		return c.get() as M[keyof M] | undefined;
 	};
 
 	addWith(self);

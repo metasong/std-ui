@@ -3,7 +3,7 @@
 
 import { computed, markSignal, state, type DepthAware, type DepthOptions, type State } from '@std-ui/core';
 import { addWith, assertNotNode, depthRead, markTreeNode, RAW, type Extendable } from '../node.js';
-import { OBJECT_API } from './main.js';
+import { RAW_OBJECT_API as OBJECT_API } from './main.js';
 
 export type RawObject<T> = Extendable &
 	DepthAware<T> & {

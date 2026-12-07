@@ -39,7 +39,8 @@ user.get();                       // { label: 'Grace', age: 30 } (tracks replace
 | `obj.set(partial)` | Patch existing members, add unknown keys; `set(undefined \| null)` clears. |
 | `obj.update(fn)` | `set(fn(peek()))`, returns the new snapshot. |
 | `obj.delete(key)` | Remove a member; returns whether anything was removed. |
-| `obj.key` | Untracked member node. API names win over same-named members. |
+| `obj.at(key)` | Tracked member node, or `undefined` while there is none (also while the object is cleared). Re-runs only when that key appears, is deleted, or the object is replaced or cleared, not for other keys and not for a value change inside the member (read the node for that). Safe for a key that may not exist yet or that collides with an API name. The key counterpart of `list.at(i)`. |
+| `obj.key` | Untracked member node. API names win over same-named members (`at` is one of them; use `obj.at('at')` or `obj._.at`). |
 | `obj._.key` | Untracked member node from a members-only view with no API names. Use it when a key collides with the API (`obj._.check`); a member named `_` is `obj._._`. |
 | `obj.check.validators` / `errors.get()` / `errors.all.get()` / `valid.get()` | Validation, see [`../README.md`](../README.md#validation). These names are reserved like `set` / `delete`. |
 | `obj.changes.dirty.get()` / `reset(next?)` | Change tracking against the initial value, see [`../README.md`](../README.md#change-tracking-dirty-and-reset). `changes` is a reserved name. |

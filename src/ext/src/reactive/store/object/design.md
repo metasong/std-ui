@@ -23,6 +23,13 @@ How `stateObject()` in [`main.ts`](./main.ts) is implemented. For usage, see [`R
 - Only swap the record when membership changed, so a patch of existing members notifies just those
   members and untouched siblings keep their deep value identity.
 
+## `at(key)`
+
+One cached `computed` per requested key reads `members.get()` and returns the member under that key (or `undefined`,
+also while `empty`). `members` notifies on every membership edit, which re-checks each cached key cheaply; the default
+`Object.is` equality cuts off, so a reader re-runs only when the node under its key changes. A `rawObject` has no `at()`
+(its members are bare values), so it does not reserve the name.
+
 ## Member access
 
 A `Proxy` `get` / `has` trap returns `members.peek()[key]` (untracked) when `key` is an own member

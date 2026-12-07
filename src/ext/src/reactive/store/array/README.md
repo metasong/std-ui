@@ -125,6 +125,26 @@ For lists that reorder or splice in the middle, pair `@store()` with keyed rende
 
 `stateArray(list, makeItem, { key: item => item.id })` makes `set()` / `update()` match new values to existing nodes by key. A match keeps its node and takes the new value; a new key makes a node; a missing key drops one; the nodes follow the new order. A sort or a refetch therefore keeps each item's node, and [`map()`](../../../../../core/src/element/template/directives/structure/map/README.md) keeps its DOM. Keys must be unique: a duplicate in `set`, `push`, `unshift` or `splice` throws. A key that `splice` removes can be reused in the same call.
 
+### Looking up and editing by key
+
+A list made with a `key` is a `KeyedStateArray`, also a keyed collection. `stateArray(..., { key })` and `store(list, { depth, key })` return that type; without a `key` the members below are a type error (and throw a `TypeError` if reached anyway):
+
+| Member | Role |
+| --- | --- |
+| `list.byKey(key)` | Tracked node of the item with that key, or `undefined`. Re-runs only when the node under that key changes (the key appears, is removed, or a `set()` drops it), not for other keys, and not for a value change inside the node (read the node for that). One computed is cached per key, like `at(i)`. |
+| `list.peekByKey(key)` | The same, untracked. |
+| `list.upsert(value)` | Sets the item with `value`'s key, or appends it. An existing item keeps its node and its position. Returns the node. |
+| `list.upsertMany(values)` | `upsert` for several values; the new ones are appended in one edit, so a structure read re-runs once. A repeated key throws and nothing changes. |
+| `list.removeKey(key)` / `list.removeKeys(keys)` | Remove by key (one edit for many); unknown keys are ignored. |
+
+```ts
+const docs = store<Doc[]>([], { depth: 1, key: (d) => d.id }); // each item is one leaf holding the whole doc
+docs.upsertMany(page);                       // new docs are appended, known ones replaced in place
+effect(() => show(docs.byKey(5)?.get()));    // re-runs when doc 5 arrives, changes or is removed, not for doc 6
+```
+
+An item's key must not change after it is added: remove the item and add a new one. A key lookup uses an index that is rebuilt on the first keyed read after any change to the list (one pass over the items).
+
 The list is also a `RowSource` (member `[ROWS]`), which is how `map()` follows its nodes. It also has `[CHANGES]`, a reader of the structural edits (insert, remove, move) since the reader was made, so `map()` patches only the rows an edit touched. `set()`, or a reader that falls far behind, makes `map()` diff the whole list once. Derived arrays (`filter`, `toSorted`, `map`) have no `[CHANGES]` and are always diffed. Nothing is logged while no `map()` follows the list.
 
 ## `set()` vs wholesale leaf replace
