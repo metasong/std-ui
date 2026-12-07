@@ -68,9 +68,14 @@ export function keyedAccess<T, N extends ItemNode<T>>({ nodes, keyOf, make, muta
 				}
 				return c.get();
 			};
+			self.getByKey = (key) => self.byKey(key)?.get();
 			self.peekByKey = (key) => {
 				needKey();
-				return getIndex().get(key);
+				return getIndex().get(key)?.peek();
+			};
+			self.hasKey = (key) => {
+				needKey();
+				return getIndex().has(key);
 			};
 			self.upsertMany = (values) => {
 				needKey();

@@ -10,7 +10,7 @@ export {
 	type StoreOf,
 	type StoreOptions,
 } from './main.js';
-export { type StateLeaf } from './leaf.js';
+export { stateLeaf, type StateLeaf } from './leaf.js';
 export { toStore, type ToStore } from './to-store.js';
 export { stateArray, rawArray, type RawArray, type RawArrayOptions, type StateArray, type KeyedStateArray, type StateArrayOptions, type ReadonlyStateArray, type ReadNode } from './array/index.js';
 export { stateObject, rawObject, type RawObject, type StateObject } from './object/index.js';

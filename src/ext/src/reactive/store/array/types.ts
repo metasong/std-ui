@@ -139,8 +139,15 @@ export interface KeyedStateArray<T, N extends ItemNode<T> = ItemNode<T>> extends
 	 * other keys and not for a value change inside the node: read the node for that. Like `at(i)`, by key.
 	 */
 	byKey(key: unknown): N | undefined;
-	/** Untracked `byKey`. */
-	peekByKey(key: unknown): N | undefined;
+	/**
+	 * Tracked value of the item with that key, or `undefined`: `byKey(key)?.get()` in one step. Re-runs when the key
+	 * appears or goes, or the item is replaced. For an item that is an object node read it with `byKey(key)?.get({ depth })`.
+	 */
+	getByKey(key: unknown): T | undefined;
+	/** Untracked value of the item with that key, or `undefined`. */
+	peekByKey(key: unknown): T | undefined;
+	/** Whether an item has this key. Untracked. */
+	hasKey(key: unknown): boolean;
 	/**
 	 * Sets the item with `value`'s key, or appends it when there is none. An existing item keeps its node and gets the
 	 * value (so it does not change the structure or the order). Returns the node.

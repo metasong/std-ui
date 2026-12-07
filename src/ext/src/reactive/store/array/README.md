@@ -132,7 +132,9 @@ A list made with a `key` is a `KeyedStateArray`, also a keyed collection. `state
 | Member | Role |
 | --- | --- |
 | `list.byKey(key)` | Tracked node of the item with that key, or `undefined`. Re-runs only when the node under that key changes (the key appears, is removed, or a `set()` drops it), not for other keys, and not for a value change inside the node (read the node for that). One computed is cached per key, like `at(i)`. |
-| `list.peekByKey(key)` | The same, untracked. |
+| `list.getByKey(key)` | Tracked value of that item, or `undefined`: `byKey(key)?.get()` in one step. |
+| `list.peekByKey(key)` | Untracked value of that item, or `undefined`. |
+| `list.hasKey(key)` | Whether an item has this key (untracked). |
 | `list.upsert(value)` | Sets the item with `value`'s key, or appends it. An existing item keeps its node and its position. Returns the node. |
 | `list.upsertMany(values)` | `upsert` for several values; the new ones are appended in one edit, so a structure read re-runs once. A repeated key throws and nothing changes. |
 | `list.removeKey(key)` / `list.removeKeys(keys)` | Remove by key (one edit for many); unknown keys are ignored. |

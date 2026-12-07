@@ -30,7 +30,6 @@ type ObjectExtra<K extends Feature, T> = K extends keyof ObjectExtras<T> ? Objec
 type KeyedMembers<S, U, K extends Feature> = S extends KeyedStateArray<any, any>
 	? {
 			byKey(key: unknown): WithFeature<ItemOf<S>, K> | undefined;
-			peekByKey(key: unknown): WithFeature<ItemOf<S>, K> | undefined;
 			upsert(value: U): WithFeature<ItemOf<S>, K>;
 		}
 	: unknown;

@@ -25,7 +25,10 @@ describe('keyed stateArray: byKey', () => {
 	it('finds a node by key, tracked and untracked', () => {
 		const list = docs([{ id: 1, title: 'a' }, { id: 2, title: 'b' }]);
 		expect(list.byKey(2)).toBe(list[1]);
-		expect(list.peekByKey(1)).toBe(list[0]);
+		expect(list.peekByKey(1)).toEqual({ id: 1, title: 'a' });
+		expect(list.getByKey(2)).toEqual({ id: 2, title: 'b' });
+		expect(list.hasKey(2)).toBe(true);
+		expect(list.hasKey(9)).toBe(false);
 		expect(list.byKey(9)).toBeUndefined();
 	});
 
@@ -138,7 +141,7 @@ describe('keyed stateArray: upsert and remove', () => {
 		expect(list.removeKey(2)).toBe(true);
 		expect(list.removeKeys([4, 1, 9])).toBe(2);
 		expect(list.peek()).toEqual([{ id: 3, title: 'c' }]);
-		expect(list.peekByKey(2)).toBeUndefined();
+		expect(list.hasKey(2)).toBe(false);
 	});
 
 	it('keeps a keyed object-item list working with store()', () => {
