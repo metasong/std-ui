@@ -63,7 +63,7 @@ export interface StateObject<T, M = Members, P = Partial<T>> extends Extendable,
 // Names reserved on the node: members share its property namespace (`obj.member`), and both
 // `obj.api()` and `obj.member.api()` use the same property access, so API names must win over keys.
 // `check` is reserved even though `check()` is a separate feature, so adding it never shadows a member.
-const BASE_API = ['get', 'set', 'update', 'peek', 'delete', 'with', 'check', 'changes', '_'];
+const BASE_API = ['get', 'set', 'update', 'peek', 'delete', 'with', 'pipe', 'check', 'changes', '_'];
 export const OBJECT_API = new Set([...BASE_API, 'at']);
 /** The names a `rawObject` reserves: it has no `at()`, since its members are bare values, not nodes. */
 export const RAW_OBJECT_API = new Set(BASE_API);

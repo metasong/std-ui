@@ -1,5 +1,4 @@
 export { toSignal } from './to-signal.js';
-export { fromEvent, fromEventState } from './from-event.js';
 export type {
 	InteropObservable,
 	PartialObserver,

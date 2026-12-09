@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fromEvent, fromEventState } from './from-event.js';
-import { toSignal } from './to-signal.js';
+import { toSignal } from '../to-signal/to-signal.js';
 
 describe('fromEvent', () => {
 	it('tracks the latest event and detaches on dispose', () => {

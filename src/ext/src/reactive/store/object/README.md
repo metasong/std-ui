@@ -51,4 +51,4 @@ user.get();                       // { label: 'Grace', age: 30 } (tracks replace
   changes; read `get({ depth: 'all' })` (or the member) for those.
 - Members added at runtime are not part of the static type.
 
-In dev builds a member whose name is an API name (`get`, `set`, `update`, `peek`, `delete`, `with`, `check`, `changes`, `at`, `_`) logs a one-time warning the first time obj.name is read (and gives the API), naming the escapes (`obj._.name`, `obj.at('name')`). The member still works; release builds skip the check.
+In dev builds a member whose name is an API name (`get`, `set`, `update`, `peek`, `delete`, `with`, `pipe`, `check`, `changes`, `at`, `_`) logs a one-time warning the first time obj.name is read (and gives the API), naming the escapes (`obj._.name`, `obj.at('name')`). The member still works; release builds skip the check.

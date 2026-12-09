@@ -2,6 +2,7 @@
 // `Signal.Computed` from `signal-polyfill` plus `peek()`.
 
 import { Signal } from 'signal-polyfill';
+import { installPipe, type PipeFrom } from './pipe.js';
 import { untrack } from './tracking.js';
 import type { SignalOptions } from './state.js';
 import type { ReadableSignal } from './signal-type.js';
@@ -25,7 +26,10 @@ export class Computed<T> extends Signal.Computed<T> implements ReadableSignal<T>
 	with<R>(feature: (node: this) => R): R {
 		return feature(this);
 	}
+	/** `pipe(this, ...ops)`: runs this signal through operators, one signal per stage. See `./pipe.ts`. */
+	declare readonly pipe: PipeFrom<this>;
 }
+installPipe(Computed.prototype);
 
 /** Creates a read-only derived value, lazily re-run whenever a signal/computed it reads changes.
  * `options.equals` (default `Object.is`) is checked against the previous value on recompute, same

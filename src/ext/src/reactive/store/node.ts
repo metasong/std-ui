@@ -1,6 +1,15 @@
 // Shared contract between the tree's container nodes (./array, ./object) and their children.
 
-import { computed, DEPTH_AWARE, isDepthAware, isSignalLike, type DepthAware, type DepthOptions } from '@std-ui/core';
+import {
+	computed,
+	DEPTH_AWARE,
+	isDepthAware,
+	isSignalLike,
+	pipe as corePipe,
+	type DepthAware,
+	type DepthOptions,
+	type PipeFrom,
+} from '@std-ui/core';
 import { DEV } from '../../dev/flag.js';
 
 /**
@@ -27,14 +36,22 @@ export function markTreeNode(node: object): void {
  */
 export interface Extendable {
 	with<R>(feature: (node: this) => R): R;
+	/** `pipe(node, ...ops)`: runs the node through operators, as `state().pipe()` does. */
+	pipe: PipeFrom<this>;
 }
 
-/** Gives a node its `with()` method. */
+// One shared function: `pipe` is called through the node, so `this` is the node.
+function pipeMethod(this: unknown, ...ops: Array<(source: any) => any>): unknown {
+	return (corePipe as (source: unknown, ...ops: Array<(source: any) => any>) => unknown)(this, ...ops);
+}
+
+/** Gives a node its `with()` and `pipe()` methods. */
 export function addWith(node: object): void {
 	// `this`, not `node`: object / array nodes are proxies, and a feature must get the one the user holds.
 	(node as { with?: unknown }).with = function (this: unknown, feature: (node: unknown) => unknown) {
 		return feature(this);
 	};
+	(node as { pipe?: unknown }).pipe = pipeMethod;
 }
 
 /** Hidden slot holding a leaf's `equals` option, for features (`changes`) that compare values. */

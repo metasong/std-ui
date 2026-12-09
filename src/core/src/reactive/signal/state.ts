@@ -5,6 +5,7 @@
 import { Signal } from 'signal-polyfill';
 import { DEV } from '../../dev/flag.js';
 import { once } from '../../dev/once.js';
+import { installPipe, type PipeFrom } from './pipe.js';
 import type { ReadableSignal, WritableSignal } from './signal-type.js';
 import { untrack } from './tracking.js';
 
@@ -39,7 +40,10 @@ export class State<T> extends Signal.State<T> implements WritableSignal<T>, Read
 	with<R>(feature: (node: this) => R): R {
 		return feature(this);
 	}
+	/** `pipe(this, ...ops)`: runs this signal through operators, one signal per stage. See `./pipe.ts`. */
+	declare readonly pipe: PipeFrom<this>;
 }
+installPipe(State.prototype);
 
 // DEV only: writing a signal that the running computed/effect body has already read leaves that
 // body stale (the polyfill marks it clean after its own write; nothing re-runs it, nothing throws).

@@ -1,4 +1,4 @@
-import type { Subscribable } from './types.js';
+import type { Subscribable } from '../to-signal/types.js';
 
 /** Emits each event. Never completes or errors, so only `dispose()` detaches the listener. */
 export function fromEvent<E extends Event = Event>(
