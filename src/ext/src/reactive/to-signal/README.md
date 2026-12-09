@@ -105,6 +105,23 @@ const user = toSignal(
 - Same options and return type as `toSignal(source)`; `dispose()` stops the effect and the current subscription.
 - Like `toSignal(source)`, it throws inside a reactive context (create it once).
 
+## DOM events: `fromEvent` / `fromEventState`
+
+`EventTarget` has no `subscribe`, so wrap it in one of these `Subscribable` helpers and pass the result to `toSignal`.
+
+| Helper | Emits |
+|--------|-------|
+| `fromEvent(target, type[, listenerOptions])` | Each event. Nothing until the first one, so set `initialValue`. |
+| `fromEventState(target, type, read[, listenerOptions])` | `read()` on subscribe and after every event. Use it for state that changes with an event. |
+
+```ts
+const width = toSignal(fromEventState(window, 'resize', () => innerWidth));
+const lastClick = toSignal(fromEvent<MouseEvent>(button, 'click'), { initialValue: null });
+```
+
+- Neither completes or errors; only `dispose()` (or `onCleanup`) removes the listener.
+- `listenerOptions` is `AddEventListenerOptions`; the same object is used to remove the listener.
+
 ## Files
 
 | File | Role |
@@ -112,4 +129,5 @@ const user = toSignal(
 | [`types.ts`](./types.ts) | Public types |
 | [`subscribable.ts`](./subscribable.ts) | Promise / `Symbol.observable` normalization |
 | [`to-signal.ts`](./to-signal.ts) | `toSignal()` implementation |
+| [`from-event.ts`](./from-event.ts) | `fromEvent` / `fromEventState` DOM event sources |
 | [`index.ts`](./index.ts) | Package exports |
