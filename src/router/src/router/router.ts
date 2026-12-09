@@ -168,7 +168,8 @@ export class Router {
 	// ---- entry point 1: the browser navigates (link click, back/forward, navigation.navigate) ----
 
 	#onNavigate(e: NavigateEventLike): void {
-		if (!e.canIntercept || e.hashChange || e.downloadRequest !== null || e.formData) return;
+		// A reload is the app asking the browser to start over (`location.reload()`): intercepting it would keep the old page.
+		if (!e.canIntercept || e.hashChange || e.downloadRequest !== null || e.formData || e.navigationType === 'reload') return;
 		const url = new URL(e.destination.url);
 		const pathname = this.toAppPath(url.pathname);
 		if (pathname === null) return;
