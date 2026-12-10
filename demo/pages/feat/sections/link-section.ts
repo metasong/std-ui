@@ -28,11 +28,11 @@ export class DemoFeatLinkDirective extends UIElement {
 			return t`
 				<div>
 					<div class="demo-block">
-						<h4>One-way (default)</h4>
+						<h4>One-way (twoWay: false)</h4>
 						<p>
 							<button type="button" @click=${() => this.oneWay.update((n) => n + 1)}>source +1</button>
 							source: <b>${this.oneWay}</b>
-							<demo-feat-link-field .value=${link(this.oneWay)}></demo-feat-link-field>
+							<demo-feat-link-field .value=${link(this.oneWay, { twoWay: false })}></demo-feat-link-field>
 							typing in the field does not change the source
 						</p>
 					</div>
@@ -45,7 +45,6 @@ export class DemoFeatLinkDirective extends UIElement {
 							<br />
 							Fahrenheit (field):
 							<demo-feat-link-field .value=${link(this.celsius, {
-								twoWay: true,
 								convert: (c: number) => c * 9 / 5 + 32,
 								convertBack: (f: number) => (f - 32) * 5 / 9,
 							})}></demo-feat-link-field>
@@ -57,7 +56,7 @@ export class DemoFeatLinkDirective extends UIElement {
 						<p>
 							<button type="button" @click=${() => this.followed.update((n) => n + 1)}>source +1</button>
 							source: <b>${this.followed}</b>
-							<demo-feat-link-field .value=${link(this.followed, { cut: { toTarget: 'target' } })}></demo-feat-link-field>
+							<demo-feat-link-field .value=${link(this.followed, { twoWay: false, cut: { toTarget: 'target' } })}></demo-feat-link-field>
 							edit the field once and the source stops reaching it
 						</p>
 					</div>

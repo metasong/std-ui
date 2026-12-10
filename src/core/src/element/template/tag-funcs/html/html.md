@@ -43,6 +43,17 @@ t`<p>${this.count}</p><p id=${this.id} ?hidden=${this.hidden}>${this.title}</p>`
 - A signal inside a composed attribute (`class="a ${this.kind} b"`) is followed too; the other values are plain.
 - `.prop=${sig}` hands the element the signal's value and keeps it updated. Wrap the signal in `raw()` to hand the
   element the signal object itself: `.source=${raw(this.series)}`. `raw()` also works as an argument of a `ResolvingDirective` ([`signal-args.md`](../../directives/signal-args.md)); in other positions it means nothing (DEV warns).
+- **When the property itself holds a writable signal** (`readonly level = state('')` on the child), a `.prop`
+  binding never replaces it; the value is written through `.set()`. The signal instance stays the same.
+
+  | Binding | Effect on `el.level` (a `State`) |
+  |---|---|
+  | `.level=${'x'}` | `level.set('x')` |
+  | `.level=${src}` | follows `src`; each change calls `level.set(src.get())` (one-way) |
+  | `.level=${link(src)}` | linked both ways (`twoWay: false` for one-way), see [`link`](../../directives/link/README.md) |
+  | `.level=${raw(src)}` | `level.set(src)`: the signal object becomes the *value* (a `State<State<T>>`), not an alias |
+
+  There is no way to replace the child's signal with `src` itself; use `link()` for that intent.
 - A function in a child position is not called (DEV warns): call it yourself or pass a `computed()`.
 - A bare signal does not re-run `updated()` / `firstUpdated()`: those run after `template()`, and `template()` did not
   re-run. See [`../../signal-binding-plan.md`](../../signal-binding-plan.md) for the design and measurements.

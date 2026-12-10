@@ -47,10 +47,12 @@ class LinkDirective extends Directive {
 			}
 			return noChange;
 		}
+		// Two-way unless the caller opts out, or `convert` has no `convertBack` (the way back would write an unconverted value).
+		const twoWay = options.twoWay ?? (options.convert === undefined || options.convertBack !== undefined);
 		const key: LinkKey = {
 			source,
 			target,
-			twoWay: options.twoWay,
+			twoWay,
 			hasConvert: options.convert !== undefined,
 			hasConvertBack: options.convertBack !== undefined,
 			cutToTarget: options.cut?.toTarget,
@@ -61,7 +63,7 @@ class LinkDirective extends Directive {
 		this.#key = key;
 		// Untracked: the first sync reads and writes signals, which must not subscribe the render effect to them.
 		this.#unlink = untrack(() => linkSignal(source, target, {
-			twoWay: options.twoWay,
+			twoWay,
 			convert: key.hasConvert ? v => this.#options.convert!(v) : undefined,
 			convertBack: key.hasConvertBack ? v => this.#options.convertBack!(v) : undefined,
 			cut: options.cut,
@@ -81,13 +83,15 @@ class LinkDirective extends Directive {
 
 /**
  * Links a source signal to the signal held by an element property, with `linkSignal(source, target, options)`:
- * one-way by default, `twoWay: true` to write back, plus `convert`, `convertBack` and `cut`. Unlike `.prop=${sig}`
- * (which writes the value) and `bind()` (value sync driven by a DOM event), both sides stay signals and no event is
- * involved. The link is removed when the binding is torn down.
+ * two-way by default (`twoWay: false` for one-way; also one-way when `convert` is given without `convertBack`),
+ * plus `convert`, `convertBack` and `cut`. Unlike `.prop=${sig}` (which writes the value) and `bind()` (value sync
+ * driven by a DOM event), both sides stay signals and no event is involved. The link is removed when the binding is
+ * torn down.
  *
  * ```ts
  * t`<my-slider .level=${link(form.level)}></my-slider>`
- * t`<my-slider .level=${link(form.level, { twoWay: true, convert: v => v * 10, convertBack: v => v / 10 })}></my-slider>`
+ * t`<my-slider .level=${link(form.level, { twoWay: false })}></my-slider>`
+ * t`<my-slider .level=${link(form.level, { convert: v => v * 10, convertBack: v => v / 10 })}></my-slider>`
  * ```
  */
 export const link = directive(LinkDirective);

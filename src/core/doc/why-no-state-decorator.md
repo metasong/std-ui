@@ -51,6 +51,41 @@ It also removed the machinery that existed to swap a field for an accessor (`fie
 `applyFieldStore()` / `createStore()`, the `addInitializer` + `Object.defineProperty` wiring, and the
 `onInitialValue` hook `@attribute()` used for converter inference).
 
+### 4. Reconsidered and rejected: `@state()` as sugar for a getter/setter pair
+
+Goal: replace the hand-written pair
+
+```ts
+#open = state(false);
+get open() { return this.#open.get(); }
+set open(value: boolean) { this.#open.set(value); }
+```
+
+with `@state() open = false` (plain `el.open` read/write, a signal behind it). The open problem was how to
+reach the signal with types: `b.sig` cannot exist on a primitive, so it needs a side channel.
+
+| Idea | Why it fails |
+|---|---|
+| `el.sig('b')` | String key; nothing ties it to `@state` fields, so a typo or a plain field compiles and throws at runtime. |
+| `el.$.b` (mapped type over `this`) | Lists every field, `@state` or not. |
+| Phantom brand `b: Field<boolean> = true`, decorator typed to accept only branded fields | Works in theory, but the annotation replaces inference and is as long as `#open = state(false)`; adds a brand type, a reserved `$` member on `UIElement` (breaks "no extra members"), a Proxy, and the accessor machinery removed in step 3. Object/array fields would lose per-leaf reactivity behind an accessor. |
+
+Reasons for rejecting:
+
+- **Same typing wall as step 2.** A decorator cannot change a field's declared type. Every workaround moves
+  the cost into an annotation, a side object or a string key.
+- **Almost nothing saved.** It trades 3 lines for a brand annotation plus new public surface.
+- **Hidden reactivity.** `this.open` in a template silently subscribes; a plain-looking read that tracks is
+  the trap of step 1.
+- **The pair is not needed.** A `.prop` binding already writes through `.set()` when the property holds a
+  writable signal ([`write-property.ts`](../src/element/template/custom-attributes/property/write-property.ts)), so a
+  public `readonly open = state(false)` works with `.open=${true}`, `.open=${sig}` and `.open=${link(sig)}`
+  (tests: [`property-part.test.ts`](../src/element/template/custom-attributes/property/property-part.test.ts)).
+  The only thing lost is plain JS `el.open = true` (write `el.open.set(true)`), which is what the type says.
+
+If plain assignment from outside JS is a hard requirement for one field, write the accessor pair by hand for
+that field.
+
 ## What replaced each old responsibility
 
 | Old responsibility | Now |

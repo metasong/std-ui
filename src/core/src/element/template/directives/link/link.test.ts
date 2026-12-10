@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 describe('link directive', () => {
-	it('links the source to the signal in the property, one-way by default', async () => {
+	it('links both ways by default', async () => {
 		const s = state('s0');
 		const { target } = mount(() => html`<link-test-target .level=${link(s)}></link-test-target>`);
 		expect(target.level.get()).toBe('s0');
@@ -34,15 +34,23 @@ describe('link directive', () => {
 		expect(target.level.get()).toBe('s1');
 		target.level.set('t2');
 		await whenFlushed();
-		expect(s.get()).toBe('s1');
+		expect(s.get()).toBe('t2');
 	});
 
-	it('twoWay writes the property signal back to the source', async () => {
+	it('twoWay: false keeps it one-way', async () => {
 		const s = state('s0');
-		const { target } = mount(() => html`<link-test-target .level=${link(s, { twoWay: true })}></link-test-target>`);
+		const { target } = mount(() => html`<link-test-target .level=${link(s, { twoWay: false })}></link-test-target>`);
 		target.level.set('t1');
 		await whenFlushed();
-		expect(s.get()).toBe('t1');
+		expect(s.get()).toBe('s0');
+	});
+
+	it('convert without convertBack stays one-way', async () => {
+		const s = state('s0');
+		const { target } = mount(() => html`<link-test-target .level=${link(s, { convert: v => v + '!' })}></link-test-target>`);
+		target.level.set('t1');
+		await whenFlushed();
+		expect(s.get()).toBe('s0');
 	});
 
 	it('does not relink on re-render, so a cut stays cut', async () => {
