@@ -110,9 +110,10 @@ const icon = t`<svg viewBox="0 0 10 10"><path d="M0 0L10 10" /></svg>`;
 | Option | Verdict |
 |---|---|
 | **Remove `svg`; always write whole `<svg>` in one `t`** | Simplest, but you cannot split shapes into reusable templates or loops. |
-| **Each fragment carries its own `<svg>` wrapper** (`` t`<svg><circle/></svg>` ``) | Works, but creates a nested `<svg>` per piece. Each nested `<svg>` is a separate viewport, so `x`, `y`, `viewBox` and sizing behave differently. |
+| **Each fragment carries its own `<svg>` wrapper** (`` t`<svg><circle/></svg>` ``) | Valid, but adds an extra `<svg>` element per piece. Each nested `<svg>` is an embedded viewport with its own coordinate system and clipping, so shapes no longer share the parent's coordinates. |
 | **Detect SVG tag names and use `createElementNS`** | The factory would need a list of SVG tags, and it conflicts with parsing from a string. |
-| **Wrap-and-unwrap behind an `svg` tag (chosen)** | Small, isolated, correct namespace, no nested viewports. |
+| **Wrap-and-unwrap behind an `svg` tag (chosen)** | Small, isolated, correct namespace, no extra elements, shared coordinates. |
+| **`svg.root(attrs)`: keep the wrapper `<svg>` and apply attrs** | Built, then removed. See "Removed: `svg.root`" below. |
 
 ## Limitations
 
@@ -132,3 +133,35 @@ const icon = t`<svg viewBox="0 0 10 10"><path d="M0 0L10 10" /></svg>`;
 - Browser demo: the "SVG" section of the feature demo (`demo/pages/tour/sections/svg-section.ts`) shows
   both cases side by side. Plain `t` circles are 0x0 and `svg` circles are 40x40 and drawn. Layout size is
   only observable in a real browser, because jsdom has no layout.
+
+## Final API
+
+Two ways to write SVG, no options:
+
+| Markup | Tag |
+|---|---|
+| A whole `<svg>...</svg>` in one template | `t` |
+| Fragments interpolated into an `<svg>` you wrote | `svg` |
+
+`svg` (in `svg.ts`, re-exported from `index.ts`) is a plain tag function with no options. The host `<svg>`, and its
+`width`, `height`, `viewBox`, `x` and `y`, are always written by the user in a `t` template. See `svg.md` for usage.
+
+## Removed: `svg.root`
+
+`svg.root(attrs)` was implemented, then removed. It kept the temporary `<svg>` wrapper as the rendered root and set
+`attrs` on it, so a fragment drew without a hand-written host:
+
+```ts
+svg.root({ width: 240, height: 80 })`<circle r="20" />` // <svg width="240" height="80"><circle .../></svg>
+```
+
+Why it was removed:
+
+- **Little gain:** the user can already write `` t`<svg width="240" height="80">${fragment}</svg>` ``. `svg.root` saved one line.
+- **Static attrs:** `attrs` were applied once, when the template was instantiated, and not baked into the shared
+  cached template. A re-render with the same `strings` skipped instantiate, so changed attrs were ignored. Every other
+  binding updates, so this was a trap. Making them reactive needed marker attributes on the wrapper, more Builder work.
+- **Cost:** a new template type `'svg-root'`, an exception in `unwrapContent`, a `rootAttrs` field on `TemplateResult`,
+  and an `instantiateResult` helper that the three `getTemplate` + `instantiate` callers had to use.
+
+Nested `<svg>` is valid and was not the reason. Revisit only if reactive root attrs become a real need.

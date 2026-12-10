@@ -14,11 +14,17 @@ import { usageError } from '../../../util.js';
 
 
 export interface QuerySlottedOptions<T extends Node = Node> {
-	/** Slot name; omit (or `''`) for the default slot. */
+	/**
+	 * Slot name; omit (or `''`) for the default slot.
+	 * Shadow DOM: matches `<slot name>`. Light DOM: matches the `slot` attribute of the host's original children.
+	 */
 	slot?: string;
-	/** Include nodes of nested slots (shadow DOM only). Default: false. */
+	/** Include nodes of nested slots (shadow DOM only; ignored in light DOM, which has no nested slots). Default: false. */
 	flatten?: boolean;
-	/** Keep only elements matching this selector (non-element nodes are dropped). Applied before `filter`. */
+	/**
+	 * Keep only elements matching this selector (non-element nodes are dropped). Applied before `filter`.
+	 * Without it, text and comment nodes (e.g. whitespace between tags) are included; `'*'` yields elements only.
+	 */
 	selector?: string;
 	/** Custom predicate; keep the node when it returns true. Applied after `selector`. */
 	filter?: (node: Node, index: number) => node is T;
