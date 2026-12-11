@@ -74,6 +74,11 @@ export abstract class UIElement extends HTMLElement {
 	 *   static override shadowRootOptions = { mode: 'open' } as const;
 	 *   static override styles = css`:host { display: block; } button { color: red; }`;
 	 * }
+	 *
+	 * // An array (nesting allowed) combines several sheets; later ones override earlier ones.
+	 * class Fancy extends UIElement {
+	 *   static override styles = [sharedStyles, css`button { color: blue; }`];
+	 * }
 	 * ```
 	 */
 	static styles?: CSSResultGroup;
