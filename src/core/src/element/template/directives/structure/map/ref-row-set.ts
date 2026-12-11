@@ -98,6 +98,20 @@ export class RefRowSet {
 				const before = op.to < list.length ? list[op.to] : null;
 				list.splice(op.to, 0, ...moved);
 				this.#rows.move(moved, before);
+			} else if (op.type === RowOpType.Replace) {
+				op.items.forEach((key, k) => {
+					if (DEV && this.#state.has(key)) throw duplicateRow();
+					const old = op.replaced[k];
+					this.#state.get(old)?.effect?.dispose();
+					this.#state.delete(old);
+					// Re-render into the same row so the template patches its DOM instead of rebuilding it.
+					this.#rows.rekey(old, key);
+					list[op.index + k] = key;
+					const b = this.#build(spec, key);
+					this.#state.set(key, b.state);
+					this.#rows.set(key, b.value);
+					this.#start([b]);
+				});
 			}
 		}
 

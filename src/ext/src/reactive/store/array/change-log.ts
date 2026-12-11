@@ -21,6 +21,11 @@ export class ChangeLog<N> {
 		this.#size = size;
 	}
 
+	/** True while a reader follows the log; lets a caller skip building ops nobody will read. */
+	get active(): boolean {
+		return this.#readers.size > 0;
+	}
+
 	get #end(): number {
 		return this.#base + this.#ops.length;
 	}

@@ -29,6 +29,28 @@ Each row is keyed by its node, so a reorder moves DOM and keeps input values, fo
 - The row function runs again for every row when the host template re-runs, since it may capture new values.
 - No index is passed: positions move. Read it from the array if you need it.
 
+### A raw list with a `key` (`depth: 0, structure: true`)
+
+A list of plain objects with no signal inside each item. Add `key` and it becomes a `RowSource`, so rows are identified like a `stateArray`'s, with one signal for the whole list.
+
+```ts
+interface Tab { id: number; title: string }
+
+readonly tabs = store<Tab[]>([], { depth: 0, structure: true, key: (tab) => tab.id });
+
+t`<nav>${map(this.tabs, tab => t`<button>${tab.title}</button>`)}</nav>`;
+
+this.tabs.push({ id: 1, title: 'Home' });     // one new row
+this.tabs.move(0, 1);                         // DOM moved, not rebuilt
+this.tabs.set([{ id: 1, title: 'Start' }]);   // same key: row keeps its DOM, re-rendered in place
+```
+
+- Items must be objects, and keys must be unique. A write that breaks either throws.
+- `set()` matches items by key, so a refetch keeps the DOM (focus, scroll, input values) of every key that stays, inserts new keys, removes gone ones and moves reordered ones. A new object under an existing key re-runs the row function and patches that row.
+- Items are bare values, so nothing inside an item is reactive: change a title by `set()` or `splice` with a new object, not by `tab.title = ...`. For a field that updates by itself, use a `stateArray` (`depth: 1`).
+- A refetch with more than 64 differences, or a host re-render, is diffed by object instead, so a new object under an existing key is a new row then.
+- Without `key` the same list is the positional source below.
+
 ### Any other signal of an array
 
 `state(['a', 'b'])`, `computed(() => ...)`. Slot `i` shows item `i`, so removing or reordering rewrites slots in place and does **not** keep per-row DOM state. The row function runs inside the directive's effect, so any signal it reads re-renders the list, not the host. `null` or `undefined` counts as empty.
@@ -46,7 +68,7 @@ Replace the array to update it: `list.set([...list.peek(), x])`. Mutating it in 
 | `set()`, or the host template re-ran | every slot |
 
 ```ts
-readonly tabs = store<TabDef[]>([], { depth: 0, structure: true });
+readonly tabs = store<TabDef[]>([], { depth: 0, structure: true }); // no key: positional
 
 t`<nav>${map(this.tabs, (tab, i) => t`<button>${i}: ${tab.title}</button>`)}</nav>`;
 
@@ -123,6 +145,6 @@ interface RowSource<R extends object> {
 
 `[CHANGES]` is optional. It returns a reader, one per `map`:
 
-- `read()` is a tracked read of the structure. It returns the ops since the last call, in order, or `null` when they cannot be replayed (then `map` diffs the whole list). An op is `RowOpType.Insert` or `Remove` (`index`, `items`), `Move` (`from`, `to`, `count?`), or `Reset`. Every index is into the list as it is after the previous ops; a move's `to` is an index into the list without the moved rows.
+- `read()` is a tracked read of the structure. It returns the ops since the last call, in order, or `null` when they cannot be replayed (then `map` diffs the whole list). An op is `RowOpType.Insert` or `Remove` (`index`, `items`), `Move` (`from`, `to`, `count?`), `Replace` (`index`, `items`, `replaced`: other objects take over the rows, which keep their DOM and re-run the row function), or `Reset`. Every index is into the list as it is after the previous ops; a move's `to` is an index into the list without the moved rows.
 - `release()` ends the reader. `map` calls it when it disconnects or is disposed.
 - An op's `items` are the row objects, which are the keys.

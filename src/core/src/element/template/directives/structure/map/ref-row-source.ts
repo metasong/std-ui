@@ -38,6 +38,8 @@ export const RowOpType = {
 	Move: 2,
 	/** The list was replaced wholesale. It has no payload, so a reader cannot replay it and `map` diffs the whole list. */
 	Reset: 3,
+	/** Rows at `index` were swapped for other objects of the same identity: the DOM stays and the row function runs again. */
+	Replace: 4,
 } as const;
 
 /**
@@ -48,7 +50,8 @@ export type RowOp<R> =
 	| { readonly type: typeof RowOpType.Insert; readonly index: number; readonly items: readonly R[] }
 	| { readonly type: typeof RowOpType.Remove; readonly index: number; readonly items: readonly R[] }
 	| { readonly type: typeof RowOpType.Move; readonly from: number; readonly to: number; readonly count?: number }
-	| { readonly type: typeof RowOpType.Reset };
+	| { readonly type: typeof RowOpType.Reset }
+	| { readonly type: typeof RowOpType.Replace; readonly index: number; readonly items: readonly R[]; readonly replaced: readonly R[] };
 
 /** One reader's view of a source's edits. Release it when the reader goes away, or the source keeps logging for it. */
 export interface RowChangeReader<R> {

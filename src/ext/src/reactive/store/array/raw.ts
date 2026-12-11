@@ -1,8 +1,8 @@
 // A list whose items are bare values, built by `store(list, { depth: 0, structure: true })`: no node per item, so
 // `list.at(i)` / `list[i]` are the values themselves and any edit notifies the list.
 //
-// With a `key`, the items must be distinct objects: the list is then a `RowSource`, so `map()` keys each row by its
-// object (an item you replace is a new row). Without `key` it has no `[ROWS]`, and `map()` follows it by position;
+// With a `key`, the items must be distinct objects: the list is then a `RowSource`. `map()` keys each row by its
+// object, and `set()` reports a same-key new object as a `Replace` edit so the row keeps its DOM. Without `key` it has no `[ROWS]`, and `map()` follows it by position;
 // either way it reports its edits (`[CHANGES]`), so `map()` redoes only the rows an edit touches.
 
 import {
@@ -21,12 +21,13 @@ import {
 import { DEV } from '../../../dev/flag.js';
 import { addWith, assertNotNode, depthRead, markTreeNode, RAW, type Extendable } from '../node.js';
 import { ChangeLog } from './change-log.js';
+import { diffByKey } from './key-diff.js';
 
 export interface RawArrayOptions<T> {
 	/**
 	 * Identity of an item. Keys must be unique (a write that repeats one throws), items must be objects, and the list
-	 * becomes a `map()` row source keyed by item object. Unlike `stateArray`'s `key`, `set()` does not keep anything
-	 * across a refetch: there is no node to keep.
+	 * becomes a `map()` row source. `set()` matches items by key: a row whose key stays keeps its DOM, and when its item
+	 * is a new object the row is rendered again in place. The values are bare, so only that re-render shows a change.
 	 */
 	readonly key?: (item: T) => unknown;
 }
@@ -115,7 +116,9 @@ export function rawArray<T>(initial: readonly T[], options: RawArrayOptions<T> =
 
 	self.set = (values) => {
 		assertItems(values);
-		changeLog?.record({ type: RowOpType.Reset });
+		const ops = keyOf && changeLog?.active ? diffByKey(items.peek(), values, keyOf) : null;
+		if (ops) for (const op of ops) changeLog!.record(op);
+		else changeLog?.record({ type: RowOpType.Reset });
 		items.set([...values]);
 	};
 	self.update = (fn) => {
@@ -157,6 +160,11 @@ export function rawArray<T>(initial: readonly T[], options: RawArrayOptions<T> =
 		assertItems(values, keysKept(list, from, count));
 		return edit((l) => {
 			const removed = l.splice(start, deleteCount ?? l.length, ...values);
+			// Same keys in place keep their rows, as `set()` does.
+			if (keyOf && removed.length && removed.length === values.length && removed.every((r, k) => keyOf(r) === keyOf(values[k]))) {
+				changeLog?.record({ type: RowOpType.Replace, index: from, items: values, replaced: removed });
+				return removed;
+			}
 			if (removed.length) changeLog?.record({ type: RowOpType.Remove, index: from, items: removed });
 			if (values.length) changeLog?.record({ type: RowOpType.Insert, index: from, items: values });
 			return removed;

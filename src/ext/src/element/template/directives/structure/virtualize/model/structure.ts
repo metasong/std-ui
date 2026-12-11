@@ -57,7 +57,7 @@ export class ListStructure {
 		for (const op of ops) {
 			if (op.type === RowOpType.Insert) count += op.items.length;
 			else if (op.type === RowOpType.Remove) count -= op.items.length;
-			else return undefined;
+			else if (op.type !== RowOpType.Replace) return undefined;
 		}
 		if (count !== items.length) return undefined;
 
@@ -70,6 +70,17 @@ export class ListStructure {
 				model?.removeRows(op.index, op.items.length);
 				for (const item of op.items) this.sizes.delete(item);
 				if (this.#isHeader) this.#removeHeaders(op.index, op.items.length);
+			} else if (op.type === RowOpType.Replace) {
+				// Same slot, so the measured size carries over until the new item is measured.
+				op.items.forEach((item, k) => {
+					const size = this.sizes.get(op.replaced[k]);
+					this.sizes.delete(op.replaced[k]);
+					if (size !== undefined) this.sizes.set(item, size);
+				});
+				if (this.#isHeader) {
+					this.#removeHeaders(op.index, op.items.length);
+					this.#insertHeaders(op.index, op.items);
+				}
 			}
 			edits.push(op);
 		}

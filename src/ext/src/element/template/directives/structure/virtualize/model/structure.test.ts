@@ -188,4 +188,19 @@ describe('ListStructure.apply', () => {
 		expect(s.sizes.has(list[1])).toBe(false);
 		expect(s.sizes.size).toBe(3);
 	});
+
+	it('replaces rows in place: size follows the slot, headers are asked again, the count stays', () => {
+		const list: Item[] = [{ id: 0, header: false }, { id: 1, header: true }, { id: 2, header: false }];
+		const s = new ListStructure((it: Item) => it.header);
+		s.reset(list);
+		s.sizes.set(list[1], 40);
+		const next = { id: 11, header: false };
+		const after = [list[0], next, list[2]];
+		const remap = s.apply([{ type: RowOpType.Replace, index: 1, items: [next], replaced: [list[1]] }], after)!;
+		expect(s.items).toBe(after);
+		expect(s.headers).toEqual([]);
+		expect(s.sizes.has(list[1])).toBe(false);
+		expect(s.sizes.get(next)).toBe(40);
+		expect([0, 1, 2].map(remap)).toEqual([0, 1, 2]);
+	});
 });

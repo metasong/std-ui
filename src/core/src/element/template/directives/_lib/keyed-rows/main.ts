@@ -41,6 +41,14 @@ export class KeyedRows {
 		this.#rows.get(key)?.part.update([value]);
 	}
 
+	/** Hands the row for `from` to `to`, keeping its DOM; a no-op if there is none. `to` must be new. */
+	rekey(from: unknown, to: unknown): void {
+		const row = this.#rows.get(from);
+		if (!row) return;
+		this.#rows.delete(from);
+		this.#rows.set(to, row);
+	}
+
 	/** Elements rendered for `key` (between its delimiter comments), in document order. */
 	elements(key: unknown): Element[] {
 		const row = this.#rows.get(key);

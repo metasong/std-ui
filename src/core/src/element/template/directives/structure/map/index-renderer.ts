@@ -177,6 +177,7 @@ function dirtySlots(before: number, after: number, ops: readonly RowOp<unknown>[
 		if (op.type === RowOpType.Insert) at.splice(op.index, 0, ...new Array<number>(op.items.length).fill(-1));
 		else if (op.type === RowOpType.Remove) at.splice(op.index, op.items.length);
 		else if (op.type === RowOpType.Move) at.splice(op.to, 0, ...at.splice(op.from, op.count ?? 1));
+		else if (op.type === RowOpType.Replace) at.fill(-1, op.index, op.index + op.items.length);
 		else return null;
 	}
 	return at.length === after ? at.map((start, i) => start !== i) : null;

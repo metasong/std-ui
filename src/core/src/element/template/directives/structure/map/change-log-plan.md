@@ -16,13 +16,14 @@ Goal: `map` over a `stateArray` applies insert / remove / move edits directly, s
 - **Op kinds are numeric constants** (`RowOpType`), a const object rather than an `enum`, so the code stays erasable and a hot loop compares integers.
 
 ```ts
-const RowOpType = { Insert: 0, Remove: 1, Move: 2, Reset: 3 } as const;
+const RowOpType = { Insert: 0, Remove: 1, Move: 2, Reset: 3, Replace: 4 } as const;
 
 type RowOp<R> =
   | { type: Insert; index: number; items: readonly R[] }
   | { type: Remove; index: number; items: readonly R[] }
   | { type: Move; from: number; to: number; count?: number } // count defaults to 1; `to` indexes the list without the moved rows (splice semantics)
-  | { type: Reset };
+  | { type: Reset }
+  | { type: Replace; index: number; items: readonly R[]; replaced: readonly R[] }; // other objects, same identity: DOM kept, row re-rendered
 
 interface RowChangeReader<R> {
   read(): RowOp<R>[] | null; // null = cannot replay, diff the whole list
@@ -45,7 +46,7 @@ interface RowChangeReader<R> {
 
 ## What records what
 
-`push` and `unshift` record an insert; `pop`, `shift`, `remove` and `clear` a remove; `splice` a remove then an insert; `move` a move; `set()` and `update()` a reset. Derived arrays (`filter`, `toSorted`, `map`) and `rows()` have no `[CHANGES]`, so they are diffed.
+`push` and `unshift` record an insert; `pop`, `shift`, `remove` and `clear` a remove; `splice` a remove then an insert; `move` a move; `set()` and `update()` a reset. A keyed raw list (`store(list, { depth: 0, structure: true, key })`) is the exception: its `set()` diffs old against new by key (`key-diff.ts`) and records insert / remove / move / replace ops, falling back to a reset past 64 ops, and a `splice` that swaps items of the same keys records a replace. `RefRowSet.apply` handles a replace by re-keying the row's DOM and rendering the new object into it. Derived arrays (`filter`, `toSorted`, `map`) and `rows()` have no `[CHANGES]`, so they are diffed.
 
 ## Retention
 

@@ -34,7 +34,7 @@ describe('store(list, { depth: 0, structure: true }) with map()', () => {
 		expect(c.querySelectorAll('li')[1]).toBe(liA);
 	});
 
-	it('with key: set() keeps the DOM of the same object, rebuilds a new object with the same key', async () => {
+	it('with key: set() keeps the DOM for a key, even when its object is new, and re-renders it', async () => {
 		const c = box();
 		const a = { id: 1, title: 'a' };
 		const b = { id: 2, title: 'b' };
@@ -48,7 +48,50 @@ describe('store(list, { depth: 0, structure: true }) with map()', () => {
 		tabs.set([b, { id: 1, title: 'a2' }]);
 		await whenFlushed();
 		expect(texts(c)).toEqual(['b', 'a2']);
-		expect(c.querySelectorAll('li')[1]).not.toBe(liA);
+		expect(c.querySelectorAll('li')[1]).toBe(liA);
+	});
+
+	it('with key: a refetch inserts, removes, moves and replaces by key', async () => {
+		const c = box();
+		const tabs = store<TabDef[]>(
+			[{ id: 1, title: 'a' }, { id: 2, title: 'b' }, { id: 3, title: 'c' }],
+			{ depth: 0, structure: true, key: (tab: TabDef) => tab.id },
+		);
+		render(t`<ul>${map(tabs, (tab) => t`<li>${tab.title}</li>`)}</ul>`, c);
+		const [li1, , li3] = c.querySelectorAll('li');
+		tabs.set([{ id: 3, title: 'c2' }, { id: 4, title: 'd' }, { id: 1, title: 'a' }]);
+		await whenFlushed();
+		expect(texts(c)).toEqual(['c2', 'd', 'a']);
+		const lis = c.querySelectorAll('li');
+		expect(lis[0]).toBe(li3);
+		expect(lis[2]).toBe(li1);
+		expect(tabs.peek().map((x) => x.id)).toEqual([3, 4, 1]);
+	});
+
+	it('with key: splice over the same key keeps the row', async () => {
+		const c = box();
+		const tabs = store<TabDef[]>([{ id: 1, title: 'a' }, { id: 2, title: 'b' }], { depth: 0, structure: true, key: (tab: TabDef) => tab.id });
+		render(t`<ul>${map(tabs, (tab) => t`<li>${tab.title}</li>`)}</ul>`, c);
+		const [, li2] = c.querySelectorAll('li');
+		tabs.splice(1, 1, { id: 2, title: 'b2' });
+		await whenFlushed();
+		expect(texts(c)).toEqual(['a', 'b2']);
+		expect(c.querySelectorAll('li')[1]).toBe(li2);
+		tabs.splice(1, 1, { id: 9, title: 'z' });
+		await whenFlushed();
+		expect(texts(c)).toEqual(['a', 'z']);
+		expect(c.querySelectorAll('li')[1]).not.toBe(li2);
+	});
+
+	it('with key: a large refetch falls back to a full diff', async () => {
+		const c = box();
+		const mk = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i, title: `t${i}` }));
+		const tabs = store<TabDef[]>(mk(200), { depth: 0, structure: true, key: (tab: TabDef) => tab.id });
+		render(t`<ul>${map(tabs, (tab) => t`<li>${tab.title}</li>`)}</ul>`, c);
+		tabs.set(mk(200).reverse().map((x) => ({ ...x, title: `${x.title}!` })));
+		await whenFlushed();
+		expect(texts(c)[0]).toBe('t199!');
+		expect(texts(c)).toHaveLength(200);
 	});
 
 	it('with key: duplicate key and primitive items throw', () => {
