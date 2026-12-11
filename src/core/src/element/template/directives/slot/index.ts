@@ -1,9 +1,10 @@
-import {
-	assertChildPart, ChildRenderer, Directive, directive, getSlotContent, renderWith, snapshotLightChildren, TemplateRenderer,
-	type DirectivePart, type DirectiveResult, type PartInfo, type TemplateResult,
-} from '@std-ui/core';
 import { DEV } from '../../../../dev/flag.js';
-import { assertSlotDirectiveInLightDom } from './dev/warn-slot.js';
+import { getSlotContent } from '../../../decorators/query-slotted/slot-content.js';
+import { assertChildPart } from '../assert-child-part.js';
+import { Directive, directive, type DirectivePart, type DirectiveResult, type PartInfo } from '../directive.js';
+import type { TemplateResult } from '../../tag-funcs/html/index.js';
+import { ChildRenderer, renderWith, TemplateRenderer } from '../../parts/child-renderers/index.js';
+import { assertSlotDirectiveInLightDom, assertSlotHostCaptured } from './dev/warn-slot.js';
 
 
 interface SlotValue {
@@ -23,9 +24,11 @@ class SlotRenderer extends ChildRenderer<SlotValue> {
 	update({ name, fallback }: SlotValue): boolean {
 		if (this.#name === undefined) {
 			this.#name = name;
-			if (DEV) assertSlotDirectiveInLightDom(this.host);
+			if (DEV) {
+				assertSlotDirectiveInLightDom(this.host);
+				assertSlotHostCaptured(this.host);
+			}
 			const host = this.host as Element | undefined;
-			if (host) snapshotLightChildren(host); // no-op if already captured on connect
 			this.#nodes = host ? getSlotContent(host, name) : [];
 			for (const node of this.#nodes) this.anchor.before(node);
 		} else if (this.#name !== name) return false;
@@ -69,13 +72,14 @@ class SlotDirective extends Directive {
 
 /**
  * Light-DOM slot: projects the children a parent placed inside this component (matched by their
- * `slot="name"` attribute; no `slot` attribute = default slot) at this position. Shadow-DOM
- * components should use a native `<slot>` instead.
+ * `slot="name"` attribute; no `slot` attribute = default slot) at this position. The class must be
+ * `@slotted()` so its children are captured before the first render. Shadow-DOM components use a
+ * native `<slot>` instead.
  *
  *   t`<header>${slot('title')}</header><main>${slot()}</main>`
  *   t`${slot('footer', t`<small>default footer</small>`)}`   // fallback when empty
  *
- * Children are snapshotted when the component first connects, so they must already exist then
+ * Children are captured when the component first connects, so they must already exist then
  * (true for script-created elements and for upgrades of already-parsed markup; not for an
  * element defined while the parser is still mid-way through its children).
  */

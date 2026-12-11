@@ -1,8 +1,9 @@
-// Light-DOM slots: `slot()` directive + `@querySlotted` reading the same content.
-import { t, tag, UIElement, querySlotted } from '@std-ui/core';
-import { slot, store } from '@std-ui/ext';
+// Light-DOM slots: `@slotted()` + `slot()` directive, and `@querySlotted` reading the same content.
+import { t, tag, UIElement, querySlotted, slot, slotted } from '@std-ui/core';
+import { store } from '@std-ui/ext';
 
 @tag('demo-light-card')
+@slotted()
 export class DemoLightCard extends UIElement {
 	readonly slotted = store('');
 
@@ -34,8 +35,8 @@ export class DemoSlotLightSection extends UIElement {
 				<section class="demo-slot-block" id="light">
 					<h2>Light DOM <code>slot()</code></h2>
 					<p class="desc">
-						Default <code>UIElement</code> (no shadow root). The parent's children are snapshotted on
-						connect and moved into the <code>slot()</code> positions. Global page styles still apply.
+						Default <code>UIElement</code> (no shadow root). <code>@slotted()</code> captures the parent's
+						children on connect and <code>slot()</code> moves them into place. Global page styles still apply.
 					</p>
 					<demo-light-card>
 						<h3 slot="title">Card with title</h3>

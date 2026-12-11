@@ -42,7 +42,7 @@ function assignedNodes(host: UIElement, { slot = '', flatten = false }: QuerySlo
 
 /**
  * Nodes currently assigned to a slot of `host`, optionally narrowed by `selector` and/or `filter` -
- * the shared read behind `@querySlotted()` and `this.querySlotted()`.
+ * the shared read behind `@querySlotted()`.
  */
 export function querySlottedNodes<T extends Node = Node>(host: UIElement, options: QuerySlottedOptions<T> = {}): T[] {
 	const { selector, filter } = options;

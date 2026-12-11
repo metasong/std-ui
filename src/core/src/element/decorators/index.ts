@@ -13,4 +13,4 @@ export {
 export { wireReflectedAttributes } from './attribute/wire-reflect.js';
 export { createClassRegistry, ownMetadata, metadataSymbol, type ClassRegistry } from './class-registry.js';
 export { querySlotted, querySlottedNodes, type QuerySlottedOptions } from './query-slotted/query-slotted.decorator.js';
-export { getSlotContent, snapshotLightChildren } from './query-slotted/slot-content.js';
+export { slotted } from './query-slotted/slotted.decorator.js';

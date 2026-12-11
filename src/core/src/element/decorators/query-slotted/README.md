@@ -57,10 +57,10 @@ labels!: Text[];
 A `<x-tabs>` component reads its own `<x-tab>` children to build a tab bar, and shows the selected one. The tabs are plain children written by the parent; the component never needs to know how many there are.
 
 ```ts
-import { t, tag, UIElement, state, querySlotted } from '@std-ui/core';
-import { slot } from '@std-ui/ext';
+import { t, tag, UIElement, state, querySlotted, slot, slotted } from '@std-ui/core';
 
 @tag('x-tabs')
+@slotted()
 class XTabs extends UIElement {
 	readonly selected = state(0);
 
@@ -68,7 +68,7 @@ class XTabs extends UIElement {
 	@querySlotted<HTMLElement>({ selector: 'x-tab' }) tabs!: HTMLElement[];
 
 	protected override template() {
-		return t`
+		return () => t`
 			<nav>
 				${this.tabs.map((tab, i) => t`
 					<button type="button"
@@ -99,11 +99,11 @@ Usage:
 
 What happens:
 
-1. On connect the children are snapshotted, so `tabs` holds the three `<x-tab>` elements even after `slot()` moves them into `<section>`.
+1. On connect the children are captured (`@slotted()`; an `@querySlotted` field alone would also capture, but `@slotted()` states that the template places children), so `tabs` holds the three `<x-tab>` elements even after `slot()` moves them into `<section>`.
 2. `selector: 'x-tab'` skips whitespace text nodes and any stray non-tab element.
 3. Clicking a button updates `selected`, which re-renders; `updated()` re-reads `tabs` and toggles `hidden`.
 
-The same code works with `static shadowRootOptions` set: replace `slot()` with a native `<slot></slot>` and `tabs` is read through `<slot>.assignedNodes()` instead.
+The same code works with `static shadowRootOptions` set: drop `@slotted()`, replace `slot()` with a native `<slot></slot>`, and `tabs` is read through `<slot>.assignedNodes()` instead.
 
 ## Illustrative example: shadow DOM card
 
