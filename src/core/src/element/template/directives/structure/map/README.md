@@ -45,6 +45,16 @@ Replace the array to update it: `list.set([...list.peek(), x])`. Mutating it in 
 | `move` | the slots the move crosses |
 | `set()`, or the host template re-ran | every slot |
 
+```ts
+readonly tabs = store<TabDef[]>([], { depth: 0, structure: true });
+
+t`<nav>${map(this.tabs, (tab, i) => t`<button>${i}: ${tab.title}</button>`)}</nav>`;
+
+this.tabs.push({ title: 'new' });      // row function runs for the new slot only
+this.tabs.splice(1, 1, { title: 'x' }); // slot 1 only
+this.tabs.set(next);                    // every slot
+```
+
 For such a source a row that reads a signal re-runs alone when that signal changes. A row that reads none costs nothing after it ran. After an edit that rebuilt most rows (`set()`, an insert near the front), a signal read in a row re-renders the whole list until the next smaller edit. A source that reports nothing runs every row on every change, and a signal read in a row re-renders the whole list.
 
 ## Derived lists (`filter`, `toSorted`, `map`)
