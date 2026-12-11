@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { fromEvent, fromEventState } from './from-event.js';
-import { toSignal } from '../to-signal/to-signal.js';
+import { eventSource, fromEvent } from './from-event.js';
 
 describe('fromEvent', () => {
 	it('tracks the latest event and detaches on dispose', () => {
 		const target = new EventTarget();
-		const s = toSignal(fromEvent<CustomEvent<number>>(target, 'x'), { initialValue: null });
+		const s = fromEvent<CustomEvent<number>, null>(target, 'x', { initialValue: null });
 		expect(s.get()).toBeNull();
 		target.dispatchEvent(new CustomEvent('x', { detail: 1 }));
 		expect(s.get()?.detail).toBe(1);
@@ -17,7 +16,7 @@ describe('fromEvent', () => {
 	it('removes the listener on unsubscribe', () => {
 		const target = new EventTarget();
 		let calls = 0;
-		const sub = fromEvent(target, 'x').subscribe({ next: () => { calls++; } });
+		const sub = eventSource(target, 'x').subscribe({ next: () => { calls++; } });
 		target.dispatchEvent(new Event('x'));
 		sub.unsubscribe();
 		target.dispatchEvent(new Event('x'));
@@ -25,11 +24,11 @@ describe('fromEvent', () => {
 	});
 });
 
-describe('fromEventState', () => {
+describe('fromEvent with read', () => {
 	it('reads immediately and after each event', () => {
 		const target = new EventTarget();
 		let n = 1;
-		const s = toSignal(fromEventState(target, 'x', () => n));
+		const s = fromEvent(target, 'x', { read: () => n });
 		expect(s.get()).toBe(1);
 		n = 2;
 		target.dispatchEvent(new Event('x'));

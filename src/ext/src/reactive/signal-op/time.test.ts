@@ -1,9 +1,7 @@
 import { state } from '@std-ui/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { toSignal } from '../to-signal/to-signal.js';
 import { debounced } from './debounced.js';
 import { delayed } from './delayed.js';
-import { fromInterval } from './from-interval.js';
 import { pipe } from '@std-ui/core';
 import { throttled } from './throttled.js';
 
@@ -77,15 +75,3 @@ describe('delayed', () => {
 		d.dispose();
 	});
 });
-
-describe('fromInterval', () => {
-	it('counts ticks and stops on dispose', () => {
-		const s = toSignal(fromInterval(10), { initialValue: -1 });
-		vi.advanceTimersByTime(30);
-		expect(s.get()).toBe(2);
-		s.dispose();
-		vi.advanceTimersByTime(30);
-		expect(s.get()).toBe(2);
-	});
-});
-

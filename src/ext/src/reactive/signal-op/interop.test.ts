@@ -1,7 +1,6 @@
 import { state } from '@std-ui/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toSignal } from '../to-signal/to-signal.js';
-import { fromMediaQuery } from './from-media-query.js';
 import { toAsyncIterable } from './to-async-iterable.js';
 import { toObservable } from './to-observable.js';
 
@@ -53,18 +52,5 @@ describe('toAsyncIterable', () => {
 		const pending = it.next();
 		ac.abort();
 		expect(await pending).toEqual({ done: true, value: undefined });
-	});
-});
-
-describe('fromMediaQuery', () => {
-	it('tracks matches', () => {
-		const list = Object.assign(new EventTarget(), { matches: false });
-		vi.stubGlobal('matchMedia', () => list);
-		const s = toSignal(fromMediaQuery('(min-width: 1px)'));
-		expect(s.get()).toBe(false);
-		list.matches = true;
-		list.dispatchEvent(new Event('change'));
-		expect(s.get()).toBe(true);
-		s.dispose();
 	});
 });

@@ -1,8 +1,8 @@
-# `signal-op` — operators and sources around signals
+# `signal-op` — operators around signals
 
 Small RxJS-style helpers for signals. Anything `computed()` or `equals` already does (`map`, `filter`, `combineLatest`, `startWith`, `distinctUntilChanged`) is deliberately missing. These cover what needs time, state or a subscription.
 
-All of them build on [`toSignal`](../to-signal/README.md): operators build a `ToSignal` per stage (callable read, `.peek()`, `.check`, `.dispose()`), sources return a `Subscribable` for `toSignal`. Call them outside a reactive context and `dispose()` (or pass `onCleanup`) when the owner goes away.
+All of them build on [`toSignal`](../to-signal/README.md): operators build a `ToSignal` per stage (callable read, `.peek()`, `.check`, `.dispose()`), sources live in [`../signal-source`](../signal-source/README.md) and return signals directly. Call them outside a reactive context and `dispose()` (or pass `onCleanup`) when the owner goes away.
 
 ## Operators (signal in, signal out)
 
@@ -82,27 +82,9 @@ This is by design: a signal is state, not an event stream, and `Signal.State` do
 
 | Want | Use |
 |------|-----|
-| Fold every event (counter, sum, log) | Update a `state` at the write site: `count.update(n => n + 1)`. Or use an event source (`fromEvent`) and fold there. |
+| Fold every event (counter, sum, log) | Update a `state` at the write site: `count.update(n => n + 1)`. Or feed an event source (`eventSource`) to `toSignal` and fold there. |
 | Count writes | `state.update(n => n + 1)` at the write site. |
 | Last observed vs. current value | `previous`, `pairwise`, `scan`, with updates spaced across ticks. |
-
-## Sources (for `toSignal`)
-
-| Source | Emits |
-|--------|-------|
-| `fromEvent(target, type[, listenerOptions])` | Each event. Nothing until the first one, so set `initialValue`. |
-| `fromEventState(target, type, read[, listenerOptions])` | `read()` on subscribe and after every event. For state that changes with an event. |
-| `fromInterval(ms)` | Tick count `0, 1, 2, ...` every `ms`. |
-| `fromMediaQuery(query)` | `matches` now and whenever it flips. Calls `matchMedia` on subscribe, so it is safe to import under SSR. |
-
-```ts
-const width = toSignal(fromEventState(window, 'resize', () => innerWidth));
-const lastClick = toSignal(fromEvent<MouseEvent>(button, 'click'), { initialValue: null });
-const dark = toSignal(fromMediaQuery('(prefers-color-scheme: dark)'));
-```
-
-- None completes or errors; only `dispose()` (or `onCleanup`) removes the listener or timer.
-- `listenerOptions` is `AddEventListenerOptions`; the same object is used to remove the listener.
 
 ## Interop (signal out)
 
@@ -118,6 +100,5 @@ const dark = toSignal(fromMediaQuery('(prefers-color-scheme: dark)'));
 | [`from-signal.ts`](./from-signal.ts) | Shared core: signal to `Subscribable` through an `effect`, plus `toDefinedSignal` |
 | [`debounced.ts`](./debounced.ts), [`throttled.ts`](./throttled.ts), [`delayed.ts`](./delayed.ts) | Time operators |
 | [`previous.ts`](./previous.ts), [`scan.ts`](./scan.ts), [`latch.ts`](./latch.ts), [`sample.ts`](./sample.ts) | State operators |
-| [`from-event.ts`](./from-event.ts), [`from-interval.ts`](./from-interval.ts), [`from-media-query.ts`](./from-media-query.ts) | Sources |
 | [`to-observable.ts`](./to-observable.ts), [`to-async-iterable.ts`](./to-async-iterable.ts) | Interop |
 | [`index.ts`](./index.ts) | Exports |

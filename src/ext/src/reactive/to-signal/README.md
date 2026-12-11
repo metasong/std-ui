@@ -107,7 +107,7 @@ const user = toSignal(
 
 ## DOM events and other sources
 
-Sources for `toSignal` (`fromEvent`, `fromEventState`, `fromInterval`, `fromMediaQuery`) live in [`../signal-op`](../signal-op/README.md).
+Signal sources built on `toSignal` (`fromEvent`, `fromInterval`, `fromMediaQuery`) live in [`../signal-source`](../signal-source/README.md).
 
 ## Files
 
