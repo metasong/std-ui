@@ -67,7 +67,34 @@ Leave the field undecorated for fields that should never touch an attribute.
 | `name` | kebab-case of the field name | Attribute name to parse from / reflect to. This is what `@property()`'s `attribute` option was — there is no `false` case: leave a field undecorated for store-only fields. |
 | `type` | inferred from the field's initial value | Selects the *default* converter (see below). Ignored if `converter` is given. |
 | `reflect` | `false` | Whether JS writes (`.set()`) also update the host attribute. When `false`, sync is attribute → property only. |
+| `reflectTo` | — | Extra **write-only** host attributes, keyed by name (see below). Works without `reflect`. |
 | `converter` | — | Custom `{ fromAttribute, toAttribute }`, overriding `type`'s default. |
+
+## `reflectTo`: mirror one field to more attributes
+
+```ts
+@attribute({
+	type: Boolean,
+	reflect: true,                          // true -> open=""      false -> no attribute
+	reflectTo: {
+		'data-open': true,                  // true -> data-open="" false -> no attribute (field's converter)
+		'aria-expanded': String,            // true -> "true"       false -> "false"
+		'data-state': v => (v ? 'open' : 'closed'),
+		hidden: v => (v ? null : ''),       // v:true -> null: no attribute v:false -> hidden=""
+	},
+})
+readonly open = store(false);
+```
+
+| Value | Serialized with |
+|---|---|
+| `true` | the field's own converter |
+| `String` / `Number` / `Boolean` / `Object` / `Array` | that built-in converter (`Boolean` is presence-based, so not for ARIA) |
+| `(value) => string \| null` | your function; `null` removes the attribute |
+
+Only `name` is parsed back; `reflectTo` attributes are never observed. Like `reflect`, it needs a `store()`.
+A key equal to `name` together with `reflect: true` is a DEV error. Writes land after the store change settles, like `reflect`.
+Runnable demo: [`reflect-to.example.test.ts`](./reflect-to.example.test.ts).
 
 ## `type` conversions
 

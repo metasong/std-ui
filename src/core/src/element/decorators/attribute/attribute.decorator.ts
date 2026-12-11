@@ -12,7 +12,7 @@
 // `defineAttributes(Class, { count: options })` (`./define-attributes.ts`), which
 // registers the very same def.
 
-import { type AttributeConverter, type AttributeType } from './converter.js';
+import { type AttributeConverter, type AttributeType, type ReflectTarget } from './converter.js';
 import { attributeDefs, createAttributeDef, defineObservedAttributes } from './metadata.js';
 import { addClassFinalizer } from '../class-finalizers.js';
 import { addClassHooks } from '../../ui-element-hooks.js';
@@ -45,6 +45,13 @@ export interface AttributeOptions<V = unknown> {
 	 * needs to be explicitly opted into with `reflect: true`.
 	 */
 	reflect?: boolean;
+	/**
+	 * Extra *write-only* host attributes the property is mirrored to, keyed by attribute name (e.g.
+	 * `aria-expanded`). Each value is `true` (the field's own converter), an `AttributeType` (that
+	 * built-in converter) or `(value) => string | null` (`null` removes the attribute, 'string' set the attribute to that string). Independent of
+	 * `reflect`; only `name` is ever parsed back, so these never join `observedAttributes`.
+	 */
+	reflectTo?: Record<string, ReflectTarget<V>>;
 	/**
 	 * Fully custom attribute <-> property conversion, overriding whatever `type` would otherwise
 	 * select. Use this when the five `type` defaults (`String`/`Number`/`Boolean`/`Object`/`Array`)

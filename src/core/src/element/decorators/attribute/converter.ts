@@ -104,6 +104,23 @@ export function inferAttributeType(value: unknown): AttributeType {
 	}
 }
 
+/**
+ * One extra write-only host attribute of `reflectTo`: `true` uses the field's own converter, an
+ * `AttributeType` picks that built-in converter, a function serializes by hand (`null` removes the attribute).
+ */
+export type ReflectTarget<V = unknown> = true | AttributeType | ((value: V) => string | null);
+
+/** Turns a `ReflectTarget` into a serializer; `fieldConverter` is read lazily because it may still be inferred. */
+export function resolveReflectTarget(target: ReflectTarget, fieldConverter: () => AttributeConverter): (value: unknown, oldValue: unknown) => string | null | undefined {
+	if (target === true) return (value, oldValue) => serializeAttribute(value, oldValue, fieldConverter());
+	// A built-in constructor is itself a function, so it has to be told apart from a custom serializer first.
+	if (defaultConverters.has(target as AttributeType)) {
+		const converter = resolveConverter(target as AttributeType, undefined);
+		return (value, oldValue) => serializeAttribute(value, oldValue, converter);
+	}
+	return value => (target as (value: unknown) => string | null)(value);
+}
+
 /** Picks `converter` if given, else the default converter for `type` (`String` if omitted). */
 export function resolveConverter<V>(type: AttributeType | undefined, converter: AttributeConverter<V> | undefined): AttributeConverter<V> {
 	if (converter) return converter;

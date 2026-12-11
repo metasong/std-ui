@@ -5,7 +5,7 @@
 
 import { effect as createEffect } from '../../../reactive/index.js';
 import type { UIElementHooks } from '../../ui-element-hooks.js';
-import { parseAttribute, serializeAttribute } from './converter.js';
+import { parseAttribute, resolveReflectTarget, serializeAttribute } from './converter.js';
 import { warnReflectNeedsStore } from './dev/warn-attribute.js';
 import { isWritableSignal, readSignal } from '../../../reactive/signal/index.js';
 import { attributeDefs, resolveInferredConverter } from './metadata.js';
@@ -20,32 +20,37 @@ let reflecting: { host: HTMLElement; name: string } | null = null;
  */
 export function wireReflectedAttributes(host: HTMLElement, registerEffectDisposer: (dispose: () => void) => void): void {
 	for (const def of attributeDefs.get(host.constructor)) {
-		if (!def.reflect) continue;
+		const extra = def.reflectTo ? Object.entries(def.reflectTo) : [];
+		if (!def.reflect && extra.length === 0) continue;
 		if (!isWritableSignal((host as unknown as Record<PropertyKey, unknown>)[def.key])) {
 			warnReflectNeedsStore(host, def.key); // a plain field cannot be observed; attribute -> property still works
 			continue;
 		}
 		resolveInferredConverter(host, def);
-		let prev: unknown; // previous property value; `undefined` on the first run
-		registerEffectDisposer(createEffect(() => {
-			// All levels, so any nested change of a store field re-runs the effect.
-			const value = readSignal((host as unknown as Record<PropertyKey, { get(): unknown }>)[def.key]);
-			const oldValue = prev;
-			prev = value;
-			const serialized = serializeAttribute(value, oldValue, def.converter);
-			if (serialized === undefined) return; // `toAttribute` returning `undefined` means leave untouched
-			// The browser runs `attributeChangedCallback` synchronously inside these calls. That echo would parse
-			// our own text back into a fresh object (replacing the value just set and notifying subscribers
-			// again), so `applyAttribute` ignores it.
-			const outer = reflecting;
-			reflecting = { host, name: def.attribute };
-			try {
-				if (serialized === null) host.removeAttribute(def.attribute);
-				else host.setAttribute(def.attribute, serialized);
-			} finally {
-				reflecting = outer;
-			}
-		}));
+		const targets = extra.map(([name, target]) => ({ name, serialize: resolveReflectTarget(target, () => def.converter) }));
+		if (def.reflect) targets.unshift({ name: def.attribute, serialize: (value, oldValue) => serializeAttribute(value, oldValue, def.converter) });
+		for (const { name, serialize } of targets) {
+			let prev: unknown; // previous property value; `undefined` on the first run
+			registerEffectDisposer(createEffect(() => {
+				// All levels, so any nested change of a store field re-runs the effect.
+				const value = readSignal((host as unknown as Record<PropertyKey, { get(): unknown }>)[def.key]);
+				const oldValue = prev;
+				prev = value;
+				const serialized = serialize(value, oldValue);
+				if (serialized === undefined) return; // `toAttribute` returning `undefined` means leave untouched
+				// The browser runs `attributeChangedCallback` synchronously inside these calls. That echo would parse
+				// our own text back into a fresh object (replacing the value just set and notifying subscribers
+				// again), so `applyAttribute` ignores it.
+				const outer = reflecting;
+				reflecting = { host, name };
+				try {
+					if (serialized === null) host.removeAttribute(name);
+					else host.setAttribute(name, serialized);
+				} finally {
+					reflecting = outer;
+				}
+			}));
+		}
 	}
 }
 

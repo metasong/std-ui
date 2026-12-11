@@ -2,7 +2,9 @@
 // attribute-backed field, kept per class in a shared `ClassRegistry` (`../class-registry.ts`; `defineElement` writes to
 // the class's own metadata object). Fields that are not decorated never register here.
 
-import { type AttributeConverter, type AttributeType, inferAttributeType, resolveConverter, toAttributeName } from './converter.js';
+import { type AttributeConverter, type AttributeType, type ReflectTarget, inferAttributeType, resolveConverter, toAttributeName } from './converter.js';
+import { DEV } from '../../../dev/flag.js';
+import { usageError } from '../../../util.js';
 import { createClassRegistry } from '../class-registry.js';
 import { isWritableSignal, peekSignal } from '../../../reactive/signal/index.js';
 
@@ -14,6 +16,8 @@ export interface AttributeDef {
 	key: PropertyKey;
 	attribute: string;
 	reflect: boolean;
+	/** Extra write-only host attributes, keyed by attribute name; never parsed back. */
+	reflectTo?: Record<string, ReflectTarget>;
 	converter: AttributeConverter;
 	/**
 	 * `true` while `converter` is only a placeholder: neither `type` nor `converter` was given, so the
@@ -43,10 +47,15 @@ export function resolveInferredConverter(host: object, def: AttributeDef): void 
  */
 export function createAttributeDef(key: PropertyKey, options: AttributeDefOptions): AttributeDef {
 	const infer = !options.type && !options.converter;
+	const attribute = options.name ?? toAttributeName(key);
+	if (DEV && options.reflect && options.reflectTo && attribute in options.reflectTo) {
+		throw usageError(`@attribute(): reflectTo key '${attribute}' duplicates the attribute already written by 'reflect: true'.`, '@attribute');
+	}
 	return {
 		key,
-		attribute: options.name ?? toAttributeName(key),
+		attribute,
 		reflect: options.reflect ?? false,
+		reflectTo: options.reflectTo,
 		converter: (infer ? resolveConverter(String, undefined) : resolveConverter(options.type, options.converter)) as AttributeConverter,
 		infer,
 	};
@@ -57,6 +66,7 @@ export interface AttributeDefOptions {
 	name?: string;
 	type?: AttributeType;
 	reflect?: boolean;
+	reflectTo?: Record<string, ReflectTarget<any>>;
 	converter?: AttributeConverter;
 }
 

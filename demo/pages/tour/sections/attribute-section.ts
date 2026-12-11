@@ -1,4 +1,4 @@
-// Demonstrates: `@attribute()` (attribute <-> property sync, with `reflect: true`) vs. a plain `store()` field
+// Demonstrates: `@attribute()` (attribute <-> property sync, with `reflect: true` and `reflectTo`) vs. a plain `store()` field
 // (store-backed, no attribute at all).
 import { tag, t, UIElement, attribute, css } from '@std-ui/core';
 import { store } from '@std-ui/ext';
@@ -27,6 +27,17 @@ export class DemoAttributeSection extends UIElement {
 	@attribute({ type: String, reflect: true }) readonly theme = store('light');
 	@attribute({ reflect: true }) readonly count = store(0);
 
+	// One field, several host attributes: `open=""` (reflect) plus write-only `aria-expanded="true|false"`
+	// and `data-state`. `String` is used for ARIA because the Boolean converter would drop the attribute on false.
+	@attribute({
+		type: Boolean,
+		reflect: true,
+		reflectTo: {
+			'aria-expanded': String,
+			'data-state': v => (v ? 'open' : 'closed'),
+		},
+	}) readonly open = store(false);
+
 	// Store-backed, but never touches an attribute — purely internal UI state.
 	readonly expanded = store(false);
 
@@ -39,9 +50,11 @@ export class DemoAttributeSection extends UIElement {
 					theme=<code>${this.theme}</code>,
 					count=<code>${this.count}</code>
 				</p>
+				<p>open=<code>${this.open}</code> → host gets <code>open</code>, <code>aria-expanded</code> and <code>data-state</code> (<code>reflectTo</code>; only <code>open</code> is parsed back).</p>
 				<div class="demo-actions">
 					<button type="button" @click=${() => this.theme.update(t => t === 'light' ? 'dark' : 'light')}>toggle theme attribute</button>
 					<button type="button" class="tonal" @click=${() => this.count.update(n => n + 1)}>increment count attribute</button>
+					<button type="button" class="tonal" @click=${() => this.open.update(v => !v)}>toggle open (<code>reflectTo</code>)</button>
 					<button type="button" class="text" @click=${() => this.expanded.set(!this.expanded.get())}>${this.expanded.get() ? 'hide' : 'show'} internal-only store</button>
 				</div>
 				${this.expanded.get() ? t`<p><em>This line comes from a plain <code>store()</code> — it never appears as an attribute.</em></p>` : ''}

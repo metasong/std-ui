@@ -24,7 +24,7 @@ branches on `type` - only `parseAttribute` / `serializeAttribute` with each def'
 ## Registering defs
 
 `createAttributeDef(key, options)` is the one place that turns `AttributeOptions` into an
-`AttributeDef` (`{ key, attribute, reflect, converter, infer? }`). Both entry points use it:
+`AttributeDef` (`{ key, attribute, reflect, reflectTo?, converter, infer? }`). Both entry points use it:
 
 - `@attribute(opts)` -> `attributeDefs.register(context.metadata, def)`.
 - `defineAttributes(Class, { count: opts })` ->
@@ -83,13 +83,37 @@ untouched.
 
 ## Property -> attribute: connect-time effects
 
-Reflection is opt-in (`reflect: true`) and set up at **connect** time. `UIElement.connectedCallback`
-calls [`wire-reflect.ts`](./wire-reflect.ts), which loops `attributeDefs.get(host.constructor)`, skips
-`reflect: false`, resolves an inferred converter, and creates one `effect()` per def: read the store,
-`serializeAttribute`, then `setAttribute` / `removeAttribute` (skipping when serialization is
-`undefined`). Disposers go on the same list as the render effect and are torn down on
+Reflection is opt-in (`reflect: true` and/or `reflectTo`) and set up at **connect** time.
+`UIElement.connectedCallback` calls [`wire-reflect.ts`](./wire-reflect.ts), which loops
+`attributeDefs.get(host.constructor)`, skips defs with neither, resolves an inferred converter, and creates
+one `effect()` per **target attribute**: read the store, serialize, then `setAttribute` /
+`removeAttribute` (skipping when serialization is `undefined`). Disposers go on the same list as the render effect and are torn down on
 `disconnectedCallback`. The effect runs once immediately, so the host attribute matches the current
 store value even if nothing was written after upgrade.
+
+### `reflectTo`: extra write-only targets
+
+`AttributeDef.reflectTo` maps attribute name -> `ReflectTarget` (`true | AttributeType | fn`).
+`resolveReflectTarget()` in [`converter.ts`](./converter.ts) turns each into a serializer:
+
+| Value | Serializer |
+|---|---|
+| `true` | the field's converter (read lazily, since it may still be inferred) |
+| `String` / `Number` / ... | that built-in converter's `toAttribute` |
+| function | called directly; `null` removes the attribute |
+
+A built-in constructor is itself a function, so `defaultConverters.has(target)` is checked **before**
+treating a function as a custom serializer.
+
+- **Write-only**: `reflectTo` names never enter `observedAttributes` and are never parsed back; only
+  `def.attribute` is. Parsing a second name would be ambiguous about which attribute owns the value.
+- **Independent of `reflect`**: a def with only `reflectTo` still needs a store (same dev warning).
+- **No double write**: in DEV, a `reflectTo` key equal to `attribute` with `reflect: true` throws in
+  `createAttributeDef`.
+- **Echo guard**: each target sets `reflecting` to its own name, so if a `reflectTo` name is also
+  observed by another field, the echo is still ignored.
+- **Why not a plain `this.effect()`**: that works too, but this keeps the mapping declarative and
+  shares the per-target disposal and echo handling.
 
 ## Loop prevention
 
