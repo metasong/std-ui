@@ -36,6 +36,19 @@ class TodoList extends UIElement {
 }
 ```
 
+## Querying somewhere else (`root`)
+
+By default the decorators search `this.renderRoot`. Pass `{ root }` to search another place: a function `(host) => ParentNode | null | undefined`, evaluated at every read, so a root that is created or replaced later still works (`null` means nothing is found).
+
+```ts
+@query('.top-bar', false, { root: () => document }) bar!: HTMLElement | null;
+@query('h1', false, { root: (h) => (h as Page).preview }) title!: HTMLElement | null;
+@queryAll('li', { root: () => document.body }) items!: NodeListOf<HTMLLIElement>;
+@queryAsync('.x', { root: () => document }) x!: Promise<HTMLElement | null>;
+```
+
+Signatures: `query(selector, cache?, options?)`, `queryAll(selector, options?)`, `queryAsync(selector, options?)`; the decorator-free functions take `options` last.
+
 For implementation details, see [`design.md`](./design.md).
 
 ## Light DOM vs shadow (`renderRoot`)

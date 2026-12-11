@@ -1,6 +1,6 @@
 import type { UIElement } from '@std-ui/core';
 import { assertPlainField } from './assert-plain-field.js';
-import { queryElementAsync } from './query-functions.js';
+import { queryElementAsync, type QueryOptions } from './query-functions.js';
 
 /**
  * Read-only field that resolves to a `Promise` of `this.renderRoot.querySelector(selector)`, waiting first for
@@ -15,13 +15,13 @@ import { queryElementAsync } from './query-functions.js';
  * @queryAsync('.lazy') lazy!: Promise<HTMLElement | null>;
  * ```
  */
-export function queryAsync<T extends Element = HTMLElement>(selector: string) {
+export function queryAsync<T extends Element = HTMLElement>(selector: string, options?: QueryOptions) {
 	return function queryAsyncDecorator(_value: undefined, context: ClassFieldDecoratorContext<UIElement, Promise<T | null>>): void {
 		assertPlainField(context, 'queryAsync');
 		const key = context.name;
 		context.addInitializer(function (this: UIElement): void {
 			Object.defineProperty(this, key, {
-				get: (): Promise<T | null> => queryElementAsync<T>(this, selector),
+				get: (): Promise<T | null> => queryElementAsync<T>(this, selector, options),
 				enumerable: true,
 				configurable: true,
 			});

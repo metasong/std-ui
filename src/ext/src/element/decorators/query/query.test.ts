@@ -182,3 +182,33 @@ describe('queryElement() & co. (decorator-free)', () => {
 		el.remove();
 	});
 });
+
+describe('the root option', () => {
+	it('queries elsewhere, evaluated at each read', async () => {
+		const outside = document.createElement('div');
+		outside.innerHTML = '<b class="x">1</b><b class="x">2</b>';
+		document.body.appendChild(outside);
+
+		@tag('query-root')
+		class Foo extends UIElement {
+			child: HTMLElement | null = null;
+			@query('.x', false, { root: () => document }) doc!: HTMLElement | null;
+			@query('i', false, { root: (h: UIElement) => (h as Foo).child }) inChild!: HTMLElement | null;
+			@queryAll('.x', { root: () => outside }) all!: NodeListOf<HTMLElement>;
+			@queryAsync('.x', { root: () => outside }) later!: Promise<HTMLElement | null>;
+		}
+
+		const el = document.createElement('query-root') as Foo;
+		document.body.appendChild(el);
+		expect(el.doc!.textContent).toBe('1');
+		expect(el.all.length).toBe(2);
+		expect((await el.later)!.textContent).toBe('1');
+
+		expect(el.inChild).toBeNull(); // root not there yet: nothing found, no throw
+		el.child = document.createElement('div');
+		el.child.innerHTML = '<i>hi</i>';
+		expect(el.inChild!.textContent).toBe('hi'); // picked up once it exists
+		el.remove();
+		outside.remove();
+	});
+});

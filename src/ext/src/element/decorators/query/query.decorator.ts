@@ -12,7 +12,7 @@
 
 import type { UIElement } from '@std-ui/core';
 import { assertPlainField } from './assert-plain-field.js';
-import { queryElement } from './query-functions.js';
+import { queryElement, type QueryOptions } from './query-functions.js';
 
 /**
  * Read-only field that resolves to `this.renderRoot.querySelector(selector)` every time it's read, or - with
@@ -22,15 +22,16 @@ import { queryElement } from './query-functions.js';
  * ```ts
  * @query('#input') input!: HTMLInputElement | null;
  * @query('.title', true) title!: HTMLElement | null; // cached once found
+ * @query('.top-bar', false, { root: () => document }) bar!: HTMLElement | null; // look elsewhere
  * ```
  */
-export function query<T extends Element = HTMLElement>(selector: string, cache = false) {
+export function query<T extends Element = HTMLElement>(selector: string, cache = false, options?: QueryOptions) {
 	return function queryDecorator(_value: undefined, context: ClassFieldDecoratorContext<UIElement, T | null>): void {
 		assertPlainField(context, 'query');
 		const key = context.name;
 		context.addInitializer(function (this: UIElement): void {
 			Object.defineProperty(this, key, {
-				get: (): T | null => queryElement<T>(this, selector, cache), // shared with the decorator-free form
+				get: (): T | null => queryElement<T>(this, selector, cache, options), // shared with the decorator-free form
 				enumerable: true,
 				configurable: true,
 			});
