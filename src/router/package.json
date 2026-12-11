@@ -9,7 +9,14 @@
 		"./dist/esm/element/index.js",
 		"./dist/esm/element/std-router.js",
 		"./dist/esm/element/std-route.js",
-		"./dist/esm/element/std-outlet.js"
+		"./dist/esm/element/std-outlet.js",
+		"./dist/esm/element/std-route-error.js",
+		"./src/index.ts",
+		"./src/element/index.ts",
+		"./src/element/std-router.ts",
+		"./src/element/std-route.ts",
+		"./src/element/std-outlet.ts",
+		"./src/element/std-route-error.ts"
 	],
 	"main": "./dist/esm/index.js",
 	"module": "./dist/esm/index.js",
