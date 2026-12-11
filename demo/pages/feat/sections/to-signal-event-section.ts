@@ -7,15 +7,12 @@ export class DemoFeatToSignalEvent extends UIElement {
 	#width?: ToSignal<number | undefined>;
 	#click?: ToSignal<MouseEvent | null>;
 
-	// `connect()` is untracked and re-runs on reconnect, so subscribe here and dispose in `disconnect()`.
+	// `connect()` is untracked and re-runs on reconnect, so subscribe here and dispose via `onDisconnect()`.
 	protected override connect(): void {
-		this.#width = toSignal(fromEventState(window, 'resize', () => window.innerWidth));
-		this.#click = toSignal(fromEvent<MouseEvent>(this, 'click'), { initialValue: null });
-	}
-
-	protected override disconnect(): void {
-		this.#width?.dispose();
-		this.#click?.dispose();
+		const width = this.#width = toSignal(fromEventState(window, 'resize', () => window.innerWidth));
+		this.onDisconnect(() => width.dispose());
+		const click = this.#click = toSignal(fromEvent<MouseEvent>(this, 'click'), { initialValue: null });
+		this.onDisconnect(() => click.dispose());
 	}
 
 	protected override template() {

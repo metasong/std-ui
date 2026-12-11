@@ -95,20 +95,15 @@ export class DemoBindFormFlagsSection extends UIElement {
 		}
 	`;
 
-	#observer?: MutationObserver;
-
 	protected override firstUpdated(): void {
 		const bump = () => attributesChanged.set(attributesChanged.peek() + 1);
-		this.#observer = new MutationObserver(bump);
+		const observer = new MutationObserver(bump);
+		this.onDisconnect(() => observer.disconnect());
 		for (const { id } of FIELDS) {
 			const input = this.renderRoot.querySelector(`#${id}`);
-			if (input) this.#observer.observe(input, { attributes: true });
+			if (input) observer.observe(input, { attributes: true });
 		}
 		bump();
-	}
-
-	protected override disconnect(): void {
-		this.#observer?.disconnect();
 	}
 
 	#row(field: (typeof FIELDS)[number]) {

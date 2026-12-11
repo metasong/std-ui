@@ -60,7 +60,6 @@ const routes = (): RouteDef[] => [
 @tag('demo-router-full-section')
 export class DemoRouterFullSection extends UIElement {
 	static override styles = appStyles;
-	#observer?: MutationObserver;
 	// In-memory history: the address bar belongs to the app's own router, so this one never touches it.
 	private readonly router = createRouter({ routes: routes(), navigation: createMemoryNavigation('/'), viewTransition: true });
 
@@ -78,19 +77,18 @@ export class DemoRouterFullSection extends UIElement {
 	protected override connect(): void {
 		const sheet = transitionStyles.styleSheet;
 		if (!document.adoptedStyleSheets.includes(sheet)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+		this.onDisconnect(() => {
+			document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
+		});
 		// The announcer's live region is visually hidden; mirror it so the demo shows what a screen reader hears.
-		this.#observer = new MutationObserver(() => {
+		const observer = new MutationObserver(() => {
 			const announced = this.querySelector('#rt-announced');
 			const text = document.querySelector('[data-std-announcer]')?.textContent;
 			// Only write on change: this observer watches `document.body`, which contains `announced` itself.
 			if (announced && text && announced.textContent !== text) announced.textContent = text;
 		});
-		this.#observer.observe(document.body, { childList: true, subtree: true, characterData: true });
-	}
-
-	protected override disconnect(): void {
-		this.#observer?.disconnect();
-		document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== transitionStyles.styleSheet);
+		observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+		this.onDisconnect(() => observer.disconnect());
 	}
 
 	protected override template() {
@@ -194,16 +192,11 @@ class Editor extends UIElement {
 	static override styles = css`textarea { width: 100%; box-sizing: border-box; }`;
 	private readonly text = store('');
 	private saved = '';
-	#off?: () => void;
 
 	protected override connect(): void {
 		const dirty = (): boolean => this.text.peek() !== this.saved;
 		// The second argument also prompts on tab close / reload while there is unsaved text.
-		this.#off = routerOf(this).beforeLeave(() => !dirty() || confirm('Discard unsaved changes?'), { unload: dirty });
-	}
-
-	protected override disconnect(): void {
-		this.#off?.();
+		this.onDisconnect(routerOf(this).beforeLeave(() => !dirty() || confirm('Discard unsaved changes?'), { unload: dirty }));
 	}
 
 	protected override template() {

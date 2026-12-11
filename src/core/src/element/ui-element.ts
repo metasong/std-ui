@@ -102,6 +102,26 @@ export abstract class UIElement extends HTMLElement {
 		};
 	}
 
+	/**
+	 * Registers a cleanup that runs once on the next disconnect. Per connection, not per element:
+	 * after a reconnect, register again. Returns an unregister function.
+	 *
+	 * Main use: keep the cleanup right beside the setup it undoes, instead of splitting them across
+	 * `connect()` and `disconnect()` with fields to carry the handles. Prefer it over `disconnect()`.
+	 *
+	 * ```ts
+	 * window.addEventListener('keydown', onKey);
+	 * this.onDisconnect(() => window.removeEventListener('keydown', onKey));
+	 * ```
+	 */
+	onDisconnect(fn: () => void): () => void {
+		this.#effectDisposers.push(fn);
+		return () => {
+			const i = this.#effectDisposers.indexOf(fn);
+			if (i >= 0) this.#effectDisposers.splice(i, 1);
+		};
+	}
+
 	/** Where `template()` is rendered — the host element (light DOM) or `shadowRoot`. */
 	get renderRoot(): Element | DocumentFragment {
 		return this.#renderRoot ?? this.#ensureRenderRoot();

@@ -35,7 +35,17 @@ Rules:
 - Return nothing for no render effect work (setup-only component).
 - Setup is untracked: a parent's render effect connecting this child will not subscribe to signals read in setup.
 - Setup state is recreated on every reconnect. Keep state that must survive a disconnect in fields.
-- Effects made with `this.effect()` in setup are disposed on disconnect. Setup has no `onCleanup`; use the effect body's `onCleanup`, or `disconnect()`.
+- Effects made with `this.effect()` in setup are disposed on disconnect. Setup has no `onCleanup`; use `this.onDisconnect(fn)`, the effect body's `onCleanup`, or `disconnect()`.
+- Prefer `onDisconnect(fn)` over `disconnect()`: it keeps the cleanup beside the setup it undoes, with no fields to carry handles between `connect()` and `disconnect()`.
+- `onDisconnect(fn)` is public: runs `fn` once on the next disconnect (per connection, register again after reconnect), returns an unregister function. Cleanups run in registration order, with effect and hook cleanups.
+
+```ts
+template() {
+	const onKey = (e: KeyboardEvent) => { /* ... */ };
+	window.addEventListener('keydown', onKey);
+	this.onDisconnect(() => window.removeEventListener('keydown', onKey));
+}
+```
 
 ## Lifecycle order (per connection)
 
@@ -44,7 +54,7 @@ Rules:
 3. `connected` hooks
 4. `template()` setup, then first render
 5. `firstUpdated()` (once), then `updated()` and `updated` hooks after every render
-6. On disconnect: effects and hook cleanups disposed, then `disconnect()`
+6. On disconnect: effects, hook cleanups and `onDisconnect()` callbacks run, then `disconnect()`
 
 ## Migrating from the old `template()`
 

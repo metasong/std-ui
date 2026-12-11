@@ -30,11 +30,10 @@ export class DemoRouterViewTransitionSection extends UIElement {
 	protected override connect(): void {
 		const sheet = transitionStyles.styleSheet;
 		if (!document.adoptedStyleSheets.includes(sheet)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-	}
-
-	protected override disconnect(): void {
-		document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== transitionStyles.styleSheet);
-		delete document.documentElement.dataset.rtEffect;
+		this.onDisconnect(() => {
+			document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
+			delete document.documentElement.dataset.rtEffect;
+		});
 	}
 
 	/** Picks a random effect (never the same twice in a row), then navigates; the router runs the commit in a view transition. */

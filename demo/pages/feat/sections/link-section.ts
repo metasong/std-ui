@@ -75,15 +75,9 @@ export class DemoFeatLinkFunction extends UIElement {
 	// Two existing signals, kept in sync both ways while this element is connected.
 	readonly a = state(10);
 	readonly b = state(0);
-	#unlink: (() => void) | undefined;
 
 	protected override connect(): void {
-		this.#unlink = linkSignal(this.a, this.b, { twoWay: true });
-	}
-
-	protected override disconnect(): void {
-		this.#unlink?.();
-		this.#unlink = undefined;
+		this.onDisconnect(linkSignal(this.a, this.b, { twoWay: true }));
 	}
 
 	protected override template() {
